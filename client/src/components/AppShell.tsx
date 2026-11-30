@@ -24,8 +24,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex lg:justify-center">
     <div className="flex flex-col min-h-screen w-full lg:max-w-[430px] lg:relative">
-      {/* Top bar */}
-      <header className="mp-topbar sticky top-0 z-40 flex items-center justify-between px-4 py-3"
+      {/* Top bar. Inside the Moshly frame (Browshly) its own bar already shows the app, the app
+          menu and credits, so ours stays hidden there; it is still rendered because
+          ThemeContext reads its colours to paint the Browshly bar. */}
+      <header hidden={inShell} aria-hidden={inShell || undefined}
+        className={cn('mp-topbar sticky top-0 z-40 flex items-center justify-between px-4 py-3', inShell && '!hidden')}
         style={{ background: 'var(--popover)', opacity: 0.95, backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--border)' }}>
 
         {/* Logo + wordmark */}
@@ -58,25 +61,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto pb-20 lg:pb-0">
+      <main className="flex-1 overflow-auto pb-[var(--mp-nav-h)] lg:pb-0">
         {children}
       </main>
 
       {/* Bottom navigation */}
-      <nav className="mp-bottom-nav fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around px-2 py-2 lg:sticky lg:bottom-0">
+      {/* Four equal cells and a fixed height (--mp-nav-h), so the active tile is the same size on
+          every tab and sticky bars above the nav (Tally) can sit exactly on top of it. */}
+      <nav className="mp-bottom-nav fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 items-center px-2 h-[var(--mp-nav-h)] lg:sticky lg:bottom-0">
         {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
           const isActive = path === '/' ? location === '/' : location.startsWith(path);
           return (
             <Link key={path} href={path}>
               <button
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'mp-nav-item flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-all duration-150',
+                  'mp-nav-item w-full max-w-[84px] h-[50px] mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl transition-all duration-150',
                   isActive && 'mp-nav-item--active',
                   isActive ? 'text-[#7C6DFF]' : 'text-[#7B7F93] hover:text-[#A4A7B5]'
                 )}
                 style={isActive ? { background: 'rgba(107, 92, 255, 0.12)' } : {}}>
-                <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8} />
-                <span className="mp-nav-label text-[10px] font-semibold tracking-wide uppercase">{label}</span>
+                <Icon size={19} strokeWidth={isActive ? 2.5 : 1.8} />
+                <span className="mp-nav-label text-[10px] leading-none font-semibold tracking-wide uppercase">{label}</span>
               </button>
             </Link>
           );

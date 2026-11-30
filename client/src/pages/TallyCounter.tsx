@@ -240,7 +240,7 @@ function TallyCard({
           onClick={e => { e.stopPropagation(); tallyMode ? onUndo() : onDecrement(); }}
           disabled={tallyMode ? sessionSoldQty === 0 : basketQty === 0}
           aria-label={tallyMode ? `Undo last ${identityLabel} sale` : `Remove one ${identityLabel} from basket`}
-          className="flex-1 flex items-center justify-center h-11 rounded-lg transition-all active:scale-95 disabled:opacity-30"
+          className="mp-card-undo flex-1 flex items-center justify-center h-11 rounded-lg transition-all active:scale-95 disabled:opacity-30"
           style={{ background: '#0E0F14', border: '1px solid #2D3048' }}>
           <RotateCcw size={16} className="text-[#A4A7B5]" />
         </button>
@@ -1645,7 +1645,7 @@ export default function TallyCounter() {
       {(() => {
         const isSticky = tallyMode ? stickyBarTally : stickyBarRegister;
         return (
-        <div className={isSticky ? 'fixed left-0 right-0 bottom-16 z-30 px-4 pb-2 lg:max-w-[430px] lg:left-1/2 lg:-translate-x-1/2' : 'px-4 pb-4 mt-4'}>
+        <div className={isSticky ? 'fixed left-0 right-0 bottom-[var(--mp-nav-h)] z-30 px-4 pb-2 lg:max-w-[430px] lg:left-1/2 lg:-translate-x-1/2' : 'px-4 pb-4 mt-4'}>
         <div className={cn(
           'mp-tally-action-bar rounded-2xl p-3 shadow-2xl transition-all duration-300',
         )}
