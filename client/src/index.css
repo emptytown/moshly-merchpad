@@ -721,6 +721,12 @@
 [data-skin="neo"] .border-\[\#0E0F14\] { border-color: var(--nb-line) !important; }
 
 /* ── Tally ── */
+/* Card undo arrow: its inline legacy fill (#0E0F14) is not caught by the rgba() rules above */
+[data-skin="neo"] .mp-card-undo {
+  background: var(--nb-card) !important;
+  border: var(--nb-border) !important;
+  color: var(--nb-ink) !important;
+}
 [data-skin="neo"] .mp-tally-number {
   color: var(--nb-ink);
   font-family: var(--nb-font-family-display);

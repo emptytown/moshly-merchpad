@@ -240,7 +240,7 @@ function TallyCard({
           onClick={e => { e.stopPropagation(); tallyMode ? onUndo() : onDecrement(); }}
           disabled={tallyMode ? sessionSoldQty === 0 : basketQty === 0}
           aria-label={tallyMode ? `Undo last ${identityLabel} sale` : `Remove one ${identityLabel} from basket`}
-          className="flex-1 flex items-center justify-center h-11 rounded-lg transition-all active:scale-95 disabled:opacity-30"
+          className="mp-card-undo flex-1 flex items-center justify-center h-11 rounded-lg transition-all active:scale-95 disabled:opacity-30"
           style={{ background: '#0E0F14', border: '1px solid #2D3048' }}>
           <RotateCcw size={16} className="text-[#A4A7B5]" />
         </button>
