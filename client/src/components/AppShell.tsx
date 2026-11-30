@@ -24,8 +24,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex lg:justify-center">
     <div className="flex flex-col min-h-screen w-full lg:max-w-[430px] lg:relative">
-      {/* Top bar */}
-      <header className="mp-topbar sticky top-0 z-40 flex items-center justify-between px-4 py-3"
+      {/* Top bar. Inside the Moshly frame (Browshly) its own bar already shows the app, the app
+          menu and credits, so ours stays hidden there; it is still rendered because
+          ThemeContext reads its colours to paint the Browshly bar. */}
+      <header hidden={inShell} aria-hidden={inShell || undefined}
+        className={cn('mp-topbar sticky top-0 z-40 flex items-center justify-between px-4 py-3', inShell && '!hidden')}
         style={{ background: 'var(--popover)', opacity: 0.95, backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--border)' }}>
 
         {/* Logo + wordmark */}
