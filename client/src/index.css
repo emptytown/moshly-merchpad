@@ -74,6 +74,8 @@
 }
 
 :root {
+  /* Bottom nav height (AppShell); sticky bars above it (Tally) sit on this */
+  --mp-nav-h: 64px;
   /* Moshly dark theme as default */
   --radius: 0.75rem;
   --background: #0E0F14;
