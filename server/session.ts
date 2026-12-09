@@ -42,3 +42,15 @@ export function readSession(req: Request): SessionUser | null {
     return null;
   }
 }
+
+/** The slug the hub must have issued the one-time SSO token for (sso/token `{ app }`). */
+export const APP_SLUG = "merchpad";
+
+/**
+ * True if /api/auth/sso/verify answered for a token issued for MerchPad. A
+ * token for another app (e.g. a free one) must not open MerchPad, which needs
+ * a paid plan.
+ */
+export function issuedForThisApp(data: { app?: unknown } | null | undefined): boolean {
+  return data?.app === APP_SLUG;
+}
