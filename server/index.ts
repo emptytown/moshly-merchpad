@@ -4,7 +4,7 @@ import { createServer } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import { syncRouter } from "./sync.js";
-import { SESSION_COOKIE, readSession, sessionSecret } from "./session.js";
+import { SESSION_COOKIE, issuedForThisApp, readSession, sessionSecret } from "./session.js";
 import { getQuotaOverview } from "./hub.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -56,6 +56,11 @@ async function startServer() {
       const data = (await hubRes.json()) as Record<string, unknown>;
       if (!hubRes.ok || !data.success) {
         res.status(401).json({ error: "invalid_token" });
+        return;
+      }
+      if (!issuedForThisApp(data)) {
+        console.warn("[sso] token issued for another app:", data.app ?? "(none)");
+        res.status(403).json({ error: "wrong_app" });
         return;
       }
       res.cookie(SESSION_COOKIE, JSON.stringify(data.user), {
