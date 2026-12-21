@@ -56,8 +56,8 @@ html[data-skin="neo"] {
   --nb-card: #232323; /* Raised surfaces. */
   --nb-ink: #FFFFFF; /* Text. */
   --nb-muted: #A6A6A6; /* Secondary text (6.9:1 on card). */
-  --nb-line: #000000; /* Borders (ink outline, as in day; only the colour changes). */
-  --nb-line-strong: #000000; /* Outline buttons, dashed empty states. */
+  --nb-line: #5A5A5A; /* Borders: mid grey so it reads on the dark paper without glare (day uses ink). */
+  --nb-line-strong: #5A5A5A; /* Outline buttons, dashed empty states. */
   --nb-grid: #FFFFFF08; /* Background grid lines. */
   --nb-focus: #D8FF54;
   --nb-purple-ink: #C575F8; /* Purple used as text. */
