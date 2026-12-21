@@ -56,17 +56,17 @@ html[data-skin="neo"] {
   --nb-card: #232323; /* Raised surfaces. */
   --nb-ink: #FFFFFF; /* Text. */
   --nb-muted: #A6A6A6; /* Secondary text (6.9:1 on card). */
-  --nb-line: #000000; /* Borders (ink outline, as in day; only the colour changes). */
-  --nb-line-strong: #000000; /* Outline buttons, dashed empty states. */
+  --nb-line: #EDEDED; /* Borders: light outline so it reads on the dark paper (day uses ink). */
+  --nb-line-strong: #EDEDED; /* Outline buttons, dashed empty states. */
   --nb-grid: #FFFFFF08; /* Background grid lines. */
   --nb-focus: #D8FF54;
   --nb-purple-ink: #C575F8; /* Purple used as text. */
   --nb-red-ink: #FF7A7A; /* Red used as text. */
-  --nb-shadow-color: #000000;
-  --nb-shadow-sm: 2px 2px 0px 0px #000000;
-  --nb-shadow-md: 4px 4px 0px 0px #000000;
-  --nb-shadow-lg: 6px 6px 0px 0px #000000;
-  --nb-shadow-elevate: 6px 6px 0px 0px #000000; /* Hover lift = larger hard shadow. */
+  --nb-shadow-color: #EDEDED;
+  --nb-shadow-sm: 2px 2px 0px 0px #EDEDED;
+  --nb-shadow-md: 4px 4px 0px 0px #EDEDED;
+  --nb-shadow-lg: 6px 6px 0px 0px #EDEDED;
+  --nb-shadow-elevate: 6px 6px 0px 0px #EDEDED; /* Hover lift = larger hard shadow. */
 }
 
 .skin-brutal.theme-light,
