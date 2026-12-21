@@ -45,8 +45,8 @@ export default function TeamSection({ onEditMember }: { onEditMember?: (m: TeamM
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-2">
-        <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider">Team</p>
-        <span className="text-[10px] text-[#7B7F93]">· {active.length} active</span>
+        <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Team</p>
+        <span className="text-[10px] text-[color:var(--nb-muted)]">· {active.length} active</span>
       </div>
       <div className="space-y-2">
         {active.map(member => {
@@ -68,16 +68,16 @@ function MemberCard({ member, stats, onEdit, symbol }: { member: TeamMember; sta
       <div className="flex items-center gap-3 mb-2.5">
         {/* Avatar */}
         <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold"
-          style={{ background: 'rgba(124,109,255,0.2)', color: '#7C6DFF' }}>
+          style={{ background: 'color-mix(in srgb, var(--mp-accent) 20%, transparent)', color: 'var(--mp-accent)' }}>
           {initials}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-[#E6E7EB] truncate">{member.name}</p>
-          {member.phone && <p className="text-xs text-[#7B7F93] truncate">{member.phone}</p>}
+          <p className="text-sm font-semibold text-[color:var(--nb-ink)] truncate">{member.name}</p>
+          {member.phone && <p className="text-xs text-[color:var(--nb-muted)] truncate">{member.phone}</p>}
         </div>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[#4ADE80] bg-[#4ADE80]/10">Active</span>
+        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[color:var(--mp-ok)] bg-[color:var(--mp-ok)]/10">Active</span>
         {member.totalDebt && member.totalDebt > 0 ? (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[#F87171] bg-[#F87171]/10">−{symbol}{member.totalDebt.toFixed(0)}</span>
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[color:var(--mp-danger)] bg-[color:var(--mp-danger)]/10">−{symbol}{member.totalDebt.toFixed(0)}</span>
         ) : null}
       </div>
 
@@ -88,31 +88,31 @@ function MemberCard({ member, stats, onEdit, symbol }: { member: TeamMember; sta
             icon={<ShoppingBag size={10} />}
             label="Shifts"
             value={String(stats.shifts)}
-            color="#7C6DFF"
+            color="var(--mp-accent)"
           />
           <StatChip
             icon={<Clock size={10} />}
             label="Hours"
             value={stats.hoursWorked > 0 ? stats.hoursWorked.toFixed(1) : '—'}
-            color="#00E5FF"
+            color="var(--mp-cyan)"
           />
           <StatChip
             icon={<TrendingUp size={10} />}
             label="Items"
             value={stats.totalItems > 0 ? String(stats.totalItems) : '—'}
-            color="#4ADE80"
+            color="var(--mp-ok)"
           />
           <StatChip
             icon={<DollarSign size={10} />}
             label="Revenue"
             value={stats.totalRevenue > 0 ? `${symbol}${stats.totalRevenue % 1 === 0 ? stats.totalRevenue : stats.totalRevenue.toFixed(0)}` : '—'}
-            color="#FBBF24"
+            color="var(--mp-warn)"
           />
         </div>
       ) : (
         <div className="grid grid-cols-4 gap-1.5">
           {[0, 1, 2, 3].map(i => (
-            <div key={i} className="h-10 rounded-lg animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
+            <div key={i} className="h-10 rounded-lg animate-pulse" style={{ background: 'color-mix(in srgb, var(--nb-ink) 4%, transparent)' }} />
           ))}
         </div>
       )}
@@ -128,10 +128,10 @@ function StatChip({ icon, label, value, color }: {
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-1.5 px-1 rounded-lg gap-0.5"
-      style={{ background: 'rgba(14,15,20,0.5)', border: '1px solid rgba(255,255,255,0.05)' }}>
+      style={{ background: 'color-mix(in srgb, var(--nb-paper) 50%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 5%, transparent)' }}>
       <span style={{ color }} className="opacity-70">{icon}</span>
       <span className="text-sm font-bold mp-mono" style={{ color }}>{value}</span>
-      <span className="text-[9px] text-[#7B7F93] uppercase tracking-wider">{label}</span>
+      <span className="text-[9px] text-[color:var(--nb-muted)] uppercase tracking-wider">{label}</span>
     </div>
   );
 }

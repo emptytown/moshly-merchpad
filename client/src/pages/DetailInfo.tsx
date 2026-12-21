@@ -31,7 +31,7 @@ function formatCurrency(n: number, currency = 'EUR') {
 }
 
 
-const CHART_COLORS = ['#6B5CFF', '#C026D3', '#00E5FF', '#4ADE80', '#FBBF24', '#F87171'];
+const CHART_COLORS = ['var(--mp-accent)', 'var(--mp-magenta)', 'var(--mp-cyan)', 'var(--mp-ok)', 'var(--mp-warn)', 'var(--mp-danger)'];
 
 // ── Custom Tooltip ─────────────────────────────────────────────────────────
 
@@ -39,10 +39,10 @@ function ChartTooltip({ active, payload, label, currency }: any) {
   if (!active || !payload?.length) return null;
   return (
     <div className="px-3 py-2 rounded-xl text-xs"
-      style={{ background: '#1B1E2E', border: '1px solid #2D3048', color: '#E6E7EB' }}>
-      {label && <p className="text-[#7B7F93] mb-1">{label}</p>}
+      style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)', color: 'var(--nb-ink)' }}>
+      {label && <p className="text-[color:var(--nb-muted)] mb-1">{label}</p>}
       {payload.map((p: any, i: number) => (
-        <p key={i} style={{ color: p.color ?? p.fill ?? '#E6E7EB' }}>
+        <p key={i} style={{ color: p.color ?? p.fill ?? 'var(--nb-ink)' }}>
           {p.name}: <strong>{typeof p.value === 'number' && p.name?.toLowerCase().includes('rev')
             ? formatCurrency(p.value, currency) : p.value}</strong>
         </p>
@@ -97,7 +97,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
             <button key={m} onClick={() => setMode(m)}
               className={cn('flex-1 py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-1.5',
                 mode === m ? 'text-foreground' : 'text-muted-foreground')}
-              style={mode === m ? { background: m === 'remove' ? 'rgba(248,113,113,0.2)' : 'rgba(74,222,128,0.2)' } : { background: 'var(--muted)' }}>
+              style={mode === m ? { background: m === 'remove' ? 'color-mix(in srgb, var(--mp-danger) 20%, transparent)' : 'color-mix(in srgb, var(--mp-ok) 20%, transparent)' } : { background: 'var(--muted)' }}>
               {m === 'remove' ? <><TrendingDown size={14} /> Remove</> : <><TrendingUp size={14} /> Add</>}
             </button>
           ))}
@@ -114,7 +114,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
           <span className="text-sm font-bold">
             <span className="text-foreground">{currentStock}</span>
             <span className="text-muted-foreground mx-1">→</span>
-            <span className={newStock < currentStock ? 'text-[#F87171]' : 'text-[#4ADE80]'}>{newStock}</span>
+            <span className={newStock < currentStock ? 'text-[color:var(--mp-danger)]' : 'text-[color:var(--mp-ok)]'}>{newStock}</span>
           </span>
         </div>
 
@@ -127,7 +127,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
                 className={cn('py-2 rounded-lg text-xs font-semibold',
                   reason === r ? 'text-primary' : 'text-muted-foreground')}
                 style={reason === r
-                  ? { background: 'rgba(107,92,255,0.15)', border: '1px solid var(--primary)', color: 'var(--primary)' }
+                  ? { background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)', border: '1px solid var(--primary)', color: 'var(--primary)' }
                   : { background: 'var(--muted)', border: '1px solid var(--border)' }}>
                 {ADJUSTMENT_REASON_LABELS[r]}
               </button>
@@ -157,7 +157,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
               'w-full px-3 py-2.5 rounded-lg text-sm text-foreground border focus:outline-none placeholder:text-muted-foreground transition-colors',
               !adjusterName.trim() ? 'border-border focus:border-primary' : 'border-primary/50'
             )}
-            style={{ background: 'var(--input)', borderColor: adjusterName.trim() ? 'rgba(107,92,255,0.4)' : undefined }}
+            style={{ background: 'var(--input)', borderColor: adjusterName.trim() ? 'color-mix(in srgb, var(--mp-accent) 40%, transparent)' : undefined }}
           />
           <p className="text-[10px] text-muted-foreground/60 mt-1">Logged to the audit trail for accountability</p>
         </div>
@@ -167,7 +167,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
         <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground"
           style={{ border: '1px solid var(--border)' }}>Cancel</button>
         <button onClick={handleApply}
-          className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white mp-btn-primary">
+          className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
           Apply Adjustment
         </button>
       </div>
@@ -387,10 +387,10 @@ export default function DetailInfo() {
       }
     }
     return [
-      { name: 'High', value: high, color: '#4ADE80' },
-      { name: 'Medium', value: medium, color: '#FBBF24' },
-      { name: 'Low', value: low, color: '#F87171' },
-      { name: 'Empty', value: empty, color: '#7B7F93' },
+      { name: 'High', value: high, color: 'var(--mp-ok)' },
+      { name: 'Medium', value: medium, color: 'var(--mp-warn)' },
+      { name: 'Low', value: low, color: 'var(--mp-danger)' },
+      { name: 'Empty', value: empty, color: 'var(--nb-muted)' },
     ].filter(d => d.value > 0);
   }, [activeProducts, getVariantStockStatus]);
 
@@ -427,7 +427,7 @@ export default function DetailInfo() {
   const activeFiltersCount = (timeRange !== 'all' ? 1 : 0) + (filterCategory !== 'all' ? 1 : 0) + (filterProduct !== 'all' ? 1 : 0);
 
   const pillStyle = (active: boolean) => {
-    if (active) return { background: 'linear-gradient(135deg, #6B5CFF, #C026D3)' };
+    if (active) return { background: 'var(--mp-primary-fill)' };
     return { background: 'var(--pill-bg)', border: '1px solid var(--pill-border)' };
   };
 
@@ -436,8 +436,8 @@ export default function DetailInfo() {
       {/* Header */}
       <div className="px-4 pt-4 pb-3 flex items-start justify-between">
         <div>
-          <p className="text-xs font-semibold text-[#7C6DFF] uppercase tracking-widest mb-1">Stats</p>
-          <h1 className="text-2xl font-black text-[#E6E7EB] leading-tight" style={{ letterSpacing: '-0.03em' }}>
+          <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">Stats</p>
+          <h1 className="m-title">
             Analytics
           </h1>
         </div>
@@ -453,14 +453,14 @@ export default function DetailInfo() {
           {(['session', 'all', 'range'] as TimeRange[]).map(t => (
             <button key={t} onClick={() => setTimeRange(t)}
               className={cn('flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all capitalize',
-                timeRange === t ? 'text-white' : 'text-[var(--pill-text)] hover:text-[#A4A7B5]')}
+                timeRange === t ? 'text-[color:var(--nb-on)]' : 'text-[var(--pill-text)] hover:text-[color:var(--nb-muted)]')}
               style={pillStyle(timeRange === t)}>
               {t === 'session' ? 'Session' : t === 'range' ? 'Range' : 'All Time'}
             </button>
           ))}
 
           {activeTab !== 'sessions' && (<>
-          <div className="w-px h-4 bg-[#2D3048] flex-shrink-0" />
+          <div className="w-px h-4 bg-[color:var(--nb-line-strong)] flex-shrink-0" />
 
           {/* Tag filter */}
           {categories.length > 0 && (
@@ -481,8 +481,8 @@ export default function DetailInfo() {
 
           {activeFiltersCount > 0 && (
             <button onClick={() => { setTimeRange('all'); setFilterCategory('all'); setFilterProduct('all'); }}
-              className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-[#F87171]"
-              style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.2)' }}>
+              className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-[color:var(--mp-danger)]"
+              style={{ background: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
               <X size={10} /> Clear
             </button>
           )}
@@ -491,7 +491,7 @@ export default function DetailInfo() {
           <div className="flex items-center gap-2 mt-2 animate-fade-in">
             <input type="date" value={rangeFrom} max={rangeTo} onChange={e => setRangeFrom(e.target.value || todayISO())}
               className="flex-1 min-w-0 h-11 px-3 rounded-xl text-sm font-semibold text-foreground bg-[var(--pill-bg)] border border-[var(--pill-border)] focus:outline-none" />
-            <span className="text-xs text-[#7B7F93] flex-shrink-0">to</span>
+            <span className="text-xs text-[color:var(--nb-muted)] flex-shrink-0">to</span>
             <input type="date" value={rangeTo} min={rangeFrom} onChange={e => setRangeTo(e.target.value || todayISO())}
               className="flex-1 min-w-0 h-11 px-3 rounded-xl text-sm font-semibold text-foreground bg-[var(--pill-bg)] border border-[var(--pill-border)] focus:outline-none" />
           </div>
@@ -502,23 +502,23 @@ export default function DetailInfo() {
       {activeTab !== 'sessions' && (
       <div className="px-4 grid grid-cols-2 gap-2 mb-4">
         {[
-          { label: 'Revenue', value: formatCurrency(totalRevenue), sub: `${totalUnitsSold} units`, color: '#4ADE80', trend: null },
-          { label: 'Avg Batch', value: formatCurrency(avgBatchValue), sub: `${totalBatches} batches`, color: '#7C6DFF', trend: null },
-          { label: 'Units Sold', value: totalUnitsSold.toString(), sub: 'items sold', color: '#00E5FF', trend: null },
-          { label: 'Stock Alerts', value: lowStockVariants.length.toString(), sub: 'variants low/empty', color: lowStockVariants.length > 0 ? '#F87171' : '#4ADE80', trend: null },
+          { label: 'Revenue', value: formatCurrency(totalRevenue), sub: `${totalUnitsSold} units`, color: 'var(--mp-ok)', trend: null },
+          { label: 'Avg Batch', value: formatCurrency(avgBatchValue), sub: `${totalBatches} batches`, color: 'var(--mp-accent)', trend: null },
+          { label: 'Units Sold', value: totalUnitsSold.toString(), sub: 'items sold', color: 'var(--mp-cyan)', trend: null },
+          { label: 'Stock Alerts', value: lowStockVariants.length.toString(), sub: 'variants low/empty', color: lowStockVariants.length > 0 ? 'var(--mp-danger)' : 'var(--mp-ok)', trend: null },
           { label: 'Total Cost', value: formatCurrency(totalCost),
             sub: unitsWithoutCost > 0 ? `${unitsWithoutCost} unit${unitsWithoutCost !== 1 ? 's' : ''} without cost` : 'unit cost × sold',
-            subWarn: unitsWithoutCost > 0, color: '#F59E0B', trend: null },
+            subWarn: unitsWithoutCost > 0, color: 'var(--mp-warn)', trend: null },
           { label: 'Total Profit', value: formatCurrency(totalProfit),
             sub: totalRevenue > 0 ? `${Math.round((totalProfit / totalRevenue) * 100)}% margin` : 'revenue − cost',
-            color: totalProfit < 0 ? '#F87171' : '#C026D3', trend: null },
+            color: totalProfit < 0 ? 'var(--mp-danger)' : 'var(--mp-magenta)', trend: null },
         ].map(({ label, value, sub, color, subWarn }: { label: string; value: string; sub: string; color: string; subWarn?: boolean }) => (
           <div key={label} className="mp-card p-3.5 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-16 h-16 rounded-full opacity-10 -translate-y-4 translate-x-4"
               style={{ background: color }} />
-            <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-1">{label}</p>
+            <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">{label}</p>
             <p className="text-2xl font-black leading-none mb-1" style={{ color, fontVariantNumeric: 'tabular-nums' }}>{value}</p>
-            <p className={cn('text-xs', subWarn ? 'text-[#F59E0B]' : 'text-[#7B7F93]')}>{sub}</p>
+            <p className={cn('text-xs', subWarn ? 'text-[color:var(--mp-warn)]' : 'text-[color:var(--nb-muted)]')}>{sub}</p>
           </div>
         ))}
       </div>
@@ -534,7 +534,7 @@ export default function DetailInfo() {
           ] as { id: Tab; label: string; icon: any }[]).map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setActiveTab(id)}
               className={cn('flex-1 py-2.5 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5',
-                activeTab === id ? 'text-white' : 'text-[var(--pill-text)]')}
+                activeTab === id ? 'text-[color:var(--nb-on)]' : 'text-[var(--pill-text)]')}
               style={pillStyle(activeTab === id)}>
               <Icon size={13} /> {label}
             </button>
@@ -550,26 +550,26 @@ export default function DetailInfo() {
 
             {/* Sales over time */}
             <div className="mp-card p-4">
-              <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-3">Revenue Over Time</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Revenue Over Time</p>
               {salesOverTime.length > 0 ? (
                 <ResponsiveContainer width="100%" height={160}>
                   <AreaChart data={salesOverTime} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
                     <defs>
                       <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6B5CFF" stopOpacity={0.4} />
-                        <stop offset="95%" stopColor="#6B5CFF" stopOpacity={0} />
+                        <stop offset="5%" stopColor="var(--mp-accent)" stopOpacity={0.4} />
+                        <stop offset="95%" stopColor="var(--mp-accent)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="time" tick={{ fill: '#7B7F93', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#7B7F93', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `€${v}`} />
+                    <XAxis dataKey="time" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `€${v}`} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#6B5CFF" strokeWidth={2}
-                      fill="url(#revGrad)" dot={false} activeDot={{ r: 4, fill: '#6B5CFF' }} />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--mp-accent)" strokeWidth={2}
+                      fill="url(#revGrad)" dot={false} activeDot={{ r: 4, fill: 'var(--mp-accent)' }} />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
                 <div className="h-40 flex items-center justify-center">
-                  <p className="text-sm text-[#7B7F93]">No sales data for this period</p>
+                  <p className="text-sm text-[color:var(--nb-muted)]">No sales data for this period</p>
                 </div>
               )}
             </div>
@@ -577,11 +577,11 @@ export default function DetailInfo() {
             {/* Units sold over time */}
             {salesOverTime.length > 0 && (
               <div className="mp-card p-4">
-                <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-3">Units Sold Over Time</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Units Sold Over Time</p>
                 <ResponsiveContainer width="100%" height={130}>
                   <BarChart data={salesOverTime} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                    <XAxis dataKey="time" tick={{ fill: '#7B7F93', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#7B7F93', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="time" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTooltip currency={currency} />} />
                     <Bar dataKey="units" name="Units" radius={[4, 4, 0, 0]}>
                       {salesOverTime.map((_, i) => (
@@ -596,12 +596,12 @@ export default function DetailInfo() {
             {/* Revenue by product */}
             {revenueByProduct.length > 0 && (
               <div className="mp-card p-4">
-                <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-3">Revenue by Product</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Revenue by Product</p>
                 <ResponsiveContainer width="100%" height={Math.max(120, revenueByProduct.length * 36)}>
                   <BarChart data={revenueByProduct} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
-                    <XAxis type="number" tick={{ fill: '#7B7F93', fontSize: 10 }} axisLine={false} tickLine={false}
+                    <XAxis type="number" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false}
                       tickFormatter={v => formatCurrency(v, currency)} />
-                    <YAxis type="category" dataKey="name" tick={{ fill: '#A4A7B5', fontSize: 11 }} axisLine={false}
+                    <YAxis type="category" dataKey="name" tick={{ fill: 'var(--nb-muted)', fontSize: 11 }} axisLine={false}
                       tickLine={false} width={80} />
                     <Tooltip content={<ChartTooltip currency={currency} />} />
                     <Bar dataKey="revenue" name="Revenue" radius={[0, 4, 4, 0]}>
@@ -617,7 +617,7 @@ export default function DetailInfo() {
             {/* Stock health donut */}
             {stockHealth.length > 0 && (
               <div className="mp-card p-4">
-                <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-3">Stock Health</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Stock Health</p>
                 <div className="flex items-center gap-4">
                   <ResponsiveContainer width={120} height={120}>
                     <PieChart>
@@ -633,7 +633,7 @@ export default function DetailInfo() {
                       <div key={d.name} className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
-                          <span className="text-xs text-[#A4A7B5]">{d.name}</span>
+                          <span className="text-xs text-[color:var(--nb-muted)]">{d.name}</span>
                         </div>
                         <span className="text-xs font-bold" style={{ color: d.color }}>{d.value}</span>
                       </div>
@@ -646,24 +646,24 @@ export default function DetailInfo() {
             {/* Top items table */}
             {revenueByProduct.length > 0 && (
               <div className="mp-card mp-top-items overflow-hidden">
-                <div className="px-3 py-2.5 border-b border-[#24273A] flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider">Top Items</p>
-                  <p className="text-xs text-[#7B7F93]">Revenue · Units</p>
+                <div className="px-3 py-2.5 border-b border-[color:var(--nb-line)] flex items-center justify-between">
+                  <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Top Items</p>
+                  <p className="text-xs text-[color:var(--nb-muted)]">Revenue · Units</p>
                 </div>
                 {revenueByProduct.map((item, i) => (
-                  <div key={item.name} className="flex items-center gap-3 px-3 py-2.5 border-b border-[#1B1E2E] last:border-0">
-                    <span className="text-xs font-bold text-[#7B7F93] w-5 text-center">{i + 1}</span>
+                  <div key={item.name} className="flex items-center gap-3 px-3 py-2.5 border-b border-[color:var(--nb-card)] last:border-0">
+                    <span className="text-xs font-bold text-[color:var(--nb-muted)] w-5 text-center">{i + 1}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-[#E6E7EB] truncate">{item.name}</p>
+                      <p className="text-sm text-[color:var(--nb-ink)] truncate">{item.name}</p>
                       {/* Mini bar */}
-                      <div className="mt-1 h-1 rounded-full bg-[#24273A] overflow-hidden">
+                      <div className="mt-1 h-1 rounded-full bg-[color:var(--nb-line)] overflow-hidden">
                         <div className="h-full rounded-full transition-all"
                           style={{ width: `${(item.revenue / revenueByProduct[0].revenue) * 100}%`, background: CHART_COLORS[i % CHART_COLORS.length] }} />
                       </div>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-sm font-bold text-[#E6E7EB]">{formatCurrency(item.revenue, currency)}</p>
-                      <p className="text-xs text-[#7B7F93]">×{item.units}</p>
+                      <p className="text-sm font-bold text-[color:var(--nb-ink)]">{formatCurrency(item.revenue, currency)}</p>
+                      <p className="text-xs text-[color:var(--nb-muted)]">×{item.units}</p>
                     </div>
                   </div>
                 ))}
@@ -672,9 +672,9 @@ export default function DetailInfo() {
 
             {filteredSaleEntries.length === 0 && (
               <div className="text-center py-12">
-                <BarChart2 size={32} className="text-[#7B7F93] mx-auto mb-3" />
-                <p className="text-sm font-semibold text-[#A4A7B5]">No sales data</p>
-                <p className="text-xs text-[#7B7F93] mt-1">Start a sale session to see analytics here</p>
+                <BarChart2 size={32} className="text-[color:var(--nb-muted)] mx-auto mb-3" />
+                <p className="text-sm font-semibold text-[color:var(--nb-muted)]">No sales data</p>
+                <p className="text-xs text-[color:var(--nb-muted)] mt-1">Start a sale session to see analytics here</p>
               </div>
             )}
           </div>
@@ -685,28 +685,28 @@ export default function DetailInfo() {
           <div className="space-y-3">
             {lowStockVariants.length > 0 && (
               <div className="rounded-xl overflow-hidden"
-                style={{ border: '1px solid rgba(248,113,113,0.3)', background: 'rgba(248,113,113,0.05)' }}>
-                <div className="flex items-center gap-2 px-3 py-2 border-b border-[rgba(248,113,113,0.2)]">
-                  <AlertTriangle size={14} className="text-[#F87171]" />
-                  <span className="text-xs font-bold text-[#F87171] uppercase tracking-wider">
+                style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', background: 'color-mix(in srgb, var(--mp-danger) 5%, transparent)' }}>
+                <div className="flex items-center gap-2 px-3 py-2 border-b border-[color:color-mix(in_srgb,_var(--mp-danger)_20%,_transparent)]">
+                  <AlertTriangle size={14} className="text-[color:var(--mp-danger)]" />
+                  <span className="text-xs font-bold text-[color:var(--mp-danger)] uppercase tracking-wider">
                     {lowStockVariants.length} Low / Empty
                   </span>
                 </div>
                 {lowStockVariants.map(({ variant, productName, productId }) => {
                   const status = getVariantStockStatus(variant);
                   return (
-                    <div key={variant.id} className="flex items-center justify-between px-3 py-2.5 border-b border-[rgba(248,113,113,0.1)] last:border-0">
+                    <div key={variant.id} className="flex items-center justify-between px-3 py-2.5 border-b border-[color:color-mix(in_srgb,_var(--mp-danger)_10%,_transparent)] last:border-0">
                       <div>
-                        <p className="text-sm font-semibold text-[#E6E7EB]">{variant.name}</p>
-                        <p className="text-xs text-[#7B7F93]">{productName}</p>
+                        <p className="text-sm font-semibold text-[color:var(--nb-ink)]">{variant.name}</p>
+                        <p className="text-xs text-[color:var(--nb-muted)]">{productName}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className={cn('text-sm font-bold', status === 'empty' ? 'text-[#F87171]' : 'text-[#FBBF24]')}>
+                        <span className={cn('text-sm font-bold', status === 'empty' ? 'text-[color:var(--mp-danger)]' : 'text-[color:var(--mp-warn)]')}>
                           {variant.currentStock}
                         </span>
                         <button onClick={() => setAdjustingVariant({ variantId: variant.id, productId, variantName: variant.name, currentStock: variant.currentStock })}
-                          className="px-2 py-1 rounded-lg text-xs font-semibold text-[#7C6DFF]"
-                          style={{ background: 'rgba(107,92,255,0.1)', border: '1px solid rgba(107,92,255,0.2)' }}>
+                          className="px-2 py-1 rounded-lg text-xs font-semibold text-[color:var(--mp-accent)]"
+                          style={{ background: 'color-mix(in srgb, var(--mp-accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
                           Adjust
                         </button>
                       </div>
@@ -721,41 +721,41 @@ export default function DetailInfo() {
                 <button onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
                   className="w-full flex items-center justify-between p-3">
                   <div className="flex items-center gap-3">
-                    <Package size={15} className="text-[#7C6DFF]" />
+                    <Package size={15} className="text-[color:var(--mp-accent)]" />
                     <div className="text-left">
-                      <p className="text-sm font-semibold text-[#E6E7EB]">{product.name}</p>
-                      <p className="text-xs text-[#7B7F93]">{product.variants.length} variants</p>
+                      <p className="text-sm font-semibold text-[color:var(--nb-ink)]">{product.name}</p>
+                      <p className="text-xs text-[color:var(--nb-muted)]">{product.variants.length} variants</p>
                     </div>
                   </div>
-                  {expandedProduct === product.id ? <ChevronUp size={14} className="text-[#7B7F93]" /> : <ChevronDown size={14} className="text-[#7B7F93]" />}
+                  {expandedProduct === product.id ? <ChevronUp size={14} className="text-[color:var(--nb-muted)]" /> : <ChevronDown size={14} className="text-[color:var(--nb-muted)]" />}
                 </button>
                 {expandedProduct === product.id && (
-                  <div className="border-t border-[#24273A] divide-y divide-[#1B1E2E]">
+                  <div className="border-t border-[color:var(--nb-line)] divide-y divide-[color:var(--nb-card)]">
                     {product.variants.map(v => {
                       const status = getVariantStockStatus(v);
-                      const stockColor = status === 'high' ? '#4ADE80' : status === 'medium' ? '#FBBF24' : '#F87171';
+                      const stockColor = status === 'high' ? 'var(--mp-ok)' : status === 'medium' ? 'var(--mp-warn)' : 'var(--mp-danger)';
                       const pct = v.initialStock > 0 ? (v.currentStock / v.initialStock) * 100 : 0;
                       return (
                         <div key={v.id} className="px-3 py-2.5">
                           <div className="flex items-center justify-between mb-1.5">
                             <div>
-                              <p className="text-sm text-[#E6E7EB]">{v.name}</p>
-                              <p className="text-xs text-[#7B7F93]">{formatCurrency(v.price, currency)}</p>
+                              <p className="text-sm text-[color:var(--nb-ink)]">{v.name}</p>
+                              <p className="text-xs text-[color:var(--nb-muted)]">{formatCurrency(v.price, currency)}</p>
                             </div>
                             <div className="flex items-center gap-3">
                               <div className="text-right">
                                 <p className="text-sm font-bold" style={{ color: stockColor }}>{v.currentStock}</p>
-                                <p className="text-xs text-[#7B7F93]">of {v.initialStock}</p>
+                                <p className="text-xs text-[color:var(--nb-muted)]">of {v.initialStock}</p>
                               </div>
                               <button onClick={() => setAdjustingVariant({ variantId: v.id, productId: product.id, variantName: v.name, currentStock: v.currentStock })}
-                                className="p-1.5 rounded-lg text-[#7B7F93] hover:text-[#E6E7EB]"
-                                style={{ border: '1px solid #2D3048' }}>
+                                className="p-1.5 rounded-lg text-[color:var(--nb-muted)] hover:text-[color:var(--nb-ink)]"
+                                style={{ border: '1px solid var(--nb-line-strong)' }}>
                                 <Sliders size={13} />
                               </button>
                             </div>
                           </div>
                           {/* Stock bar */}
-                          <div className="h-1.5 rounded-full bg-[#24273A] overflow-hidden">
+                          <div className="h-1.5 rounded-full bg-[color:var(--nb-line)] overflow-hidden">
                             <div className="h-full rounded-full transition-all"
                               style={{ width: `${pct}%`, background: stockColor }} />
                           </div>
@@ -794,9 +794,9 @@ export default function DetailInfo() {
         return (
           <div className="px-4 pb-6">
             <div className="flex items-center gap-2 mb-3">
-              <Clock size={14} className="text-[#7B7F93]" />
-              <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider">Activity</p>
-              <span className="text-xs text-[#4A4D5E]">· {visible.length}</span>
+              <Clock size={14} className="text-[color:var(--nb-muted)]" />
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Activity</p>
+              <span className="text-xs text-[color:var(--nb-muted)]">· {visible.length}</span>
             </div>
             <AuditTimeline entries={visible.slice(0, auditLimit)} productOf={productOf} />
             {visible.length > auditLimit && (

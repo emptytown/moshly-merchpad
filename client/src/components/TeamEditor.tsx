@@ -63,13 +63,13 @@ export default function TeamEditor() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Users size={15} className="text-[#7C6DFF]" />
-          <p className="text-sm font-bold text-[#E6E7EB]">Team</p>
-          <span className="text-xs text-[#7B7F93]">{active.length} active</span>
+          <Users size={15} className="text-[color:var(--mp-accent)]" />
+          <p className="text-sm font-bold text-[color:var(--nb-ink)]">Team</p>
+          <span className="text-xs text-[color:var(--nb-muted)]">{active.length} active</span>
         </div>
         <button
           onClick={openNew}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white mp-btn-primary"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[color:var(--nb-on)] mp-btn-primary"
         >
           <Plus size={12} /> Add Member
         </button>
@@ -87,7 +87,7 @@ export default function TeamEditor() {
       {/* Inactive members */}
       {inactive.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold text-[#7B7F93] uppercase tracking-wider mt-2">Inactive</p>
+          <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mt-2">Inactive</p>
           {inactive.map(m => (
             <MemberRow key={m.id} member={m} onEdit={openEdit} onDelete={setConfirmDelete} />
           ))}
@@ -96,9 +96,9 @@ export default function TeamEditor() {
 
       {teamMembers.length === 0 && (
         <div className="mp-card p-4 text-center">
-          <Users size={20} className="text-[#7B7F93] mx-auto mb-2" />
-          <p className="text-sm text-[#7B7F93]">No team members yet</p>
-          <p className="text-xs text-[#7B7F93] mt-1">Add members to track personal sales stats</p>
+          <Users size={20} className="text-[color:var(--nb-muted)] mx-auto mb-2" />
+          <p className="text-sm text-[color:var(--nb-muted)]">No team members yet</p>
+          <p className="text-xs text-[color:var(--nb-muted)] mt-1">Add members to track personal sales stats</p>
         </div>
       )}
 
@@ -112,19 +112,19 @@ export default function TeamEditor() {
         <div className="min-h-0 p-3 space-y-4 overflow-y-auto">
           {/* Name */}
           <div>
-            <label className="block text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-1.5">Name *</label>
+            <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">Name *</label>
             <input
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
               placeholder="Full name"
-              className="w-full px-3 py-2.5 rounded-xl text-sm text-[#E6E7EB] placeholder-[#7B7F93] outline-none focus:ring-1 focus:ring-[#7C6DFF]"
-              style={{ background: 'rgba(14,15,20,0.6)', border: '1px solid #2D3048' }}
+              className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder-[color:var(--nb-muted)] outline-none focus:ring-1 focus:ring-[color:var(--mp-accent)]"
+              style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line-strong)' }}
             />
           </div>
 
           {/* Phone */}
           <div>
-            <label className="block text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">
               <Phone size={10} className="inline mr-1" />Phone
             </label>
             <input
@@ -132,14 +132,14 @@ export default function TeamEditor() {
               onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
               placeholder="+1 555 000 0000"
               type="tel"
-              className="w-full px-3 py-2.5 rounded-xl text-sm text-[#E6E7EB] placeholder-[#7B7F93] outline-none focus:ring-1 focus:ring-[#7C6DFF]"
-              style={{ background: 'rgba(14,15,20,0.6)', border: '1px solid #2D3048' }}
+              className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder-[color:var(--nb-muted)] outline-none focus:ring-1 focus:ring-[color:var(--mp-accent)]"
+              style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line-strong)' }}
             />
           </div>
 
           {/* Email */}
           <div>
-            <label className="block text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">
               <Mail size={10} className="inline mr-1" />Email
             </label>
             <input
@@ -147,17 +147,17 @@ export default function TeamEditor() {
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
               placeholder="name@example.com"
               type="email"
-              className="w-full px-3 py-2.5 rounded-xl text-sm text-[#E6E7EB] placeholder-[#7B7F93] outline-none focus:ring-1 focus:ring-[#7C6DFF]"
-              style={{ background: 'rgba(14,15,20,0.6)', border: '1px solid #2D3048' }}
+              className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder-[color:var(--nb-muted)] outline-none focus:ring-1 focus:ring-[color:var(--mp-accent)]"
+              style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line-strong)' }}
             />
           </div>
 
           {/* Active toggle */}
-          <div className="flex items-center justify-between py-2 px-3 rounded-xl" style={{ background: 'rgba(14,15,20,0.4)', border: '1px solid #2D3048' }}>
+          <div className="flex items-center justify-between py-2 px-3 rounded-xl" style={{ background: 'color-mix(in srgb, var(--nb-paper) 40%, transparent)', border: '1px solid var(--nb-line-strong)' }}>
             <div className="flex items-center gap-2">
-              {form.active ? <UserCheck size={14} className="text-[#4ADE80]" /> : <UserX size={14} className="text-[#7B7F93]" />}
-              <span className="text-sm text-[#E6E7EB]">Active</span>
-              <span className="text-xs text-[#7B7F93]">{form.active ? 'Appears in Office team section' : 'Hidden from active roster'}</span>
+              {form.active ? <UserCheck size={14} className="text-[color:var(--mp-ok)]" /> : <UserX size={14} className="text-[color:var(--nb-muted)]" />}
+              <span className="text-sm text-[color:var(--nb-ink)]">Active</span>
+              <span className="text-xs text-[color:var(--nb-muted)]">{form.active ? 'Appears in Office team section' : 'Hidden from active roster'}</span>
             </div>
             <Switch
               checked={form.active}
@@ -167,15 +167,15 @@ export default function TeamEditor() {
         </div>
 
         {/* Footer */}
-        <div className="flex gap-2 p-3 border-t border-[#24273A] flex-shrink-0">
+        <div className="flex gap-2 p-3 border-t border-[color:var(--nb-line)] flex-shrink-0">
           <button
             onClick={() => setDrawerOpen(false)}
-            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-[#A4A7B5] hover:text-[#E6E7EB] transition-colors"
-            style={{ border: '1px solid #2D3048' }}
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)] hover:text-[color:var(--nb-ink)] transition-colors"
+            style={{ border: '1px solid var(--nb-line-strong)' }}
           >
             Cancel
           </button>
-          <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white mp-btn-primary">
+          <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
             {editing ? 'Save Changes' : 'Add Member'}
           </button>
         </div>
@@ -187,11 +187,11 @@ export default function TeamEditor() {
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)' }}>
             <div className="mp-card p-5 max-w-xs w-full space-y-3">
-              <p className="text-sm font-bold text-[#E6E7EB]">Remove {m?.name}?</p>
-              <p className="text-xs text-[#7B7F93]">This only removes the team member record. Historical sales data is preserved.</p>
+              <p className="text-sm font-bold text-[color:var(--nb-ink)]">Remove {m?.name}?</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">This only removes the team member record. Historical sales data is preserved.</p>
               <div className="flex gap-2 pt-1">
-                <button onClick={() => setConfirmDelete(null)} className="flex-1 py-2 rounded-lg text-sm text-[#A4A7B5]" style={{ border: '1px solid #2D3048' }}>Cancel</button>
-                <button onClick={() => handleDelete(confirmDelete)} className="flex-1 py-2 rounded-lg text-sm font-bold text-white bg-[#F87171]/20 hover:bg-[#F87171]/30 border border-[#F87171]/40 transition-colors">Remove</button>
+                <button onClick={() => setConfirmDelete(null)} className="flex-1 py-2 rounded-lg text-sm text-[color:var(--nb-muted)]" style={{ border: '1px solid var(--nb-line-strong)' }}>Cancel</button>
+                <button onClick={() => handleDelete(confirmDelete)} className="flex-1 py-2 rounded-lg text-sm font-bold text-[color:var(--nb-on)] bg-[color:var(--mp-danger)]/20 hover:bg-[color:var(--mp-danger)]/30 border border-[color:var(--mp-danger)]/40 transition-colors">Remove</button>
               </div>
             </div>
           </div>
@@ -210,26 +210,26 @@ function MemberRow({ member, onEdit, onDelete }: {
     <div className="mp-card px-3 py-2.5 flex items-center gap-3">
       {/* Avatar */}
       <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold"
-        style={{ background: member.active ? 'rgba(124,109,255,0.2)' : 'rgba(255,255,255,0.05)', color: member.active ? '#7C6DFF' : '#7B7F93' }}>
+        style={{ background: member.active ? 'color-mix(in srgb, var(--mp-accent) 20%, transparent)' : 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', color: member.active ? 'var(--mp-accent)' : 'var(--nb-muted)' }}>
         {member.name.charAt(0).toUpperCase()}
       </div>
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-[#E6E7EB] truncate">{member.name}</p>
-        <p className="text-xs text-[#7B7F93] truncate">
+        <p className="text-sm font-semibold text-[color:var(--nb-ink)] truncate">{member.name}</p>
+        <p className="text-xs text-[color:var(--nb-muted)] truncate">
           {[member.phone, member.email].filter(Boolean).join(' · ') || 'No contact info'}
         </p>
       </div>
       {/* Status badge */}
-      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${member.active ? 'text-[#4ADE80] bg-[#4ADE80]/10' : 'text-[#7B7F93] bg-white/5'}`}>
+      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${member.active ? 'text-[color:var(--mp-ok)] bg-[color:var(--mp-ok)]/10' : 'text-[color:var(--nb-muted)] bg-white/5'}`}>
         {member.active ? 'Active' : 'Off'}
       </span>
       {/* Actions */}
       <div className="flex items-center gap-1">
-        <button onClick={() => onEdit(member)} className="w-7 h-7 flex items-center justify-center rounded-lg text-[#7B7F93] hover:text-[#7C6DFF] hover:bg-[rgba(124,109,255,0.1)] transition-colors">
+        <button onClick={() => onEdit(member)} className="w-7 h-7 flex items-center justify-center rounded-lg text-[color:var(--nb-muted)] hover:text-[color:var(--mp-accent)] hover:bg-[color:color-mix(in_srgb,_var(--mp-accent)_10%,_transparent)] transition-colors">
           <Pencil size={12} />
         </button>
-        <button onClick={() => onDelete(member.id)} className="w-7 h-7 flex items-center justify-center rounded-lg text-[#7B7F93] hover:text-[#F87171] hover:bg-[rgba(248,113,113,0.1)] transition-colors">
+        <button onClick={() => onDelete(member.id)} className="w-7 h-7 flex items-center justify-center rounded-lg text-[color:var(--nb-muted)] hover:text-[color:var(--mp-danger)] hover:bg-[color:color-mix(in_srgb,_var(--mp-danger)_10%,_transparent)] transition-colors">
           <Trash2 size={12} />
         </button>
       </div>

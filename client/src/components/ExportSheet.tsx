@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { Download, FileText, Clock, CalendarRange, FileSpreadsheet, X, ExternalLink, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuditEntry } from '../lib/db';
-import { cn } from '../lib/utils';
+import { cn, tint } from '../lib/utils';
 
 // ── CSV helpers ────────────────────────────────────────────────────────────
 
@@ -105,8 +105,8 @@ function DateRangePicker({ onExport, onBack }: DateRangePickerProps) {
 
       <button
         onClick={() => onExport(from, to)}
-        className="w-full py-3 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2"
-        style={{ background: 'linear-gradient(135deg, #6B5CFF, #C026D3)' }}>
+        className="w-full py-3 rounded-xl text-sm font-bold text-[color:var(--nb-on)] flex items-center justify-center gap-2"
+        style={{ background: 'var(--mp-primary-fill)' }}>
         <Download size={14} /> Export CSV
       </button>
     </div>
@@ -170,7 +170,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
       icon: Clock,
       label: 'Export Last Sale',
       sub: 'Most recent confirmed batch',
-      color: '#6B5CFF',
+      color: 'var(--mp-accent)',
       action: () => exportLastSale(),
     },
     {
@@ -178,7 +178,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
       icon: FileSpreadsheet,
       label: 'Export All Sales',
       sub: 'Every confirmed batch as CSV',
-      color: '#4ADE80',
+      color: 'var(--mp-ok)',
       action: () => exportAllSales(),
     },
     {
@@ -186,7 +186,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
       icon: CalendarRange,
       label: 'Export Date Range',
       sub: 'Pick a custom date range',
-      color: '#00E5FF',
+      color: 'var(--mp-cyan)',
       action: () => setView('daterange'),
       chevron: true,
     },
@@ -195,7 +195,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
       icon: FileText,
       label: 'Export PDF',
       sub: 'Requires Moshly Hub — coming soon',
-      color: '#FBBF24',
+      color: 'var(--mp-warn)',
       disabled: true,
       badge: 'Hub',
       action: () => toast.info('PDF export is available with a Moshly Hub plan'),
@@ -216,7 +216,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
       {open && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center px-4"
-          style={{ background: 'rgba(14,15,20,0.75)', backdropFilter: 'blur(6px)' }}
+          style={{ background: 'color-mix(in srgb, var(--nb-paper) 75%, transparent)', backdropFilter: 'blur(6px)' }}
           onClick={close}>
           <div
             className={cn(
@@ -232,7 +232,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
               <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b"
                 style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2">
-                  <Download size={15} className="text-[#7C6DFF]" />
+                  <Download size={15} className="text-[color:var(--mp-accent)]" />
                   <span className="text-sm font-bold" style={{ color: 'var(--card-foreground)' }}>Export</span>
                 </div>
                 <button onClick={close} className="p-1" style={{ color: 'var(--muted-foreground)' }}>
@@ -256,7 +256,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
                         onMouseEnter={e => { if (!item.disabled) (e.currentTarget as HTMLElement).style.background = 'var(--input)'; }}
                         onMouseLeave={e => { if (!item.disabled) (e.currentTarget as HTMLElement).style.background = ''; }}>
                         <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                          style={{ background: `${item.color}15` }}>
+                          style={{ background: `${tint(item.color, 8)}` }}>
                           <item.icon size={16} style={{ color: item.color }} />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -266,7 +266,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
                             </p>
                             {item.badge && (
                               <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold"
-                                style={{ background: 'rgba(251,191,36,0.15)', color: '#FBBF24', border: '1px solid rgba(251,191,36,0.25)' }}>
+                                style={{ background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', color: 'var(--mp-warn)', border: '1px solid color-mix(in srgb, var(--mp-warn) 25%, transparent)' }}>
                                 {item.badge}
                               </span>
                             )}

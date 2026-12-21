@@ -85,25 +85,18 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function ThemedToaster() {
-  const { mode, skin } = useTheme();
-  const isDark = mode === 'dark';
-  const isNeo = skin === 'neo';
+  const { mode } = useTheme();
   return (
     <Toaster
-      theme={isDark ? 'dark' : 'light'}
+      theme={mode}
       toastOptions={{
-        style: isNeo ? {
+        style: {
           background: 'var(--nb-card)',
           border: 'var(--nb-border)',
           borderRadius: 'var(--nb-radius-control)',
           boxShadow: 'var(--nb-shadow-md)',
           color: 'var(--nb-ink)',
           fontFamily: 'var(--nb-font-family-base)',
-        } : {
-          background: isDark ? '#1B1E2E' : '#FFFFFF',
-          border: `1px solid ${isDark ? '#2D3048' : '#D8D8E8'}`,
-          color: isDark ? '#E6E7EB' : '#0A0A0A',
-          fontFamily: 'Inter, sans-serif',
         },
       }}
     />
@@ -140,7 +133,7 @@ function App() {
   return (
     <ErrorBoundary>
       <MoshlyAuthProvider>
-        <ThemeProvider defaultTheme="dark">
+        <ThemeProvider>
           <ProjectProvider>
             <MerchPadProvider>
               <TooltipProvider>

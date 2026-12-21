@@ -15,12 +15,16 @@ import { Slider } from '../components/ui/slider';
 import ProjectsSettings from './ProjectsSettings';
 import DangerZone from '../components/DangerZone';
 import TeamEditor from '../components/TeamEditor';
-import { useTheme, SKINS, type Mode } from '../contexts/ThemeContext';
+import { useTheme, SKIN_NAMES } from '../contexts/ThemeContext';
+import { hubLinkTarget } from '../lib/shell';
+
+const HUB_URL = (import.meta.env.VITE_MOSHLY_HUB_URL as string | undefined) ?? 'https://moshly.io';
+import { tint } from '../lib/utils';
 
 type SettingsView = 'main' | 'projects';
 
 export default function Settings() {
-  const { skin, mode, setSkin, setMode } = useTheme();
+  const { skin, mode } = useTheme();
   const { state, dispatch } = useMerchPad();
   const { settings, deviceId, repName } = state;
   const { activeProject, localProjects } = useProjects();
@@ -68,7 +72,7 @@ export default function Settings() {
       <div className="min-h-full animate-fade-in">
         <div className="px-4 pt-4">
           <button onClick={() => setView('main')}
-            className="flex items-center gap-1 text-xs font-semibold text-[#7C6DFF] hover:text-[#9B8FFF] mb-5 transition-colors">
+            className="flex items-center gap-1 text-xs font-semibold text-[color:var(--mp-accent)] hover:text-[color:var(--mp-accent)] mb-5 transition-colors">
             ← Back to Settings
           </button>
         </div>
@@ -81,8 +85,8 @@ export default function Settings() {
     <div className="mp-settings min-h-full animate-fade-in">
       {/* Header */}
       <div className="px-4 pt-4 pb-4">
-        <p className="text-xs font-semibold text-[#7C6DFF] uppercase tracking-widest mb-1">Settings</p>
-        <h1 className="text-2xl font-black text-[#E6E7EB] leading-tight" style={{ letterSpacing: '-0.03em' }}>
+        <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">Settings</p>
+        <h1 className="m-title">
           Configuration
         </h1>
       </div>
@@ -91,53 +95,53 @@ export default function Settings() {
 
         {/* Projects — prominent entry point */}
         <button onClick={() => setView('projects')}
-          className="w-full mp-card p-4 flex items-center gap-3 text-left hover:border-[#6B5CFF] transition-colors">
+          className="w-full mp-card p-4 flex items-center gap-3 text-left hover:border-[color:var(--mp-accent)] transition-colors">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: activeProject ? `${activeProject.color}15` : 'rgba(107,92,255,0.12)' }}>
-            <Layers size={18} style={{ color: activeProject?.color ?? '#6B5CFF' }} />
+            style={{ background: activeProject ? `${tint(activeProject.color, 8)}` : 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
+            <Layers size={18} style={{ color: activeProject?.color ?? 'var(--mp-accent)' }} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-[#E6E7EB]">Projects</p>
-            <p className="text-xs text-[#7B7F93]">
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Projects</p>
+            <p className="text-xs text-[color:var(--nb-muted)]">
               {activeProject
                 ? <><span style={{ color: activeProject.color }}>{activeProject.name}</span> · {localProjects.length}/3 slots used</>
                 : 'No project selected'}
             </p>
           </div>
-          <ChevronRight size={16} className="text-[#7B7F93] flex-shrink-0" />
+          <ChevronRight size={16} className="text-[color:var(--nb-muted)] flex-shrink-0" />
         </button>
 
         {/* Rep name */}
         <div className="mp-card p-4">
           <div className="flex items-center gap-2 mb-3">
-            <User size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">Sales Rep Name</p>
+            <User size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Sales Rep Name</p>
           </div>
           <div className="flex gap-2">
             <input
               value={localRepName}
               onChange={e => setLocalRepName(e.target.value)}
               placeholder="Your name"
-              className="flex-1 px-3 py-2 rounded-lg text-sm text-[#E6E7EB] bg-[#0E0F14] border border-[#2D3048] focus:border-[#6B5CFF] focus:outline-none"
+              className="flex-1 px-3 py-2 rounded-lg text-sm text-[color:var(--nb-ink)] bg-[color:var(--nb-paper)] border border-[color:var(--nb-line-strong)] focus:border-[color:var(--mp-accent)] focus:outline-none"
             />
             <button onClick={saveRepName}
-              className="px-4 py-2 rounded-lg text-sm font-semibold text-white mp-btn-primary">
+              className="px-4 py-2 rounded-lg text-sm font-semibold text-[color:var(--nb-on)] mp-btn-primary">
               Save
             </button>
           </div>
-          <p className="text-xs text-[#7B7F93] mt-2">Shown on the tally screen and attached to all audit entries.</p>
+          <p className="text-xs text-[color:var(--nb-muted)] mt-2">Shown on the tally screen and attached to all audit entries.</p>
         </div>
 
         {/* Tally settings */}
         <div className="mp-card p-4 space-y-4">
           <div className="flex items-center gap-2 mb-1">
-            <DollarSign size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">Currency</p>
+            <DollarSign size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Currency</p>
           </div>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#A4A7B5]">Display Currency</p>
-              <p className="text-xs text-[#7B7F93]">Default currency for all products</p>
+              <p className="text-sm text-[color:var(--nb-muted)]">Display Currency</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">Default currency for all products</p>
             </div>
             <select
               value={settings.currency || 'EUR'}
@@ -147,7 +151,7 @@ export default function Settings() {
                 dispatch({ type: 'SET_SETTINGS', payload: { currency: val } });
                 toast.success(`Currency set to ${val}`);
               }}
-              className="bg-[#0E0F14] text-[#E6E7EB] text-sm font-bold rounded-lg border border-[#2D3048] px-2 py-1 focus:border-[#6B5CFF] focus:outline-none"
+              className="bg-[color:var(--nb-paper)] text-[color:var(--nb-ink)] text-sm font-bold rounded-lg border border-[color:var(--nb-line-strong)] px-2 py-1 focus:border-[color:var(--mp-accent)] focus:outline-none"
             >
               <option value="EUR">Euro (€)</option>
               <option value="USD">Dollar ($)</option>
@@ -155,10 +159,10 @@ export default function Settings() {
             </select>
           </div>
 
-          <div className="border-t border-[#24273A] pt-4 flex items-center justify-between">
+          <div className="border-t border-[color:var(--nb-line)] pt-4 flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#A4A7B5]">Default Stock Location</p>
-              <p className="text-xs text-[#7B7F93]">Where new product stock is added</p>
+              <p className="text-sm text-[color:var(--nb-muted)]">Default Stock Location</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">Where new product stock is added</p>
             </div>
             <select
               value={settings.defaultStockLocation || 'road'}
@@ -168,17 +172,17 @@ export default function Settings() {
                 dispatch({ type: 'SET_SETTINGS', payload: { defaultStockLocation: val } });
                 toast.success(`Default stock set to ${val.charAt(0).toUpperCase() + val.slice(1)}`);
               }}
-              className="bg-[#0E0F14] text-[#E6E7EB] text-sm font-bold rounded-lg border border-[#2D3048] px-2 py-1 focus:border-[#6B5CFF] focus:outline-none"
+              className="bg-[color:var(--nb-paper)] text-[color:var(--nb-ink)] text-sm font-bold rounded-lg border border-[color:var(--nb-line-strong)] px-2 py-1 focus:border-[color:var(--mp-accent)] focus:outline-none"
             >
               <option value="road">Road Stock</option>
               <option value="warehouse">Warehouse</option>
             </select>
           </div>
 
-          <div className="border-t border-[#24273A] pt-4 flex items-center justify-between">
+          <div className="border-t border-[color:var(--nb-line)] pt-4 flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#A4A7B5]">Require Transfer Note</p>
-              <p className="text-xs text-[#7B7F93]">Make notes mandatory for stock transfers</p>
+              <p className="text-sm text-[color:var(--nb-muted)]">Require Transfer Note</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">Make notes mandatory for stock transfers</p>
             </div>
             <Switch
               checked={settings.requireTransferNote}
@@ -190,14 +194,14 @@ export default function Settings() {
         {/* Tally settings */}
         <div className="mp-card p-4 space-y-4">
           <div className="flex items-center gap-2 mb-1">
-            <RotateCcw size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">Tally Options</p>
+            <RotateCcw size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Tally Options</p>
           </div>
 
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#A4A7B5]">Undo Last</p>
-              <p className="text-xs text-[#7B7F93]">Show [UNDO LAST] button on tally screen</p>
+              <p className="text-sm text-[color:var(--nb-muted)]">Undo Last</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">Show [UNDO LAST] button on tally screen</p>
             </div>
             <Switch
               checked={settings.undoEnabled}
@@ -205,17 +209,17 @@ export default function Settings() {
             />
           </div>
 
-          <div className="border-t border-[#24273A] pt-4">
+          <div className="border-t border-[color:var(--nb-line)] pt-4">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: 'rgba(74,222,128,0.12)' }}>
-                <span className="text-[10px] font-black text-[#4ADE80]">CM</span>
+              <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--mp-ok) 12%, transparent)' }}>
+                <span className="text-[10px] font-black text-[color:var(--mp-ok)]">CM</span>
               </div>
-              <p className="text-sm font-bold text-[#E6E7EB]">Client Mode</p>
+              <p className="text-sm font-bold text-[color:var(--nb-ink)]">Client Mode</p>
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#A4A7B5]">Require money input</p>
-                <p className="text-xs text-[#7B7F93]">Shade "Complete Sale" until cash amount is entered</p>
+                <p className="text-sm text-[color:var(--nb-muted)]">Require money input</p>
+                <p className="text-xs text-[color:var(--nb-muted)]">Shade "Complete Sale" until cash amount is entered</p>
               </div>
               <Switch
                 checked={settings.requireMoneyInput}
@@ -227,17 +231,17 @@ export default function Settings() {
             </div>
           </div>
 
-          <div className="border-t border-[#24273A] pt-4 space-y-3">
+          <div className="border-t border-[color:var(--nb-line)] pt-4 space-y-3">
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: 'rgba(124,109,255,0.15)' }}>
-                <span className="text-[10px] font-black text-[#7C6DFF]">SB</span>
+              <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)' }}>
+                <span className="text-[10px] font-black text-[color:var(--mp-accent)]">SB</span>
               </div>
-              <p className="text-sm font-bold text-[#E6E7EB]">Sticky Bottom Bar</p>
+              <p className="text-sm font-bold text-[color:var(--nb-ink)]">Sticky Bottom Bar</p>
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#A4A7B5]">Sticky in Tally mode</p>
-                <p className="text-xs text-[#7B7F93]">Keep Sold / Total bar always visible in Tally mode</p>
+                <p className="text-sm text-[color:var(--nb-muted)]">Sticky in Tally mode</p>
+                <p className="text-xs text-[color:var(--nb-muted)]">Keep Sold / Total bar always visible in Tally mode</p>
               </div>
               <Switch
                 checked={settings.stickyBarTally}
@@ -249,8 +253,8 @@ export default function Settings() {
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#A4A7B5]">Sticky in Register mode</p>
-                <p className="text-xs text-[#7B7F93]">Keep Sold / Total bar always visible in Register mode</p>
+                <p className="text-sm text-[color:var(--nb-muted)]">Sticky in Register mode</p>
+                <p className="text-xs text-[color:var(--nb-muted)]">Keep Sold / Total bar always visible in Register mode</p>
               </div>
               <Switch
                 checked={settings.stickyBarRegister}
@@ -266,17 +270,17 @@ export default function Settings() {
         {/* Statistics */}
         <div className="mp-card p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <TrendingUp size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">Statistics</p>
+            <TrendingUp size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Statistics</p>
           </div>
-          <p className="text-xs text-[#7B7F93]">
-            Reset all sales history for <span className="font-semibold text-[#A4A7B5]">{activeProject?.name ?? 'this project'}</span> to zero.
+          <p className="text-xs text-[color:var(--nb-muted)]">
+            Reset all sales history for <span className="font-semibold text-[color:var(--nb-muted)]">{activeProject?.name ?? 'this project'}</span> to zero.
             Past sessions, tally batches, and audit entries are cleared. Active sale, stock, and products are untouched.
           </p>
           <button
             onClick={() => setIsResetStatsConfirmOpen(true)}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors"
-            style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', color: '#FBBF24' }}>
+            style={{ background: 'color-mix(in srgb, var(--mp-warn) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 30%, transparent)', color: 'var(--mp-warn)' }}>
             <RotateCcw size={14} /> Reset Statistics to Zero
           </button>
         </div>
@@ -284,17 +288,17 @@ export default function Settings() {
         {/* Register & Cash */}
         <div className="mp-card p-4 space-y-4">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: 'rgba(248,113,113,0.12)' }}>
-              <span className="text-[10px] font-black text-[#F87171]">RC</span>
+            <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--mp-danger) 12%, transparent)' }}>
+              <span className="text-[10px] font-black text-[color:var(--mp-danger)]">RC</span>
             </div>
-            <p className="text-sm font-bold text-[#E6E7EB]">Register &amp; Cash</p>
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Register &amp; Cash</p>
           </div>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#A4A7B5]">Require reason for discounts</p>
-                <p className="text-xs text-[#7B7F93]">Ask seller to state why a discount was applied</p>
+                <p className="text-sm text-[color:var(--nb-muted)]">Require reason for discounts</p>
+                <p className="text-xs text-[color:var(--nb-muted)]">Ask seller to state why a discount was applied</p>
               </div>
               <Switch
                 checked={settings.requireDiscountReason ?? true}
@@ -305,10 +309,10 @@ export default function Settings() {
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#24273A] pt-3">
+            <div className="flex items-center justify-between border-t border-[color:var(--nb-line)] pt-3">
               <div>
-                <p className="text-sm text-[#A4A7B5]">Allow seller debt resolution</p>
-                <p className="text-xs text-[#7B7F93]">Offer "Seller Debt" option when cash is insufficient</p>
+                <p className="text-sm text-[color:var(--nb-muted)]">Allow seller debt resolution</p>
+                <p className="text-xs text-[color:var(--nb-muted)]">Offer "Seller Debt" option when cash is insufficient</p>
               </div>
               <Switch
                 checked={settings.allowSellerDebt ?? true}
@@ -319,10 +323,10 @@ export default function Settings() {
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#24273A] pt-3">
+            <div className="flex items-center justify-between border-t border-[color:var(--nb-line)] pt-3">
               <div>
-                <p className="text-sm text-[#A4A7B5]">Require reason for seller debt</p>
-                <p className="text-xs text-[#7B7F93]">Ask seller to explain why they accepted the shortfall</p>
+                <p className="text-sm text-[color:var(--nb-muted)]">Require reason for seller debt</p>
+                <p className="text-xs text-[color:var(--nb-muted)]">Ask seller to explain why they accepted the shortfall</p>
               </div>
               <Switch
                 checked={settings.requireDebtReason ?? true}
@@ -341,70 +345,13 @@ export default function Settings() {
             <Palette size={15} style={{ color: 'var(--color-mp-accent)' }} />
             <p className="text-sm font-bold" style={{ color: 'var(--color-mp-text-primary)' }}>Appearance</p>
           </div>
-          {/* Skin chooser */}
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--color-mp-text-tertiary)' }}>Skin</p>
-            <div className="grid grid-cols-2 gap-2">
-              {SKINS.map(({ id: s, label }) => (
-                <button
-                  key={s}
-                  onClick={() => setSkin(s)}
-                  className="relative flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all"
-                  style={{
-                    background: skin === s ? 'var(--color-mp-accent-muted)' : 'var(--color-mp-bg-secondary)',
-                    borderColor: skin === s ? 'var(--color-mp-accent)' : 'var(--color-mp-border-strong)',
-                  }}>
-                  {/* Mini preview swatch */}
-                  {s === 'legacy' ? (
-                    <div className="w-full h-10 rounded-lg overflow-hidden flex">
-                      <div className="flex-1" style={{ background: mode === 'light' ? '#F9FAFB' : '#0E0F14' }} />
-                      <div className="flex-1" style={{ background: 'linear-gradient(135deg,#6B5CFF,#C026D3)' }} />
-                    </div>
-                  ) : (
-                    <div className="w-full h-10 flex gap-1.5 p-1.5" style={{ background: mode === 'light' ? '#FFF3DD' : '#181818' }}>
-                      <div className="flex-1" style={{ background: '#D8FF54', border: mode === 'light' ? '2px solid #111111' : 'none', borderRadius: mode === 'light' ? 4 : 999, boxShadow: mode === 'light' ? '2px 2px 0 #111111' : 'none' }} />
-                      <div className="flex-1" style={{ background: '#C575F8', border: mode === 'light' ? '2px solid #111111' : 'none', borderRadius: mode === 'light' ? 4 : 999, boxShadow: mode === 'light' ? '2px 2px 0 #111111' : 'none' }} />
-                    </div>
-                  )}
-                  <span className="text-xs font-bold" style={{ color: skin === s ? 'var(--color-mp-accent)' : 'var(--color-mp-text-secondary)' }}>
-                    {label}
-                  </span>
-                  {skin === s && (
-                    <div className="absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center" style={{ background: 'var(--color-mp-accent)' }}>
-                      <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3.5 6L6.5 2" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    </div>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-          {/* Light / Dark toggle */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {mode === 'dark'
-                ? <Moon size={14} style={{ color: 'var(--color-mp-text-secondary)' }} />
-                : <Sun size={14} style={{ color: 'var(--color-mp-text-secondary)' }} />}
-              <span className="text-sm font-semibold" style={{ color: 'var(--color-mp-text-primary)' }}>
-                {mode === 'dark' ? 'Dark Mode' : 'Light Mode'}
-              </span>
-            </div>
-            <button
-              onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')}
-              role="switch"
-              aria-checked={mode === 'dark'}
-              aria-label="Dark mode"
-              className="mp-mode-toggle relative w-12 h-6 rounded-full transition-all flex-shrink-0"
-              style={{ background: mode === 'dark' ? 'var(--color-mp-accent)' : 'var(--color-mp-border-strong)' }}>
-              <span
-                className="mp-mode-toggle-thumb absolute top-0.5 w-5 h-5 rounded-full transition-all"
-                style={{
-                  background: 'white',
-                  left: mode === 'dark' ? 'calc(100% - 1.375rem)' : '0.125rem',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
-                }}
-              />
-            </button>
-          </div>
+          <p className="text-sm" style={{ color: 'var(--nb-muted)' }}>
+            MerchPad follows the look you pick in Moshly:{' '}
+            <strong style={{ color: 'var(--nb-ink)' }}>{SKIN_NAMES[skin]} · {mode === 'light' ? 'Day' : 'Night'}</strong>.
+          </p>
+          <a href={`${HUB_URL}/launcher`} target={hubLinkTarget} className="m-btn w-full no-underline">
+            {mode === 'light' ? <Sun size={15} /> : <Moon size={15} />} Change it in Moshly
+          </a>
         </div>
 
         {/* Team Editor */}
@@ -415,10 +362,10 @@ export default function Settings() {
         {/* Stock thresholds */}
         <div className="mp-card p-4 space-y-4">
           <div className="flex items-center gap-2 mb-1">
-            <BarChart3 size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">Stock Stroke Thresholds</p>
+            <BarChart3 size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Stock Stroke Thresholds</p>
           </div>
-          <p className="text-xs text-[#7B7F93]">
+          <p className="text-xs text-[color:var(--nb-muted)]">
             Card border color changes based on remaining stock percentage relative to the snapshot taken at session start.
           </p>
 
@@ -426,10 +373,10 @@ export default function Settings() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#FBBF24]" />
-                  <span className="text-sm text-[#A4A7B5]">Yellow threshold</span>
+                  <div className="w-3 h-3 rounded-full bg-[color:var(--mp-warn)]" />
+                  <span className="text-sm text-[color:var(--nb-muted)]">Yellow threshold</span>
                 </div>
-                <span className="text-sm font-bold text-[#FBBF24]">
+                <span className="text-sm font-bold text-[color:var(--mp-warn)]">
                   {Math.round(settings.stockThresholdYellow * 100)}%
                 </span>
               </div>
@@ -439,16 +386,16 @@ export default function Settings() {
                 min={10} max={60} step={5}
                 className="w-full"
               />
-              <p className="text-xs text-[#7B7F93] mt-1">Below this % → yellow border</p>
+              <p className="text-xs text-[color:var(--nb-muted)] mt-1">Below this % → yellow border</p>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#F87171]" />
-                  <span className="text-sm text-[#A4A7B5]">Red threshold</span>
+                  <div className="w-3 h-3 rounded-full bg-[color:var(--mp-danger)]" />
+                  <span className="text-sm text-[color:var(--nb-muted)]">Red threshold</span>
                 </div>
-                <span className="text-sm font-bold text-[#F87171]">
+                <span className="text-sm font-bold text-[color:var(--mp-danger)]">
                   {Math.round(settings.stockThresholdRed * 100)}%
                 </span>
               </div>
@@ -458,16 +405,16 @@ export default function Settings() {
                 min={1} max={20} step={1}
                 className="w-full"
               />
-              <p className="text-xs text-[#7B7F93] mt-1">Below this % → red border + pulse</p>
+              <p className="text-xs text-[color:var(--nb-muted)] mt-1">Below this % → red border + pulse</p>
             </div>
           </div>
 
           {/* Preview */}
           <div className="flex gap-2 pt-2">
             {[
-              { label: 'High', cls: 'mp-card-stock-high', color: '#4ADE80' },
-              { label: 'Medium', cls: 'mp-card-stock-medium', color: '#FBBF24' },
-              { label: 'Low', cls: 'mp-card-stock-low', color: '#F87171' },
+              { label: 'High', cls: 'mp-card-stock-high', color: 'var(--mp-ok)' },
+              { label: 'Medium', cls: 'mp-card-stock-medium', color: 'var(--mp-warn)' },
+              { label: 'Low', cls: 'mp-card-stock-low', color: 'var(--mp-danger)' },
             ].map(({ label, cls, color }) => (
               <div key={label} className={`flex-1 mp-card ${cls} py-2 text-center`}>
                 <p className="text-xs font-bold" style={{ color }}>{label}</p>
@@ -479,17 +426,17 @@ export default function Settings() {
         {/* Device info */}
         <div className="mp-card p-4">
           <div className="flex items-center gap-2 mb-3">
-            <Smartphone size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">Device</p>
+            <Smartphone size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Device</p>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#7B7F93]">Device ID</span>
-              <span className="text-xs text-[#A4A7B5] font-mono">{deviceId.slice(0, 8)}…</span>
+              <span className="text-xs text-[color:var(--nb-muted)]">Device ID</span>
+              <span className="text-xs text-[color:var(--nb-muted)] font-mono">{deviceId.slice(0, 8)}…</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-[#7B7F93]">Auth</span>
-              <span className="text-xs text-[#FBBF24]">Auth-free (MVP)</span>
+              <span className="text-xs text-[color:var(--nb-muted)]">Auth</span>
+              <span className="text-xs text-[color:var(--mp-warn)]">Auth-free (MVP)</span>
             </div>
           </div>
         </div>
@@ -497,14 +444,14 @@ export default function Settings() {
         {/* About */}
         <div className="mp-card p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Info size={15} className="text-[#7C6DFF]" />
-            <p className="text-sm font-bold text-[#E6E7EB]">About MerchPad</p>
+            <Info size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">About MerchPad</p>
           </div>
-          <p className="text-xs text-[#7B7F93] leading-relaxed">
+          <p className="text-xs text-[color:var(--nb-muted)] leading-relaxed">
             MerchPad is an offline-first merchandise sales tool for live shows. Part of the Moshly ecosystem.
             All data is stored locally on this device and syncs to the backend when online.
           </p>
-          <p className="text-xs text-[#7B7F93] mt-2">Version 2.0.0</p>
+          <p className="text-xs text-[color:var(--nb-muted)] mt-2">Version 2.0.0</p>
         </div>
 
         {/* Danger Zone */}
@@ -515,31 +462,31 @@ export default function Settings() {
       {/* Reset Statistics Confirmation Modal */}
       {isResetStatsConfirmOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: 'rgba(14,15,20,0.92)', backdropFilter: 'blur(8px)' }}>
+          style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up"
-            style={{ background: '#141624', border: '1px solid rgba(251,191,36,0.3)' }}>
+            style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-warn) 30%, transparent)' }}>
             <div className="flex items-start justify-between p-5 pb-3">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
-                  style={{ background: 'rgba(251,191,36,0.12)' }}>
-                  <RotateCcw size={18} className="text-[#FBBF24]" />
+                  style={{ background: 'color-mix(in srgb, var(--mp-warn) 12%, transparent)' }}>
+                  <RotateCcw size={18} className="text-[color:var(--mp-warn)]" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#E6E7EB]">Reset Statistics?</h2>
-                  <p className="text-xs text-[#7B7F93] mt-0.5">For: {activeProject?.name ?? 'this project'}</p>
+                  <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Reset Statistics?</h2>
+                  <p className="text-xs text-[color:var(--nb-muted)] mt-0.5">For: {activeProject?.name ?? 'this project'}</p>
                 </div>
               </div>
               <button onClick={() => setIsResetStatsConfirmOpen(false)}
-                className="text-[#7B7F93] hover:text-[#E6E7EB] p-1 flex-shrink-0">
+                className="text-[color:var(--nb-muted)] hover:text-[color:var(--nb-ink)] p-1 flex-shrink-0">
                 <X size={16} />
               </button>
             </div>
 
             <div className="mx-5 mb-4 rounded-xl px-3 py-2.5"
-              style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
+              style={{ background: 'color-mix(in srgb, var(--mp-warn) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)' }}>
               <div className="flex items-start gap-2">
-                <AlertTriangle size={13} className="text-[#FBBF24] flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-[#FBBF24] leading-relaxed">
+                <AlertTriangle size={13} className="text-[color:var(--mp-warn)] flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-[color:var(--mp-warn)] leading-relaxed">
                   Past sessions, tally batches, and audit entries will be permanently deleted.
                   Any active sale in progress, stock counts, and products are unaffected.
                 </p>
@@ -548,17 +495,17 @@ export default function Settings() {
 
             <div className="flex gap-2 px-5 pb-5">
               <button onClick={() => setIsResetStatsConfirmOpen(false)}
-                className="flex-1 py-3 rounded-xl text-sm font-semibold text-[#A4A7B5]"
-                style={{ border: '1px solid #2D3048' }}>
+                className="flex-1 py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)]"
+                style={{ border: '1px solid var(--nb-line-strong)' }}>
                 Cancel
               </button>
               <button
                 onClick={handleResetStatistics}
                 disabled={isResettingStats}
-                className="flex-[2] py-3 rounded-xl text-sm font-black text-[#0E0F14] flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #FBBF24, #F59E0B)' }}>
+                className="flex-[2] py-3 rounded-xl text-sm font-black text-[color:var(--nb-paper)] flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                style={{ background: 'var(--mp-warn-fill)' }}>
                 {isResettingStats
-                  ? <div className="w-4 h-4 rounded-full border-2 border-[#0E0F14] border-t-transparent animate-spin" />
+                  ? <div className="w-4 h-4 rounded-full border-2 border-[color:var(--nb-paper)] border-t-transparent animate-spin" />
                   : <><RotateCcw size={14} /> Reset to Zero</>}
               </button>
             </div>

@@ -50,7 +50,7 @@ export function RightDrawer({ open, onClose, title, subtitle, children, classNam
       {/* Backdrop */}
       <div
         className="absolute inset-0"
-        style={{ background: 'rgba(14,15,20,0.75)', backdropFilter: 'blur(4px)' }}
+        style={{ background: 'color-mix(in srgb, var(--nb-paper) 75%, transparent)', backdropFilter: 'blur(4px)' }}
         onClick={onClose}
       />
 
