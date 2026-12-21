@@ -6,10 +6,6 @@
  * refuses to be framed): it asks the frame instead. Outside the frame everything works as
  * before. No dependencies, browser only.
  *
- * The Shell owns the look: it sends the skin (Neo Brut / Legacy Purple) and light/dark to the
- * app (`moshly:style`), and the app follows with `followStyle()`. Outside the frame the app
- * follows the same choice through the shared moshly_skin / moshly_theme cookies.
- *
  * Source of truth: emptytown/moshly-modules (modules/MoshlyShell). Copy, do not edit the copy.
  */
 
@@ -20,10 +16,7 @@ export type MoshlyShellOptions = {
   hubUrl?: string;
 };
 
-/** The look the Shell chose: skin family and light/dark. */
-export type MoshlyStyle = { skin: "neo" | "legacy"; mode: "light" | "dark" };
-
-/** @deprecated The Shell paints its own bar now; kept so older apps still compile. */
+/** Colours for the Browshly bar, so it matches the app's active skin (any CSS colour). */
 export type MoshlyTheme = {
   background: string;
   text: string;
@@ -46,24 +39,12 @@ export type MoshlyShell = {
   reauth(fallbackUrl: string): void;
   /** Tell Browshly the user's credits changed (after an AI call or PDF export). */
   quotaChanged(): void;
-  /** The current look: the Shell's last word, else the shared cookies, else Neo Brut dark. */
-  style(): MoshlyStyle;
-  /**
-   * Call `cb` now and whenever the look changes: inside the frame when the Shell says so,
-   * outside it when the user comes back to the tab (a choice made elsewhere). Returns a stop function.
-   */
-  onStyle(cb: (style: MoshlyStyle) => void): () => void;
-  /**
-   * Put a look on `root` (default <html>): data-skin="neo|legacy", data-mode and data-theme
-   * ="light|dark", the hub classes skin-brutal|skin-legacy + theme-light, and Tailwind's `dark`.
-   * The Moshly tokens and kit (emptytown/moshly-design-tokens) answer to either.
-   */
-  applyStyle(style: MoshlyStyle, root?: HTMLElement): void;
-  /** onStyle + applyStyle: the one call most apps need. `cb` runs after each change. */
-  followStyle(cb?: (style: MoshlyStyle) => void, root?: HTMLElement): () => void;
-  /** @deprecated The Shell ignores it: the look is the Shell's. */
+  /** Paint the Browshly bar in the app's colours. Call on start and on every skin change. */
   setTheme(theme: MoshlyTheme): void;
-  /** @deprecated See setTheme. */
+  /**
+   * Read a theme from the computed style of an element (default: body), e.g. the app's top bar.
+   * Transparent backgrounds fall back to the nearest painted ancestor.
+   */
   themeFromCss(el?: Element | null): MoshlyTheme;
   /** `target` for links to moshly.io: "_top" inside the frame so they leave it. */
   hubLinkTarget: "_top" | undefined;
@@ -87,32 +68,6 @@ function schemeOf(color: string): "light" | "dark" {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5 ? "light" : "dark";
 }
 
-function readCookie(name: string, values: readonly string[]): string | null {
-  try {
-    const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
-    if (!m) return null;
-    const v = decodeURIComponent(m[1]).split(".")[0];
-    return values.includes(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The shared choice (cookies on .moshly.io, newest choice from any app or the hub). */
-function sharedStyle(): MoshlyStyle {
-  return {
-    skin: readCookie("moshly_skin", ["neo", "legacy"]) === "legacy" ? "legacy" : "neo",
-    mode: readCookie("moshly_theme", ["light", "dark"]) === "light" ? "light" : "dark",
-  };
-}
-
-function cleanStyle(raw: unknown): MoshlyStyle | null {
-  if (!raw || typeof raw !== "object") return null;
-  const { skin, mode } = raw as Record<string, unknown>;
-  if ((skin !== "neo" && skin !== "legacy") || (mode !== "light" && mode !== "dark")) return null;
-  return { skin, mode };
-}
-
 export function createMoshlyShell(options: MoshlyShellOptions): MoshlyShell {
   const hubUrl = (options.hubUrl || "https://moshly.io").replace(/\/+$/, "");
   const hubOrigin = new URL(hubUrl).origin;
@@ -125,51 +80,6 @@ export function createMoshlyShell(options: MoshlyShellOptions): MoshlyShell {
   }
 
   const send = (type: string) => window.parent.postMessage({ type }, hubOrigin);
-
-  let current: MoshlyStyle = typeof document !== "undefined" ? sharedStyle() : { skin: "neo", mode: "dark" };
-  const listeners = new Set<(style: MoshlyStyle) => void>();
-  const update = (next: MoshlyStyle) => {
-    if (next.skin === current.skin && next.mode === current.mode) return;
-    current = next;
-    listeners.forEach((cb) => cb(current));
-  };
-  let listening = false;
-  const listen = () => {
-    if (listening || typeof window === "undefined") return;
-    listening = true;
-    if (inShell) {
-      window.addEventListener("message", (event) => {
-        if (event.origin !== hubOrigin || event.source !== window.parent) return;
-        if (event.data?.type !== "moshly:style") return;
-        const style = cleanStyle(event.data.style);
-        if (style) update(style);
-      });
-      send("moshly:style-request"); // the Shell answers with moshly:style
-    } else {
-      const recheck = () => { if (document.visibilityState !== "hidden") update(sharedStyle()); };
-      window.addEventListener("focus", recheck);
-      document.addEventListener("visibilitychange", recheck);
-    }
-  };
-
-  const applyStyle = (style: MoshlyStyle, root: HTMLElement = document.documentElement) => {
-    const light = style.mode === "light";
-    root.dataset.skin = style.skin;
-    root.dataset.mode = style.mode;
-    root.dataset.theme = style.mode;
-    root.classList.toggle("skin-brutal", style.skin === "neo");
-    root.classList.toggle("skin-legacy", style.skin === "legacy");
-    root.classList.toggle("theme-light", light);
-    root.classList.toggle("dark", !light);
-    root.style.colorScheme = style.mode;
-  };
-
-  const onStyle = (cb: (style: MoshlyStyle) => void) => {
-    listen();
-    listeners.add(cb);
-    cb(current);
-    return () => { listeners.delete(cb); };
-  };
 
   return {
     inShell,
@@ -188,14 +98,6 @@ export function createMoshlyShell(options: MoshlyShellOptions): MoshlyShell {
     quotaChanged() {
       if (inShell) send("moshly:quota-changed");
     },
-    style: () => current,
-    onStyle,
-    applyStyle,
-    followStyle: (cb, root) =>
-      onStyle((style) => {
-        applyStyle(style, root);
-        cb?.(style);
-      }),
     setTheme(theme: MoshlyTheme) {
       if (inShell) window.parent.postMessage({ type: "moshly:theme", theme }, hubOrigin);
     },

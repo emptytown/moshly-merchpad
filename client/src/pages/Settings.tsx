@@ -16,7 +16,7 @@ import ProjectsSettings from './ProjectsSettings';
 import DangerZone from '../components/DangerZone';
 import TeamEditor from '../components/TeamEditor';
 import { useTheme, SKIN_NAMES } from '../contexts/ThemeContext';
-import { shell, inShell } from '../lib/shell';
+import { hubLinkTarget } from '../lib/shell';
 
 const HUB_URL = (import.meta.env.VITE_MOSHLY_HUB_URL as string | undefined) ?? 'https://moshly.io';
 import { tint } from '../lib/utils';
@@ -349,15 +349,9 @@ export default function Settings() {
             MerchPad follows the look you pick in Moshly:{' '}
             <strong style={{ color: 'var(--nb-ink)' }}>{SKIN_NAMES[skin]} · {mode === 'light' ? 'Day' : 'Night'}</strong>.
           </p>
-          {inShell ? (
-            <button type="button" onClick={() => shell.openSwitcher()} className="m-btn w-full">
-              {mode === 'light' ? <Sun size={15} /> : <Moon size={15} />} Change it in the Moshly menu
-            </button>
-          ) : (
-            <a href={`${HUB_URL}/launcher`} className="m-btn w-full no-underline">
-              {mode === 'light' ? <Sun size={15} /> : <Moon size={15} />} Change it in Moshly
-            </a>
-          )}
+          <a href={`${HUB_URL}/launcher`} target={hubLinkTarget} className="m-btn w-full no-underline">
+            {mode === 'light' ? <Sun size={15} /> : <Moon size={15} />} Change it in Moshly
+          </a>
         </div>
 
         {/* Team Editor */}
