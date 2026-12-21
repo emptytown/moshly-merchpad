@@ -47,26 +47,26 @@ html[data-skin="neo"] {
   --nb-size-target: 40px; /* Minimum interactive height. */
   --nb-size-target-touch: 44px; /* Minimum interactive height on touch (Apple HIG). */
   --nb-radius-pill: 999px;
+  --nb-radius-control: 6px;
+  --nb-radius-block: 8px;
+  --nb-border-width: 2.5px;
   /* ── Dark mode ── */
   --nb-paper: #181818; /* Page background. */
   --nb-paper-2: #111111; /* Sidebar / recessed areas. */
   --nb-card: #232323; /* Raised surfaces. */
   --nb-ink: #FFFFFF; /* Text. */
   --nb-muted: #A6A6A6; /* Secondary text (6.9:1 on card). */
-  --nb-line: #2E2E2E; /* Hairline borders. */
-  --nb-line-strong: #3A3A3A; /* Outline buttons, dashed empty states. */
+  --nb-line: #000000; /* Borders (ink outline, as in day; only the colour changes). */
+  --nb-line-strong: #000000; /* Outline buttons, dashed empty states. */
   --nb-grid: #FFFFFF08; /* Background grid lines. */
   --nb-focus: #D8FF54;
   --nb-purple-ink: #C575F8; /* Purple used as text. */
   --nb-red-ink: #FF7A7A; /* Red used as text. */
-  --nb-shadow-color: #00000000;
-  --nb-border-width: 1.5px;
-  --nb-radius-control: 16px;
-  --nb-radius-block: 28px; /* Cards / colour blocks. */
-  --nb-shadow-sm: 0px 0px 0px 0px #00000000;
-  --nb-shadow-md: 0px 0px 0px 0px #00000000;
-  --nb-shadow-lg: 0px 0px 0px 0px #00000000;
-  --nb-shadow-elevate: 0px 14px 30px 0px #00000059; /* Hover lift only. */
+  --nb-shadow-color: #000000;
+  --nb-shadow-sm: 2px 2px 0px 0px #000000;
+  --nb-shadow-md: 4px 4px 0px 0px #000000;
+  --nb-shadow-lg: 6px 6px 0px 0px #000000;
+  --nb-shadow-elevate: 6px 6px 0px 0px #000000; /* Hover lift = larger hard shadow. */
 }
 
 .skin-brutal.theme-light,
@@ -84,9 +84,6 @@ html[data-skin="neo"][data-mode="light"] {
   --nb-purple-ink: #5B3DF5; /* Purple used as text (AA on cream). */
   --nb-red-ink: #D11A1A; /* Red used as text (AA on white/cream). */
   --nb-shadow-color: #111111;
-  --nb-border-width: 2.5px;
-  --nb-radius-control: 6px;
-  --nb-radius-block: 8px;
   --nb-shadow-sm: 2px 2px 0px 0px #111111;
   --nb-shadow-md: 4px 4px 0px 0px #111111;
   --nb-shadow-lg: 6px 6px 0px 0px #111111;
@@ -125,6 +122,9 @@ html[data-skin="legacy"] {
   --nb-size-target: 40px; /* Minimum interactive height. */
   --nb-size-target-touch: 44px; /* Minimum interactive height on touch (Apple HIG). */
   --nb-radius-pill: 999px;
+  --nb-radius-control: 12px;
+  --nb-radius-block: 20px;
+  --nb-border-width: 1px;
   /* ── Dark mode ── */
   --nb-paper: #0E0F14; /* Page background. */
   --nb-paper-2: #141624; /* Sidebar / recessed areas. */
@@ -138,13 +138,10 @@ html[data-skin="legacy"] {
   --nb-purple-ink: #E879F9; /* Magenta used as text. */
   --nb-red-ink: #F87171; /* Red used as text. */
   --nb-shadow-color: #00000066;
-  --nb-border-width: 1px;
-  --nb-radius-control: 12px;
-  --nb-radius-block: 20px; /* Cards. */
-  --nb-shadow-sm: 0px 1px 3px 0px #00000059;
+  --nb-shadow-sm: 0px 1px 3px 0px #00000066;
   --nb-shadow-md: 0px 8px 24px 0px #00000066;
-  --nb-shadow-lg: 0px 16px 40px 0px #00000080;
-  --nb-shadow-elevate: 0px 16px 40px 0px #00000080; /* Hover lift. */
+  --nb-shadow-lg: 0px 16px 40px 0px #00000066;
+  --nb-shadow-elevate: 0px 16px 40px 0px #00000066;
 }
 
 .skin-legacy.theme-light,
@@ -162,11 +159,8 @@ html[data-skin="legacy"][data-mode="light"] {
   --nb-purple-ink: #A21CAF; /* Magenta used as text (AA on white). */
   --nb-red-ink: #DC2626; /* Red used as text (AA on white). */
   --nb-shadow-color: #1B1E2E1F;
-  --nb-border-width: 1px;
-  --nb-radius-control: 12px;
-  --nb-radius-block: 20px;
-  --nb-shadow-sm: 0px 1px 3px 0px #1B1E2E14;
+  --nb-shadow-sm: 0px 1px 3px 0px #1B1E2E1F;
   --nb-shadow-md: 0px 8px 24px 0px #1B1E2E1F;
-  --nb-shadow-lg: 0px 16px 40px 0px #1B1E2E29;
-  --nb-shadow-elevate: 0px 16px 40px 0px #1B1E2E29;
+  --nb-shadow-lg: 0px 16px 40px 0px #1B1E2E1F;
+  --nb-shadow-elevate: 0px 16px 40px 0px #1B1E2E1F;
 }

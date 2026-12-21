@@ -41,7 +41,7 @@
 :where(.skin-brutal, html[data-skin="neo"]) { --m-tilt: -1.5deg; }
 
 /* Selector shorthands used below (written out, CSS has no macros):
-   Neo light  = :is(.skin-brutal.theme-light, html[data-skin="neo"][data-mode="light"])
+   Neo Brut   = :is(.skin-brutal, html[data-skin="neo"])  (day and night share every shape; only colours differ)
    Legacy     = :is(.skin-legacy, html[data-skin="legacy"]) */
 
 /* ── Page ──────────────────────────────────────────────────── */
@@ -92,7 +92,6 @@
   transform: rotate(var(--m-tilt));
   transform-origin: left center;
 }
-:is(.skin-brutal, html[data-skin="neo"]):not(.theme-light, [data-mode="light"]) .m-title { border-color: transparent; }
 :is(.skin-legacy, html[data-skin="legacy"]) .m-title {
   background: linear-gradient(135deg, var(--nb-lime) 0%, var(--nb-purple) 100%);
   border-color: transparent;
@@ -132,7 +131,6 @@
   border: var(--nb-border-width) solid var(--nb-line);
   border-radius: var(--nb-radius-control);
 }
-:is(.skin-brutal, html[data-skin="neo"]):not(.theme-light, [data-mode="light"]) .m-strip { border-color: transparent; }
 :is(.skin-legacy, html[data-skin="legacy"]) .m-strip {
   color: var(--nb-ink);
   background: color-mix(in srgb, var(--nb-lime) 14%, var(--nb-card));
@@ -156,7 +154,6 @@
 .m-badge--ok { background: var(--m-ok); color: var(--m-on-status); }
 .m-badge--warn { background: var(--m-warn); color: var(--m-on-status); }
 .m-badge--danger { background: var(--nb-red); color: var(--nb-on); }
-:is(.skin-brutal, html[data-skin="neo"]):not(.theme-light, [data-mode="light"]) :is(.m-badge--primary, .m-badge--ok, .m-badge--warn, .m-badge--danger) { border-color: transparent; }
 :is(.skin-legacy, html[data-skin="legacy"]) .m-badge { border-radius: var(--nb-radius-pill); border-color: transparent; }
 
 .m-stat { display: grid; gap: 2px; }
@@ -181,9 +178,7 @@
 .m-btn--primary:hover { background: var(--nb-lime-hover); }
 .m-btn--danger { background: var(--nb-red); color: var(--nb-on); }
 .m-btn--ghost { background: transparent; box-shadow: none; }
-:is(.skin-brutal, html[data-skin="neo"]):not(.theme-light, [data-mode="light"]) :is(.m-btn--primary, .m-btn--danger) { border-color: transparent; }
-:is(.skin-brutal, html[data-skin="neo"]):not(.theme-light, [data-mode="light"]) .m-btn { border-radius: var(--nb-radius-pill); }
-:is(.skin-brutal.theme-light, html[data-skin="neo"][data-mode="light"]) .m-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+:is(.skin-brutal, html[data-skin="neo"]) .m-btn:active { transform: translate(2px, 2px); box-shadow: none; }
 :is(.skin-legacy, html[data-skin="legacy"]) :is(.m-btn--primary, .m-btn--danger) { border-color: transparent; }
 .m-btn:active { transform: scale(.97); }
 .m-btn:disabled { background: transparent; color: var(--nb-muted); border-style: dashed; box-shadow: none; cursor: not-allowed; transform: none; }
@@ -236,8 +231,7 @@
   transition: transform .08s, box-shadow .08s;
 }
 .m-fab svg { width: 28px; height: 28px; }
-:is(.skin-brutal, html[data-skin="neo"]):not(.theme-light, [data-mode="light"]) .m-fab { border-color: transparent; }
-:is(.skin-brutal.theme-light, html[data-skin="neo"][data-mode="light"]) .m-fab:active { transform: translate(3px, 3px); box-shadow: none; }
+:is(.skin-brutal, html[data-skin="neo"]) .m-fab:active { transform: translate(3px, 3px); box-shadow: none; }
 :is(.skin-legacy, html[data-skin="legacy"]) .m-fab { border-color: transparent; box-shadow: 0 10px 28px color-mix(in srgb, var(--nb-lime) 45%, transparent); }
 .m-fab:active { transform: scale(.96); }
 
@@ -264,7 +258,7 @@
 }
 .m-tab svg { width: 20px; height: 20px; }
 .m-tab[aria-current="page"] { color: var(--nb-on); background: var(--nb-lime); }
-:is(.skin-brutal.theme-light, html[data-skin="neo"][data-mode="light"]) .m-tab[aria-current="page"] { border-color: var(--nb-line); box-shadow: var(--nb-shadow-sm); }
+:is(.skin-brutal, html[data-skin="neo"]) .m-tab[aria-current="page"] { border-color: var(--nb-line); box-shadow: var(--nb-shadow-sm); }
 :is(.skin-legacy, html[data-skin="legacy"]) .m-tab[aria-current="page"] { color: var(--nb-lime); background: color-mix(in srgb, var(--nb-lime) 14%, transparent); }
 :is(.skin-legacy.theme-light, html[data-skin="legacy"][data-mode="light"]) .m-tab[aria-current="page"] { color: #4B3DEB; }
 

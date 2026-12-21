@@ -370,9 +370,9 @@ label,
 /* Neo Brut: no glass, no glows */
 [data-skin="neo"] [class*="backdrop-blur"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 
-/* Press feedback: Neo light sinks into its shadow, the others scale */
+/* Press feedback: Neo Brut sinks into its shadow (day and night), Legacy scales */
 button:not(:disabled):active { transform: scale(.97); }
-[data-skin="neo"][data-mode="light"] button:not(:disabled):active { transform: translate(2px, 2px); }
+[data-skin="neo"] button:not(:disabled):active { transform: translate(2px, 2px); }
 
 /* ── Top bar (outside the Shell only: inside it the Shell's bar is the app's) ── */
 .mp-topbar {
@@ -404,8 +404,8 @@ button:not(:disabled):active { transform: scale(.97); }
 .mp-card-stock-medium { border-color: var(--mp-warn); }
 .mp-card-stock-low    { border-color: var(--mp-danger); animation: none; }
 .mp-card-stock-empty  { border-color: var(--nb-line-strong); box-shadow: none; }
-[data-skin="neo"][data-mode="light"] .mp-card-stock-medium { border-color: var(--nb-line); box-shadow: 4px 4px 0 0 #FF8A3D; }
-[data-skin="neo"][data-mode="light"] .mp-card-stock-low    { border-color: var(--nb-line); box-shadow: 4px 4px 0 0 var(--nb-red); }
+[data-skin="neo"] .mp-card-stock-medium { border-color: var(--nb-line); box-shadow: 4px 4px 0 0 #FF8A3D; }
+[data-skin="neo"] .mp-card-stock-low    { border-color: var(--nb-line); box-shadow: 4px 4px 0 0 var(--nb-red); }
 
 /* ── Buttons ── */
 [data-skin="legacy"] .mp-gradient-text {
@@ -425,13 +425,13 @@ button:not(:disabled):active { transform: scale(.97); }
 }
 button[style*="--mp-ok-fill"] { background: var(--mp-ok-fill) !important; }
 :is(.mp-btn-primary, :is(button, a)[style*="--mp-primary-fill"], button[style*="--mp-ok-fill"]) :is(svg, span, p) { color: inherit !important; }
-[data-skin="neo"][data-mode="light"] :is(.mp-btn-primary, :is(button, a)[style*="--mp-primary-fill"], button[style*="--mp-ok-fill"]) {
+[data-skin="neo"] :is(.mp-btn-primary, :is(button, a)[style*="--mp-primary-fill"], button[style*="--mp-ok-fill"]) {
   border-color: var(--nb-line) !important;
   border-radius: var(--nb-radius-control) !important;
   box-shadow: var(--nb-shadow-md) !important;
 }
 [data-skin="neo"] .mp-btn-primary:hover:not(:disabled) { background: var(--nb-lime-hover) !important; }
-[data-skin="neo"][data-mode="light"] .mp-btn-primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none !important; }
+[data-skin="neo"] .mp-btn-primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none !important; }
 /* Secondary actions (One-off sale etc.) = neutral outline */
 button[style*="--mp-warn-fill"] {
   background: var(--nb-card) !important;
@@ -440,14 +440,13 @@ button[style*="--mp-warn-fill"] {
   border-radius: var(--nb-radius-pill) !important;
   box-shadow: var(--nb-shadow-sm) !important;
 }
-[data-skin="neo"][data-mode="light"] button[style*="--mp-warn-fill"] { border-radius: var(--nb-radius-control) !important; }
+[data-skin="neo"] button[style*="--mp-warn-fill"] { border-radius: var(--nb-radius-control) !important; }
 /* Destructive = red fill, on text */
 button[style*="--mp-danger-fill"] {
   color: var(--nb-on) !important;
   border: var(--nb-border) !important;
   box-shadow: var(--nb-shadow-sm) !important;
 }
-[data-skin="neo"]:not([data-mode="light"]) button[style*="--mp-danger-fill"] { border-color: transparent !important; }
 
 /* ── Tally ── */
 .mp-card-undo { background: var(--nb-card) !important; border: var(--nb-border) !important; color: var(--nb-ink) !important; }
@@ -482,7 +481,7 @@ button[style*="--mp-danger-fill"] {
 }
 .mp-tally-cat-pill--active { background: var(--nb-ink) !important; border-color: var(--nb-ink) !important; color: var(--nb-paper) !important; }
 [data-skin="legacy"] .mp-tally-cat-pill--active { background: var(--nb-lime) !important; border-color: var(--nb-lime) !important; color: var(--nb-on) !important; }
-[data-skin="neo"][data-mode="light"] .mp-tally-cat-pill { border-radius: var(--nb-radius-control) !important; }
+[data-skin="neo"] .mp-tally-cat-pill { border-radius: var(--nb-radius-control) !important; }
 
 /* ── Inputs ── */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -497,7 +496,7 @@ textarea {
 :is(input, select, textarea):focus { outline: none; border-color: var(--nb-focus) !important; }
 ::placeholder { color: var(--nb-muted); opacity: 1; }
 
-/* ── Switches ── dark: pill · Neo light: square track, ink outline · on = primary */
+/* ── Switches ── Legacy: pill · Neo Brut: square track, ink outline (day and night) · on = primary */
 [data-slot="switch"] {
   height: 24px; width: 42px; padding: 2px;
   background: var(--nb-line-strong) !important;
@@ -513,9 +512,9 @@ textarea {
 }
 [data-slot="switch"][data-state="checked"] { background: var(--nb-lime) !important; }
 [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { background: var(--nb-on) !important; translate: 18px 0 !important; }
-[data-skin="neo"][data-mode="light"] [data-slot="switch"] { background: var(--nb-card) !important; border: 2px solid var(--nb-line) !important; border-radius: 4px !important; }
-[data-skin="neo"][data-mode="light"] [data-slot="switch-thumb"] { width: 16px; height: 16px; background: var(--nb-ink) !important; border-radius: 2px !important; }
-[data-skin="neo"][data-mode="light"] [data-slot="switch"][data-state="checked"] { background: var(--nb-lime) !important; }
+[data-skin="neo"] [data-slot="switch"] { background: var(--nb-card) !important; border: 2px solid var(--nb-line) !important; border-radius: 4px !important; }
+[data-skin="neo"] [data-slot="switch-thumb"] { width: 16px; height: 16px; background: var(--nb-ink) !important; border-radius: 2px !important; }
+[data-skin="neo"] [data-slot="switch"][data-state="checked"] { background: var(--nb-lime) !important; }
 [data-skin="legacy"] [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { background: #FFFFFF !important; }
 
 /* ── Drawers / sheets ── */
@@ -524,7 +523,7 @@ textarea {
 /* ── Recharts ── */
 .recharts-area-curve { stroke: var(--nb-purple-ink) !important; stroke-width: 2.5px; }
 .recharts-area-area { fill: var(--nb-purple) !important; fill-opacity: .25; }
-[data-skin="neo"][data-mode="light"] .recharts-bar-rectangle path { stroke: var(--nb-line); stroke-width: 2px; }
+[data-skin="neo"] .recharts-bar-rectangle path { stroke: var(--nb-line); stroke-width: 2px; }
 .recharts-dot, .recharts-active-dot circle { fill: var(--nb-lime) !important; stroke: var(--nb-on) !important; }
 .recharts-pie-sector path { stroke: var(--nb-paper) !important; stroke-width: 2px; }
 .recharts-cartesian-axis-tick text, .recharts-legend-item-text { fill: var(--nb-muted) !important; color: var(--nb-muted) !important; }
@@ -550,7 +549,7 @@ textarea {
   border-radius: var(--nb-radius-control) !important;
   font-weight: var(--nb-font-weight-label);
 }
-[data-skin="neo"][data-mode="light"] .mp-numpad-key:active { transform: translate(2px, 2px); box-shadow: none !important; }
+[data-skin="neo"] .mp-numpad-key:active { transform: translate(2px, 2px); box-shadow: none !important; }
 .mp-numpad-key--delete { color: var(--mp-danger) !important; }
 
 /* Basket rows, money input, denomination buttons */
