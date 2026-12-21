@@ -5,19 +5,20 @@
 
 import { Clock } from 'lucide-react';
 import { AuditEntry } from '../lib/db';
+import { tint } from '../lib/utils';
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
 export const ACTION_LABELS: Record<string, { label: string; color: string }> = {
-  tally_confirmed: { label: 'Sale', color: '#4ADE80' },
-  tally_voided: { label: 'Voided', color: '#F87171' },
-  stock_adjusted: { label: 'Adjustment', color: '#FBBF24' },
-  stock_transferred: { label: 'Transfer', color: '#00E5FF' },
-  session_started: { label: 'Session Start', color: '#6B5CFF' },
-  session_ended: { label: 'Session End', color: '#7B7F93' },
-  tally_undo: { label: 'Undo', color: '#F87171' },
+  tally_confirmed: { label: 'Sale', color: 'var(--mp-ok)' },
+  tally_voided: { label: 'Voided', color: 'var(--mp-danger)' },
+  stock_adjusted: { label: 'Adjustment', color: 'var(--mp-warn)' },
+  stock_transferred: { label: 'Transfer', color: 'var(--mp-cyan)' },
+  session_started: { label: 'Session Start', color: 'var(--mp-accent)' },
+  session_ended: { label: 'Session End', color: 'var(--nb-muted)' },
+  tally_undo: { label: 'Undo', color: 'var(--mp-danger)' },
 };
 
 export type AuditItem = { variantId: string; variantName: string; qty: number };
@@ -40,19 +41,19 @@ export function auditItemLabel(items: AuditItem[], productOf: (variantId: string
 export function AuditTimeline({ entries, productOf }: { entries: AuditEntry[]; productOf: (variantId: string) => string | undefined }) {
   if (entries.length === 0) return (
     <div className="text-center py-8">
-      <Clock size={24} className="text-[#7B7F93] mx-auto mb-2" />
-      <p className="text-sm text-[#7B7F93]">No activity yet</p>
+      <Clock size={24} className="text-[color:var(--nb-muted)] mx-auto mb-2" />
+      <p className="text-sm text-[color:var(--nb-muted)]">No activity yet</p>
     </div>
   );
   return (
     <div className="space-y-0">
       {entries.map((entry, i) => {
-        const meta = ACTION_LABELS[entry.action] ?? { label: entry.action, color: '#7B7F93' };
+        const meta = ACTION_LABELS[entry.action] ?? { label: entry.action, color: 'var(--nb-muted)' };
         return (
           <div key={entry.id} className="flex gap-3 pb-4 relative">
-            {i < entries.length - 1 && <div className="absolute left-[11px] top-6 bottom-0 w-px bg-[#24273A]" />}
+            {i < entries.length - 1 && <div className="absolute left-[11px] top-6 bottom-0 w-px bg-[color:var(--nb-line)]" />}
             <div className="w-5 h-5 rounded-full flex-shrink-0 mt-0.5 flex items-center justify-center"
-              style={{ background: `${meta.color}20`, border: `1px solid ${meta.color}40` }}>
+              style={{ background: `${tint(meta.color, 13)}`, border: `1px solid ${tint(meta.color, 25)}` }}>
               <div className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
             </div>
             <div className="flex-1 min-w-0">
@@ -68,14 +69,14 @@ export function AuditTimeline({ entries, productOf }: { entries: AuditEntry[]; p
                       {items.length > 0 && (
                         <p className="text-base font-bold text-foreground leading-snug mt-0.5">{auditItemLabel(items, productOf)}</p>
                       )}
-                      <p className="text-sm text-[#A4A7B5] leading-snug mt-0.5">{desc}</p>
+                      <p className="text-sm text-[color:var(--nb-muted)] leading-snug mt-0.5">{desc}</p>
                     </>);
                   })()}
-                  {entry.reason && <span className="text-xs text-[#7B7F93] capitalize">Reason: {entry.reason.replace('_', ' ')}</span>}
+                  {entry.reason && <span className="text-xs text-[color:var(--nb-muted)] capitalize">Reason: {entry.reason.replace('_', ' ')}</span>}
                 </div>
-                <span className="text-xs text-[#7B7F93] flex-shrink-0">{formatTime(entry.timestamp)}</span>
+                <span className="text-xs text-[color:var(--nb-muted)] flex-shrink-0">{formatTime(entry.timestamp)}</span>
               </div>
-              {entry.actorName && <p className="text-xs text-[#7B7F93] mt-0.5">by {entry.actorName}</p>}
+              {entry.actorName && <p className="text-xs text-[color:var(--nb-muted)] mt-0.5">by {entry.actorName}</p>}
             </div>
           </div>
         );

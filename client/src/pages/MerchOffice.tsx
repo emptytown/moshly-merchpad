@@ -174,7 +174,7 @@ function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: 
       </div>
       <div className="flex gap-2 p-3 border-t border-border flex-shrink-0">
         <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground" style={{ border: '1px solid var(--border)' }}>Cancel</button>
-        <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white mp-btn-primary">
+        <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
           {initialShow ? "Update Show" : "Save Show"}
         </button>
       </div>
@@ -196,21 +196,21 @@ function StartSaleModal({ showId, onStart, onClose }: { showId: string; onStart:
         <div>
           <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Your Name</label>
           <input value={repName} onChange={e => setRepName(e.target.value)} placeholder="João"
-            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#E6E7EB] placeholder:text-[#4A4D5E] outline-none"
-            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)' }}
+            className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder:text-[color:var(--nb-muted)] outline-none"
+            style={{ background: 'color-mix(in srgb, var(--nb-ink) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent)' }}
             autoFocus />
         </div>
         <div>
           <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Stand / Location (optional)</label>
           <input value={stand} onChange={e => setStand(e.target.value)} placeholder="Stand A"
-            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#E6E7EB] placeholder:text-[#4A4D5E] outline-none"
-            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)' }} />
+            className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder:text-[color:var(--nb-muted)] outline-none"
+            style={{ background: 'color-mix(in srgb, var(--nb-ink) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent)' }} />
         </div>
       </div>
       <div className="flex gap-2 p-3 border-t border-border flex-shrink-0">
         <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground" style={{ border: '1px solid var(--border)' }}>Cancel</button>
         <button onClick={() => { if (!repName.trim()) { toast.error('Name required'); return; } onStart(repName.trim(), stand.trim() || undefined); }}
-          className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white mp-btn-primary flex items-center justify-center gap-2">
+          className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary flex items-center justify-center gap-2">
           <Store size={14} /> Start Sale
         </button>
       </div>
@@ -290,9 +290,9 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
       <div className="flex items-center justify-between mb-1">
         <button onClick={() => setSecPastShows(v => !v)} className="flex items-center gap-1.5 group">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Past Shows</p>
-          <span className="text-[#7B7F93] group-hover:text-[#A4A7B5] transition-colors">{secPastShows ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
+          <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors">{secPastShows ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
         </button>
-        {shows.length > 0 && <span className="text-[10px] text-[#7B7F93]">{shows.length} show{shows.length !== 1 ? 's' : ''}</span>}
+        {shows.length > 0 && <span className="text-[10px] text-[color:var(--nb-muted)]">{shows.length} show{shows.length !== 1 ? 's' : ''}</span>}
       </div>
       {secPastShows && (
         <div className="space-y-2">
@@ -316,15 +316,15 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandedPastShow(isExpanded ? null : show.id); } }}
                     className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer"
                   >
-                    <span className="text-[#7B7F93] flex-shrink-0">{isExpanded ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
+                    <span className="text-[color:var(--nb-muted)] flex-shrink-0">{isExpanded ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">{show.name}</p>
-                      <p className="text-xs text-[#7B7F93] truncate">{show.venue}{show.city ? ` · ${show.city}` : ''} · {show.date}</p>
+                      <p className="text-xs text-[color:var(--nb-muted)] truncate">{show.venue}{show.city ? ` · ${show.city}` : ''} · {show.date}</p>
                     </div>
                     {!isExpanded && stats && (
                       <div className="flex items-center gap-2 ml-2 flex-shrink-0">
                         <span className="text-xs font-bold mp-mono text-green-400">{symbol}{stats.revenue.toFixed(0)}</span>
-                        <span className="text-xs text-[#7B7F93]">{stats.items} items</span>
+                        <span className="text-xs text-[color:var(--nb-muted)]">{stats.items} items</span>
                       </div>
                     )}
                   </div>
@@ -332,14 +332,14 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                     <button
                       onClick={() => downloadShowReport(show)}
                       className="w-7 h-7 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition-colors"
-                      style={{ border: '1px solid rgba(107,92,255,0.25)' }}
+                      style={{ border: '1px solid color-mix(in srgb, var(--mp-accent) 25%, transparent)' }}
                       title="Download CSV report">
                       <Download size={13} />
                     </button>
                     <button
                       onClick={() => onDelete(show.id)}
-                      className="w-7 h-7 flex items-center justify-center rounded-lg text-[#F87171] hover:bg-[rgba(248,113,113,0.12)] transition-colors"
-                      style={{ border: '1px solid rgba(248,113,113,0.25)' }}
+                      className="w-7 h-7 flex items-center justify-center rounded-lg text-[color:var(--mp-danger)] hover:bg-[color:color-mix(in_srgb,_var(--mp-danger)_12%,_transparent)] transition-colors"
+                      style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 25%, transparent)' }}
                       title="Permanently delete show">
                       <Trash2 size={13} />
                     </button>
@@ -347,7 +347,7 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                 </div>
                 {/* Expanded stats */}
                 {isExpanded && (
-                  <div className="border-t border-[#24273A] p-3">
+                  <div className="border-t border-[color:var(--nb-line)] p-3">
                     <div className="grid grid-cols-3 gap-2">
                       <div className="rounded-lg p-2 text-center" style={{ background: 'var(--muted)' }}>
                         <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">Sessions</p>
@@ -365,10 +365,10 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                     <button
                       onClick={() => downloadShowReport(show)}
                       className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                      style={{ border: '1px solid rgba(107,92,255,0.2)' }}>
+                      style={{ border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
                       <Download size={12} /> Download Report CSV
                     </button>
-                    <p className="text-[10px] text-[#4A4D5E] mt-2 text-center">Trash icon permanently removes this show and all its data</p>
+                    <p className="text-[10px] text-[color:var(--nb-muted)] mt-2 text-center">Trash icon permanently removes this show and all its data</p>
                   </div>
                 )}
               </div>
@@ -560,7 +560,7 @@ export default function MerchOffice() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background pointer-events-none" />
         <div className="relative z-10">
           <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1 opacity-80">Merch Office</p>
-          <h1 className="text-2xl font-black text-foreground leading-tight" style={{ letterSpacing: '-0.03em' }}>
+          <h1 className="m-title">
             Pre-Show Prep
           </h1>
         </div>
@@ -571,7 +571,7 @@ export default function MerchOffice() {
         <div>
           <button onClick={() => setSecShow(v => !v)} className="flex items-center justify-between w-full mb-1 group">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Show</p>
-            <span className="text-[#7B7F93] group-hover:text-[#A4A7B5] transition-colors">{secShow ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
+            <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors">{secShow ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
           </button>
           {secShow && <ShowSelector
             shows={shows}
@@ -589,15 +589,15 @@ export default function MerchOffice() {
           <div className="flex gap-2">
             <button
               onClick={() => { if (!selectedShowId) { toast.error('Select a show first'); return; } setShowStartSale(true); }}
-              className="flex-1 py-4 rounded-2xl text-base font-black text-white mp-btn-primary flex items-center justify-center gap-2"
-              style={{ boxShadow: '0 0 24px rgba(107,92,255,0.3)' }}>
+              className="flex-1 py-4 rounded-2xl text-base font-black text-[color:var(--nb-on)] mp-btn-primary flex items-center justify-center gap-2"
+              style={{ boxShadow: '0 0 24px color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
               <Store size={18} />
               Start Sale Session
             </button>
             <button
               onClick={() => setShowOneOff(true)}
-              className="py-3.5 px-3.5 rounded-2xl text-[12.5px] font-bold text-white flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
-              style={{ background: 'rgba(251,191,36,0.15)', border: '1px solid rgba(251,191,36,0.35)', color: '#FBBF24' }}
+              className="py-3.5 px-3.5 rounded-2xl text-[12.5px] font-bold flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+              style={{ background: 'var(--mp-warn-fill)' }}
               title="OneOff Sale">
               <SpeedRabbit size={16} />
               <span>OneOff Sale</span>
@@ -605,21 +605,21 @@ export default function MerchOffice() {
           </div>
         ) : (
           <div className="rounded-2xl p-4 flex items-center justify-between"
-            style={{ background: 'rgba(107,92,255,0.1)', border: '1px solid rgba(107,92,255,0.3)' }}>
+            style={{ background: 'color-mix(in srgb, var(--mp-accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
             <div>
-              <p className="text-sm font-bold text-[#7C6DFF]">Session Active</p>
-              <p className="text-xs text-[#A4A7B5]">{activeSession.repName}{activeSession.standName ? ` · ${activeSession.standName}` : ''}</p>
+              <p className="text-sm font-bold text-[color:var(--mp-accent)]">Session Active</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">{activeSession.repName}{activeSession.standName ? ` · ${activeSession.standName}` : ''}</p>
               {(() => {
                 const activeShow = shows.find(s => s.id === activeSession.showId);
                 return activeShow ? (
-                  <p className="text-xs mt-0.5 flex items-center gap-1" style={{ color: 'rgba(124,109,255,0.7)' }}>
+                  <p className="text-xs mt-0.5 flex items-center gap-1" style={{ color: 'color-mix(in srgb, var(--mp-accent) 70%, transparent)' }}>
                     <Calendar size={10} />{activeShow.name} · {activeShow.venue}
                   </p>
                 ) : null;
               })()}
             </div>
             <button onClick={() => navigate('/tally')}
-              className="px-4 py-2 rounded-xl text-sm font-bold text-white mp-btn-primary flex items-center gap-1.5">
+              className="px-4 py-2 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary flex items-center gap-1.5">
               <Zap size={14} /> Go to Tally
             </button>
           </div>
@@ -632,10 +632,10 @@ export default function MerchOffice() {
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Products {products.length > 0 && <span className="font-normal normal-case">({products.length} item{products.length !== 1 ? 's' : ''})</span>}
               </p>
-              <span className="text-[#7B7F93] group-hover:text-[#A4A7B5] transition-colors">{secProducts ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
+              <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors">{secProducts ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
             </button>
             <button onClick={() => navigate('/new-product')}
-              className="flex items-center gap-1 text-xs font-semibold text-[#7C6DFF] hover:text-[#6B5CFF] transition-colors">
+              className="flex items-center gap-1 text-xs font-semibold text-[color:var(--mp-accent)] hover:text-[color:var(--mp-accent)] transition-colors">
               <Plus size={13} /> Add Product
             </button>
           </div>
@@ -660,25 +660,25 @@ export default function MerchOffice() {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#7B7F93]">{product.variants.length} variants{product.tags?.length ? ` · ${product.tags.join(', ')}` : ''}</p>
+                      <p className="text-xs text-[color:var(--nb-muted)]">{product.variants.length} variants{product.tags?.length ? ` · ${product.tags.join(', ')}` : ''}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-[#E6E7EB] mp-mono">
+                    <span className="text-sm font-bold text-[color:var(--nb-ink)] mp-mono">
                       {product.variants.reduce((s, v) => s + (v.warehouseStock ?? 0) + (v.roadStock ?? v.currentStock), 0)} units
                     </span>
-                    {expandedProduct === product.id ? <ChevronUp size={14} className="text-[#7B7F93]" /> : <ChevronDown size={14} className="text-[#7B7F93]" />}
+                    {expandedProduct === product.id ? <ChevronUp size={14} className="text-[color:var(--nb-muted)]" /> : <ChevronDown size={14} className="text-[color:var(--nb-muted)]" />}
                   </div>
                 </button>
 
                 {expandedProduct === product.id && (
-                  <div className="border-t border-[#24273A]">
+                  <div className="border-t border-[color:var(--nb-line)]">
                     {/* Variant table — Variant | Price | WH | Road */}
                     <div className={cn("p-3 space-y-1.5", product.status === 'suspended' && "opacity-50 grayscale-[0.5]")}>
                       <div className="flex items-center justify-between px-2 pb-1">
-                        <span className="text-[10px] font-semibold text-[#7B7F93] uppercase tracking-wider">Variant</span>
+                        <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Variant</span>
                         <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-semibold text-[#7B7F93] uppercase tracking-wider w-12 text-right">Price</span>
+                          <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider w-12 text-right">Price</span>
                           <span className="text-[10px] font-semibold text-primary uppercase tracking-wider w-8 text-right">WH</span>
                           <span className="text-[10px] font-semibold text-green-500 uppercase tracking-wider w-8 text-right">Road</span>
                         </div>
@@ -753,8 +753,8 @@ export default function MerchOffice() {
                         onClick={() => transferProductId === product.id ? closeTransferPanel() : openTransferPanel(product.id, product.variants)}
                         className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all"
                         style={transferProductId === product.id
-                          ? { background: 'rgba(107,92,255,0.15)', border: '1px solid rgba(107,92,255,0.4)', color: '#7C6DFF' }
-                          : { background: 'rgba(107,92,255,0.06)', border: '1px solid rgba(107,92,255,0.2)', color: '#7C6DFF' }}>
+                          ? { background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 40%, transparent)', color: 'var(--mp-accent)' }
+                          : { background: 'color-mix(in srgb, var(--mp-accent) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)', color: 'var(--mp-accent)' }}>
                         <ArrowRightLeft size={13} />
                         Transfer
                         {transferProductId === product.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -763,8 +763,8 @@ export default function MerchOffice() {
                         onClick={() => adjustProductId === product.id ? closeAdjustPanel() : openAdjustPanel(product.id, product.variants)}
                         className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all"
                         style={adjustProductId === product.id
-                          ? { background: 'rgba(251,191,36,0.15)', border: '1px solid rgba(251,191,36,0.4)', color: '#FBBF24' }
-                          : { background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)', color: '#FBBF24' }}>
+                          ? { background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 40%, transparent)', color: 'var(--mp-warn)' }
+                          : { background: 'color-mix(in srgb, var(--mp-warn) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)', color: 'var(--mp-warn)' }}>
                         <Sliders size={13} />
                         Adjust
                         {adjustProductId === product.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -773,7 +773,7 @@ export default function MerchOffice() {
 
                     {/* Inline transfer panel */}
                     {transferProductId === product.id && (
-                      <div className="border-t border-[#24273A] px-3 pb-3 pt-2 space-y-2 animate-fade-in">
+                      <div className="border-t border-[color:var(--nb-line)] px-3 pb-3 pt-2 space-y-2 animate-fade-in">
                         <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1">
                           + moves WH → Road · − moves Road → WH
                         </p>
@@ -812,8 +812,8 @@ export default function MerchOffice() {
                         })}
                         <button
                           onClick={() => confirmTransfer(product)}
-                          className="w-full py-2.5 rounded-xl text-xs font-black text-white flex items-center justify-center gap-1.5 mp-btn-primary"
-                          style={{ boxShadow: '0 0 16px rgba(107,92,255,0.25)' }}>
+                          className="w-full py-2.5 rounded-xl text-xs font-black text-[color:var(--nb-on)] flex items-center justify-center gap-1.5 mp-btn-primary"
+                          style={{ boxShadow: '0 0 16px color-mix(in srgb, var(--mp-accent) 25%, transparent)' }}>
                           <ArrowRightLeft size={13} /> Confirm Transfer
                         </button>
                       </div>
@@ -821,7 +821,7 @@ export default function MerchOffice() {
 
                     {/* Inline adjust panel */}
                     {adjustProductId === product.id && (
-                      <div className="border-t border-[#24273A] px-3 pb-3 pt-2 space-y-3 animate-fade-in">
+                      <div className="border-t border-[color:var(--nb-line)] px-3 pb-3 pt-2 space-y-3 animate-fade-in">
 
                         {/* Per-variant: WH + Road delta controls side by side */}
                         {product.variants.map(variant => {
@@ -906,7 +906,7 @@ export default function MerchOffice() {
                                 className={cn('py-1.5 rounded-lg text-[10px] font-semibold transition-all',
                                   adjustReason === r ? 'text-amber-400' : 'text-muted-foreground')}
                                 style={adjustReason === r
-                                  ? { background: 'rgba(251,191,36,0.15)', border: '1px solid rgba(251,191,36,0.4)' }
+                                  ? { background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 40%, transparent)' }
                                   : { background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                 {ADJUST_REASON_LABELS[r]}
                               </button>
@@ -925,7 +925,7 @@ export default function MerchOffice() {
 
                         {/* Adjuster signature */}
                         <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg"
-                          style={{ background: 'rgba(251,191,36,0.05)', border: `1px solid ${adjustAdjusterName.trim() ? 'rgba(251,191,36,0.4)' : 'rgba(251,191,36,0.2)'}` }}>
+                          style={{ background: 'color-mix(in srgb, var(--mp-warn) 5%, transparent)', border: `1px solid ${adjustAdjusterName.trim() ? 'color-mix(in srgb, var(--mp-warn) 40%, transparent)' : 'color-mix(in srgb, var(--mp-warn) 20%, transparent)'}` }}>
                           <UserCheck size={11} className="text-amber-400 flex-shrink-0" />
                           <input
                             value={adjustAdjusterName}
@@ -940,8 +940,8 @@ export default function MerchOffice() {
 
                         <button
                           onClick={() => confirmAdjustments(product)}
-                          className="w-full py-2.5 rounded-xl text-xs font-black text-white flex items-center justify-center gap-1.5"
-                          style={{ background: 'linear-gradient(135deg, #FBBF24, #D97706)', boxShadow: '0 0 16px rgba(251,191,36,0.2)' }}>
+                          className="w-full py-2.5 rounded-xl text-xs font-black text-[color:var(--nb-on)] flex items-center justify-center gap-1.5"
+                          style={{ background: 'var(--mp-warn-fill)', boxShadow: '0 0 16px color-mix(in srgb, var(--mp-warn) 20%, transparent)' }}>
                           <Sliders size={13} /> Confirm Adjustment
                         </button>
                       </div>
@@ -953,9 +953,9 @@ export default function MerchOffice() {
 
             {products.length === 0 && (
               <div className="mp-card p-8 text-center">
-                <Package size={32} className="text-[#7B7F93] mx-auto mb-3" />
-                <p className="text-sm font-semibold text-[#A4A7B5]">No products yet</p>
-                <p className="text-xs text-[#7B7F93] mt-1">Add your first product to get started</p>
+                <Package size={32} className="text-[color:var(--nb-muted)] mx-auto mb-3" />
+                <p className="text-sm font-semibold text-[color:var(--nb-muted)]">No products yet</p>
+                <p className="text-xs text-[color:var(--nb-muted)] mt-1">Add your first product to get started</p>
               </div>
             )}
           </div>}
@@ -966,8 +966,8 @@ export default function MerchOffice() {
           <div className="flex items-center justify-between mb-1">
             <button onClick={() => setSecTeam(v => !v)} className="flex items-center gap-1.5 group">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Team</p>
-              <span className="text-xs text-[#7B7F93] ml-1">· {state.teamMembers.filter(m => m.active).length} active</span>
-              <span className="text-[#7B7F93] group-hover:text-[#A4A7B5] transition-colors ml-1">{secTeam ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
+              <span className="text-xs text-[color:var(--nb-muted)] ml-1">· {state.teamMembers.filter(m => m.active).length} active</span>
+              <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors ml-1">{secTeam ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
             </button>
             <button
               onClick={() => { setEditingMember('new'); setMemberForm({ name: '', phone: '', email: '', active: true }); setMemberStats(null); }}
@@ -1023,10 +1023,10 @@ export default function MerchOffice() {
                 {memberStats ? (
                   <div className="grid grid-cols-4 gap-2 mb-1">
                     {[
-                      { label: 'Shifts', value: String(memberStats.shifts), icon: <ShoppingBag size={11}/>, color: '#7C6DFF' },
-                      { label: 'Hours', value: memberStats.hoursWorked > 0 ? memberStats.hoursWorked.toFixed(1) : '—', icon: <Clock size={11}/>, color: '#00E5FF' },
-                      { label: 'Items', value: memberStats.totalItems > 0 ? String(memberStats.totalItems) : '—', icon: <TrendingUp size={11}/>, color: '#4ADE80' },
-                      { label: 'Revenue', value: memberStats.totalRevenue > 0 ? `${symbol}${Math.round(memberStats.totalRevenue)}` : '—', icon: <DollarSign size={11}/>, color: '#FBBF24' },
+                      { label: 'Shifts', value: String(memberStats.shifts), icon: <ShoppingBag size={11}/>, color: 'var(--mp-accent)' },
+                      { label: 'Hours', value: memberStats.hoursWorked > 0 ? memberStats.hoursWorked.toFixed(1) : '—', icon: <Clock size={11}/>, color: 'var(--mp-cyan)' },
+                      { label: 'Items', value: memberStats.totalItems > 0 ? String(memberStats.totalItems) : '—', icon: <TrendingUp size={11}/>, color: 'var(--mp-ok)' },
+                      { label: 'Revenue', value: memberStats.totalRevenue > 0 ? `${symbol}${Math.round(memberStats.totalRevenue)}` : '—', icon: <DollarSign size={11}/>, color: 'var(--mp-warn)' },
                     ].map(s => (
                       <div key={s.label} className="flex flex-col items-center justify-center py-2 rounded-lg gap-0.5"
                         style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
@@ -1044,9 +1044,9 @@ export default function MerchOffice() {
                 {/* Outstanding debt row */}
                 {(editingMember as TeamMember).totalDebt && (editingMember as TeamMember).totalDebt! > 0 ? (
                   <div className="flex items-center justify-between px-3 py-2 rounded-lg mt-1"
-                    style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
-                    <span className="text-xs font-semibold text-[#F87171]">Outstanding Debt</span>
-                    <span className="text-sm font-black mp-mono text-[#F87171]">
+                    style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
+                    <span className="text-xs font-semibold text-[color:var(--mp-danger)]">Outstanding Debt</span>
+                    <span className="text-sm font-black mp-mono text-[color:var(--mp-danger)]">
                       −{symbol}{(editingMember as TeamMember).totalDebt!.toFixed(2)}
                     </span>
                   </div>
@@ -1119,7 +1119,7 @@ export default function MerchOffice() {
                 toast.success(editingMember === 'new' ? `${member.name} added` : `${member.name} updated`);
                 setEditingMember(null);
               }}
-              className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white mp-btn-primary">
+              className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
               {editingMember === 'new' ? 'Add Member' : 'Save Changes'}
             </button>
           </div>
@@ -1148,7 +1148,7 @@ export default function MerchOffice() {
                   setConfirmDeleteMember(null);
                   setEditingMember(null);
                 }}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-destructive hover:bg-destructive/90 transition-colors">
+                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-destructive hover:bg-destructive/90 transition-colors">
                   Remove
                 </button>
               </div>
@@ -1192,7 +1192,7 @@ export default function MerchOffice() {
                   setConfirmDeleteProductId(null);
                   toast.success('Product deleted');
                 }}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-destructive hover:bg-destructive/90 transition-colors">
+                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-destructive hover:bg-destructive/90 transition-colors">
                   Delete
                 </button>
               </div>
@@ -1224,7 +1224,7 @@ export default function MerchOffice() {
                   }
                   setConfirmSuspendProductId(null);
                 }}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 transition-colors">
+                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-orange-500 hover:bg-orange-600 transition-colors">
                   Suspend
                 </button>
               </div>
@@ -1255,7 +1255,7 @@ export default function MerchOffice() {
                 setConfirmDeleteShowId(null);
                 toast.success('Show deleted');
               }}
-                className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-destructive hover:bg-destructive/90 transition-colors">
+                className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-destructive hover:bg-destructive/90 transition-colors">
                 Delete
               </button>
             </div>
@@ -1306,28 +1306,28 @@ function OneOffModal({ onStart, onClose }: { onStart: (repName: string) => Promi
   return (
     <RightDrawer open={true} onClose={onClose} title="OneOff Sale" subtitle="No show required">
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'rgba(217,119,6,0.1)', border: '1px solid rgba(217,119,6,0.2)' }}>
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'color-mix(in srgb, var(--mp-warn) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)' }}>
           <SpeedRabbit size={14} className="text-amber-400 flex-shrink-0" />
           <p className="text-xs text-amber-300">Shows up in Stats → Sessions as a OneOff</p>
         </div>
         <div>
-          <label className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider block mb-1.5">Rep Name *</label>
+          <label className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider block mb-1.5">Rep Name *</label>
           <input
             type="text"
             value={repName}
             onChange={e => setRepName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleStart()}
             placeholder="Your name"
-            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#E6E7EB] placeholder:text-[#4A4D5E] outline-none"
-            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)' }}
+            className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder:text-[color:var(--nb-muted)] outline-none"
+            style={{ background: 'color-mix(in srgb, var(--nb-ink) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent)' }}
             autoFocus
           />
         </div>
         <button
           onClick={handleStart}
           disabled={loading}
-          className="w-full py-3.5 rounded-2xl text-base font-black text-white flex items-center justify-center gap-2"
-          style={{ background: 'linear-gradient(135deg,#d97706,#f59e0b)', boxShadow: '0 0 20px rgba(217,119,6,0.3)' }}>
+          className="w-full py-3.5 rounded-2xl text-base font-black text-[color:var(--nb-on)] flex items-center justify-center gap-2"
+          style={{ background: 'var(--mp-warn-fill)', boxShadow: '0 0 20px color-mix(in srgb, var(--mp-warn) 30%, transparent)' }}>
           {loading ? <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" /> : <SpeedRabbit size={18} />}
           Start OneOff Sale
         </button>

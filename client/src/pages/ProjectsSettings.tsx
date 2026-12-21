@@ -9,7 +9,7 @@ import { Plus, Pencil, Trash2, Check, X, ExternalLink, Lock, Layers } from 'luci
 import { toast } from 'sonner';
 import { useProjects } from '../contexts/ProjectContext';
 import { MerchPadProject, PROJECT_COLORS, MAX_LOCAL_PROJECTS } from '../lib/projects';
-import { cn } from '../lib/utils';
+import { cn, tint } from '../lib/utils';
 
 // ── Project Editor ─────────────────────────────────────────────────────────
 
@@ -26,7 +26,7 @@ function ProjectEditor({ project, onSave, onClose }: ProjectEditorProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      style={{ background: 'rgba(14,15,20,0.9)', backdropFilter: 'blur(8px)' }}>
+      style={{ background: 'color-mix(in srgb, var(--nb-paper) 90%, transparent)', backdropFilter: 'blur(8px)' }}>
       <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
         <div className="flex items-center justify-between p-4 border-b"
@@ -73,7 +73,7 @@ function ProjectEditor({ project, onSave, onClose }: ProjectEditorProps) {
             Cancel
           </button>
           <button onClick={() => { if (!name.trim()) { toast.error('Name required'); return; } onSave(name.trim(), description.trim(), color); }}
-            className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white mp-btn-primary">
+            className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
             Save
           </button>
         </div>
@@ -117,7 +117,7 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
   return (
     <div className={cn('rounded-xl p-4 transition-all', isActive ? 'ring-2' : '')}
       style={{
-        background: isActive ? `${project.color}12` : 'var(--input)',
+        background: isActive ? `${tint(project.color, 7)}` : 'var(--input)',
         border: `1px solid ${isActive ? project.color + '50' : 'var(--border)'}`,
         ...(isActive ? { ringColor: project.color } : {}),
       }}>
@@ -125,7 +125,7 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
         {/* Color dot / active indicator */}
         <div className="relative flex-shrink-0">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ background: `${project.color}20` }}>
+            style={{ background: `${tint(project.color, 13)}` }}>
             <Layers size={18} style={{ color: project.color }} />
           </div>
           {isActive && (
@@ -143,7 +143,7 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
             </p>
             {isActive && (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
-                style={{ background: `${project.color}20`, color: project.color }}>
+                style={{ background: `${tint(project.color, 13)}`, color: project.color }}>
                 ACTIVE
               </span>
             )}
@@ -162,7 +162,7 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
           {!isActive && (
             <button onClick={onActivate}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-              style={{ background: `${project.color}15`, color: project.color, border: `1px solid ${project.color}30` }}>
+              style={{ background: `${tint(project.color, 8)}`, color: project.color, border: `1px solid ${tint(project.color, 19)}` }}>
               Switch
             </button>
           )}
@@ -172,7 +172,7 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
             <Pencil size={12} />
           </button>
           <button onClick={onDelete}
-            className="p-1.5 rounded-lg hover:text-[#F87171] transition-colors"
+            className="p-1.5 rounded-lg hover:text-[color:var(--mp-danger)] transition-colors"
             style={{ color: 'var(--muted-foreground)', border: '1px solid var(--border)' }}>
             <Trash2 size={12} />
           </button>
@@ -205,8 +205,8 @@ function HubProjectCard() {
         </button>
       </div>
       <div className="mt-3 px-3 py-2 rounded-lg"
-        style={{ background: 'rgba(107,92,255,0.06)', border: '1px solid rgba(107,92,255,0.15)' }}>
-        <p className="text-xs text-[#7C6DFF] font-semibold mb-0.5">Coming Soon</p>
+        style={{ background: 'color-mix(in srgb, var(--mp-accent) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 15%, transparent)' }}>
+        <p className="text-xs text-[color:var(--mp-accent)] font-semibold mb-0.5">Coming Soon</p>
         <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
           Connect your Moshly Hub account to pull projects directly from your dashboard.
           Hub projects are read-only here and sync automatically.
@@ -261,11 +261,11 @@ export default function ProjectsSettings() {
     <div className="animate-fade-in">
       {/* Header */}
       <div className="px-4 pt-4 pb-4">
-        <p className="text-xs font-semibold text-[#7C6DFF] uppercase tracking-widest mb-1">Projects</p>
-        <h1 className="text-2xl font-black text-[#E6E7EB] leading-tight" style={{ letterSpacing: '-0.03em' }}>
+        <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">Projects</p>
+        <h1 className="m-title">
           Project Picker
         </h1>
-        <p className="text-sm text-[#7B7F93] mt-1">
+        <p className="text-sm text-[color:var(--nb-muted)] mt-1">
           Each project is a fully isolated workspace — its own products, shows, sessions, and stock.
         </p>
       </div>
@@ -274,7 +274,7 @@ export default function ProjectsSettings() {
         {/* Local slots */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider">
+            <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">
               Local Slots ({localProjects.length}/{MAX_LOCAL_PROJECTS})
             </p>
           </div>
@@ -296,9 +296,9 @@ export default function ProjectsSettings() {
 
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
-          <div className="flex-1 h-px bg-[#24273A]" />
-          <span className="text-xs text-[#7B7F93] uppercase tracking-wider">Hub</span>
-          <div className="flex-1 h-px bg-[#24273A]" />
+          <div className="flex-1 h-px bg-[color:var(--nb-line)]" />
+          <span className="text-xs text-[color:var(--nb-muted)] uppercase tracking-wider">Hub</span>
+          <div className="flex-1 h-px bg-[color:var(--nb-line)]" />
         </div>
 
         {/* Hub projects */}
@@ -306,9 +306,9 @@ export default function ProjectsSettings() {
 
         {/* Info note */}
         <div className="rounded-xl px-3 py-2.5"
-          style={{ background: 'rgba(14,15,20,0.6)', border: '1px solid #24273A' }}>
-          <p className="text-xs text-[#7B7F93] leading-relaxed">
-            <span className="text-[#A4A7B5] font-semibold">Note:</span> Switching projects takes effect on the next app reload.
+          style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line)' }}>
+          <p className="text-xs text-[color:var(--nb-muted)] leading-relaxed">
+            <span className="text-[color:var(--nb-muted)] font-semibold">Note:</span> Switching projects takes effect on the next app reload.
             The active project is shown in the top bar throughout the app.
           </p>
         </div>

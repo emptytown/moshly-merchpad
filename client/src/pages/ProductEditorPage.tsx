@@ -58,9 +58,9 @@ function TagPicker({ value, onChange, projectTags }: TagPickerProps) {
               type="button"
               onClick={() => toggle(tag)}
               className={cn('h-9 px-3.5 rounded-full text-sm font-semibold transition-all',
-                on ? 'text-white' : 'text-muted-foreground hover:text-foreground')}
+                on ? 'text-[color:var(--nb-on)]' : 'text-muted-foreground hover:text-foreground')}
               style={on
-                ? { background: 'linear-gradient(135deg, #6B5CFF, #C026D3)', border: '1px solid transparent' }
+                ? { background: 'var(--mp-primary-fill)', border: '1px solid transparent' }
                 : { background: 'var(--muted)', border: '1px solid var(--border)' }}
             >
               {tag}
@@ -84,7 +84,7 @@ function TagPicker({ value, onChange, projectTags }: TagPickerProps) {
             <button
               type="button"
               onClick={confirmAdd}
-              className="h-9 px-3 rounded-full text-sm font-bold text-white"
+              className="h-9 px-3 rounded-full text-sm font-bold text-[color:var(--nb-on)]"
               style={{ background: 'var(--primary)' }}
             >
               Add
@@ -104,7 +104,7 @@ function TagPicker({ value, onChange, projectTags }: TagPickerProps) {
             type="button"
             onClick={() => setIsAdding(true)}
             className="h-9 px-3.5 rounded-full text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
-            style={{ border: '1px dashed rgba(107,92,255,0.4)', background: 'rgba(107,92,255,0.05)' }}
+            style={{ border: '1px dashed color-mix(in srgb, var(--mp-accent) 40%, transparent)', background: 'color-mix(in srgb, var(--mp-accent) 5%, transparent)' }}
           >
             + Add Tag
           </button>
@@ -166,7 +166,7 @@ function Margin({ price, cost, symbol }: { price: number; cost?: number; symbol:
   const m = price - cost;
   const pct = Math.round((m / price) * 100);
   return (
-    <p className={cn('text-xs mt-1.5', m >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]')}>
+    <p className={cn('text-xs mt-1.5', m >= 0 ? 'text-[color:var(--mp-ok)]' : 'text-[color:var(--mp-danger)]')}>
       Margin {m < 0 ? '−' : ''}{symbol}{Math.abs(m).toFixed(2)} ({pct}%)
     </p>
   );
@@ -461,7 +461,7 @@ export default function ProductEditorPage() {
                       placeholder="Variant name"
                       className="flex-1 min-w-0 h-9 px-1 bg-transparent text-[15px] font-semibold text-foreground focus:outline-none"
                     />
-                    <button onClick={() => removeVariant(v.id)} className="p-2 text-muted-foreground hover:text-[#F87171]" aria-label="Remove variant">
+                    <button onClick={() => removeVariant(v.id)} className="p-2 text-muted-foreground hover:text-[color:var(--mp-danger)]" aria-label="Remove variant">
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -481,12 +481,12 @@ export default function ProductEditorPage() {
             <div className="grid grid-cols-2 gap-2 mt-3">
               <button type="button" onClick={addVariant}
                 className="h-11 rounded-xl text-sm font-semibold text-primary flex items-center justify-center gap-1.5"
-                style={{ border: '1px dashed rgba(107,92,255,0.5)' }}>
+                style={{ border: '1px dashed color-mix(in srgb, var(--mp-accent) 50%, transparent)' }}>
                 <Plus size={15} /> Variant
               </button>
               <button type="button" onClick={() => setIsBulkOpen(o => !o)}
                 className="h-11 rounded-xl text-sm font-semibold text-primary flex items-center justify-center gap-1.5"
-                style={{ border: '1px dashed rgba(107,92,255,0.5)', background: isBulkOpen ? 'rgba(107,92,255,0.1)' : undefined }}>
+                style={{ border: '1px dashed color-mix(in srgb, var(--mp-accent) 50%, transparent)', background: isBulkOpen ? 'color-mix(in srgb, var(--mp-accent) 10%, transparent)' : undefined }}>
                 <Zap size={15} /> Generate several
               </button>
             </div>
@@ -508,7 +508,7 @@ export default function ProductEditorPage() {
                   <NumBox label="Cost" prefix={symbol} placeholder="—" value={bulkCost} onChange={setBulkCost} />
                   <NumBox label={stockLabel} decimal={false} value={bulkStock} onChange={setBulkStock} />
                 </div>
-                <button type="button" onClick={bulkGenerate} className="w-full h-11 rounded-xl text-sm font-bold text-white mp-btn-primary">
+                <button type="button" onClick={bulkGenerate} className="w-full h-11 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
                   Add variants
                 </button>
               </div>
@@ -532,7 +532,7 @@ export default function ProductEditorPage() {
             </p>
             <div className="flex gap-2">
               <button onClick={() => performSave('active')}
-                className="flex-1 h-9 rounded-lg text-xs font-bold bg-orange-500 text-white hover:bg-orange-600 transition-colors">
+                className="flex-1 h-9 rounded-lg text-xs font-bold bg-orange-500 text-[color:var(--nb-on)] hover:bg-orange-600 transition-colors">
                 Activate
               </button>
               <button onClick={() => performSave('suspended')}
@@ -552,7 +552,7 @@ export default function ProductEditorPage() {
             style={{ border: '1px solid var(--border)' }}>
             Cancel
           </button>
-          <button onClick={handleSave} className="col-span-2 h-12 rounded-xl text-base font-bold text-white mp-btn-primary">
+          <button onClick={handleSave} className="col-span-2 h-12 rounded-xl text-base font-bold text-[color:var(--nb-on)] mp-btn-primary">
             Save Product
           </button>
         </div>

@@ -1,6 +1,6 @@
 /**
- * AppShell — persistent layout wrapper with bottom tab navigation
- * Design: "Neon Ledger" — dark glass bottom nav, Moshly accent colors
+ * AppShell — persistent layout wrapper with bottom tab navigation.
+ * Look: the Moshly kit (tokens + .m-tabbar), following the Shell's skin and day/night.
  */
 
 import { Link, useLocation } from 'wouter';
@@ -24,12 +24,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex lg:justify-center">
     <div className="flex flex-col min-h-screen w-full lg:max-w-[430px] lg:relative">
-      {/* Top bar. Inside the Moshly frame (Browshly) its own bar already shows the app, the app
-          menu and credits, so ours stays hidden there; it is still rendered because
-          ThemeContext reads its colours to paint the Browshly bar. */}
+      {/* Top bar, outside the Moshly frame only: inside it the Shell's bar is the app's bar. */}
       <header hidden={inShell} aria-hidden={inShell || undefined}
         className={cn('mp-topbar sticky top-0 z-40 flex items-center justify-between px-4 py-3', inShell && '!hidden')}
-        style={{ background: 'var(--popover)', opacity: 0.95, backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--border)' }}>
+>
 
         {/* Logo + wordmark */}
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -44,7 +42,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={goHome}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#7B7F93] hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--nb-muted)] hover:text-foreground transition-colors"
           >
             <ArrowLeft size={13} />
             Moshly
@@ -52,7 +50,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         ) : (
           <a
             href={HUB_URL}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#7B7F93] hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--nb-muted)] hover:text-foreground transition-colors"
           >
             <ArrowLeft size={13} />
             Back to Moshly
@@ -65,25 +63,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Bottom navigation */}
-      {/* Four equal cells and a fixed height (--mp-nav-h), so the active tile is the same size on
-          every tab and sticky bars above the nav (Tally) can sit exactly on top of it. */}
-      <nav className="mp-bottom-nav fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 items-center px-2 h-[var(--mp-nav-h)] lg:sticky lg:bottom-0">
+      {/* Bottom navigation: the Moshly kit's tab bar (.m-tabbar), same family as the Shell's bar.
+          Fixed height (--mp-nav-h), so sticky bars above it (Tally) sit exactly on top of it. */}
+      <nav className="mp-bottom-nav m-tabbar" aria-label="MerchPad">
         {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
           const isActive = path === '/' ? location === '/' : location.startsWith(path);
           return (
-            <Link key={path} href={path}>
-              <button
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'mp-nav-item w-full max-w-[84px] h-[50px] mx-auto flex flex-col items-center justify-center gap-0.5 rounded-xl transition-all duration-150',
-                  isActive && 'mp-nav-item--active',
-                  isActive ? 'text-[#7C6DFF]' : 'text-[#7B7F93] hover:text-[#A4A7B5]'
-                )}
-                style={isActive ? { background: 'rgba(107, 92, 255, 0.12)' } : {}}>
-                <Icon size={19} strokeWidth={isActive ? 2.5 : 1.8} />
-                <span className="mp-nav-label text-[10px] leading-none font-semibold tracking-wide uppercase">{label}</span>
-              </button>
+            <Link key={path} href={path} className="m-tab" aria-current={isActive ? 'page' : undefined}>
+              <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+              <span>{label}</span>
             </Link>
           );
         })}

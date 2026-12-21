@@ -49,8 +49,8 @@ function SessionIcon({ oneoff, size = 18 }: { oneoff: boolean; size?: number }) 
   return (
     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
       style={oneoff
-        ? { background: 'rgba(251,191,36,0.15)', color: '#FBBF24' }
-        : { background: 'rgba(107,92,255,0.15)', color: '#7C6DFF' }}>
+        ? { background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', color: 'var(--mp-warn)' }
+        : { background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)', color: 'var(--mp-accent)' }}>
       {oneoff ? <SpeedRabbit size={size - 2} /> : <Store size={size} />}
     </div>
   );
@@ -133,9 +133,9 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
   if (sessions.length === 0) {
     return (
       <div className="text-center py-12">
-        <Clock size={24} className="text-[#7B7F93] mx-auto mb-2" />
-        <p className="text-sm text-[#7B7F93]">No sessions yet</p>
-        <p className="text-xs text-[#4A4D5E] mt-1">Start a sale from the Office to see it here</p>
+        <Clock size={24} className="text-[color:var(--nb-muted)] mx-auto mb-2" />
+        <p className="text-sm text-[color:var(--nb-muted)]">No sessions yet</p>
+        <p className="text-xs text-[color:var(--nb-muted)] mt-1">Start a sale from the Office to see it here</p>
       </div>
     );
   }
@@ -147,26 +147,26 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
     return (
       <button key={s.id} onClick={() => setOpenId(s.id)}
         className={cn('w-full mp-card p-3 flex items-center gap-3 text-left transition-colors', !st && !liveNow && 'opacity-60')}
-        style={liveNow ? { borderColor: 'rgba(107,92,255,0.5)', boxShadow: '0 0 18px rgba(107,92,255,0.15)' } : undefined}>
+        style={liveNow ? { borderColor: 'color-mix(in srgb, var(--mp-accent) 50%, transparent)', boxShadow: '0 0 18px color-mix(in srgb, var(--mp-accent) 15%, transparent)' } : undefined}>
         <SessionIcon oneoff={oneoff} />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-[#E6E7EB] flex items-center gap-1.5 min-w-0">
+          <p className="text-sm font-bold text-[color:var(--nb-ink)] flex items-center gap-1.5 min-w-0">
             <span className="truncate">{titleOf(s)}</span>
             {liveNow && (
               <span className="text-[9px] font-black tracking-wider px-1.5 py-0.5 rounded-md flex-shrink-0"
-                style={{ background: 'rgba(74,222,128,0.15)', color: '#4ADE80' }}>LIVE</span>
+                style={{ background: 'color-mix(in srgb, var(--mp-ok) 15%, transparent)', color: 'var(--mp-ok)' }}>LIVE</span>
             )}
           </p>
-          <p className="text-xs text-[#7B7F93] truncate mt-0.5">
+          <p className="text-xs text-[color:var(--nb-muted)] truncate mt-0.5">
             {liveNow ? `Since ${timeLabel(s.startedAt)}` : `${dayLabel(s.startedAt)} · ${timeLabel(s.startedAt)}`} · {s.repName}
           </p>
         </div>
         <div className="text-right flex-shrink-0">
           {st ? (<>
-            <p className="text-[15px] font-black text-[#4ADE80]" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(st.revenue, currency)}</p>
-            <p className="text-[11px] text-[#7B7F93]">{st.units} {st.units === 1 ? 'unit' : 'units'}</p>
+            <p className="text-[15px] font-black text-[color:var(--mp-ok)]" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(st.revenue, currency)}</p>
+            <p className="text-[11px] text-[color:var(--nb-muted)]">{st.units} {st.units === 1 ? 'unit' : 'units'}</p>
           </>) : (
-            <p className="text-xs text-[#7B7F93]">No sales</p>
+            <p className="text-xs text-[color:var(--nb-muted)]">No sales</p>
           )}
         </div>
       </button>
@@ -188,9 +188,9 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
           ] as [TypeFilter, string][]).map(([id, label]) => (
             <button key={id} onClick={() => { setTypeFilter(id); setLimit(PAGE); }}
               className={cn('px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5',
-                typeFilter === id ? 'text-white' : 'text-[var(--pill-text)]')}
+                typeFilter === id ? 'text-[color:var(--nb-on)]' : 'text-[var(--pill-text)]')}
               style={typeFilter === id
-                ? { background: 'linear-gradient(135deg, #6B5CFF, #C026D3)' }
+                ? { background: 'var(--mp-primary-fill)' }
                 : { background: 'var(--pill-bg)', border: '1px solid var(--pill-border)' }}>
               {id === 'oneoff' && <SpeedRabbit size={12} />}{label}
             </button>
@@ -206,7 +206,7 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
           lastMonth = m;
           return (
             <div key={s.id}>
-              {header && <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mt-4 mb-2">{m}</p>}
+              {header && <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mt-4 mb-2">{m}</p>}
               {card(s)}
             </div>
           );
@@ -214,7 +214,7 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
       </div>
 
       {!live && shown.length === 0 && (
-        <p className="text-sm text-[#7B7F93] text-center py-8">No sessions in this period</p>
+        <p className="text-sm text-[color:var(--nb-muted)] text-center py-8">No sessions in this period</p>
       )}
 
       {past.length > limit && (
@@ -227,7 +227,7 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
 
       {emptyCount > 0 && (
         <button onClick={() => setShowEmpty(v => !v)}
-          className="w-full mt-3 text-xs text-[#7B7F93] hover:text-[#A4A7B5] transition-colors">
+          className="w-full mt-3 text-xs text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] transition-colors">
           {showEmpty ? 'Hide sessions without sales' : `${emptyCount} session${emptyCount > 1 ? 's' : ''} without sales hidden · show`}
         </button>
       )}
@@ -281,12 +281,12 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
         <div className="flex items-center gap-3">
           <SessionIcon oneoff={oneoff} />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#E6E7EB]">
+            <p className="text-sm font-semibold text-[color:var(--nb-ink)]">
               {dayLabel(session.startedAt)} · {timeLabel(session.startedAt)}
               {session.endedAt ? ` → ${timeLabel(session.endedAt)}` : ''}
-              <span className="text-[#7B7F93] font-normal"> · {live ? `live for ${duration(session)}` : duration(session)}</span>
+              <span className="text-[color:var(--nb-muted)] font-normal"> · {live ? `live for ${duration(session)}` : duration(session)}</span>
             </p>
-            <p className="text-xs text-[#7B7F93] truncate">
+            <p className="text-xs text-[color:var(--nb-muted)] truncate">
               {session.repName}{session.standName ? ` · ${session.standName}` : ''}
             </p>
           </div>
@@ -295,12 +295,12 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
         {/* Numbers */}
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Revenue', value: money(stats?.revenue ?? 0, currency), color: '#4ADE80' },
-            { label: 'Units', value: String(stats?.units ?? 0), color: '#00E5FF' },
-            { label: 'Profit', value: money(profit, currency), color: profit < 0 ? '#F87171' : '#C026D3' },
+            { label: 'Revenue', value: money(stats?.revenue ?? 0, currency), color: 'var(--mp-ok)' },
+            { label: 'Units', value: String(stats?.units ?? 0), color: 'var(--mp-cyan)' },
+            { label: 'Profit', value: money(profit, currency), color: profit < 0 ? 'var(--mp-danger)' : 'var(--mp-magenta)' },
           ].map(k => (
             <div key={k.label} className="mp-card p-2.5">
-              <p className="text-[10px] font-semibold text-[#7B7F93] uppercase tracking-wider">{k.label}</p>
+              <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{k.label}</p>
               <p className="text-lg font-black leading-tight mt-0.5 truncate" style={{ color: k.color, fontVariantNumeric: 'tabular-nums' }}>{k.value}</p>
             </div>
           ))}
@@ -309,36 +309,36 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
         {/* What sold */}
         {items.length > 0 ? (
           <div>
-            <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-2">Sold</p>
+            <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-2">Sold</p>
             <div className="mp-card px-3 py-1">
               {visibleItems.map((i, idx) => {
                 const product = productOf(i.variantId);
                 const name = product && product !== i.variantName ? `${product} · ${i.variantName}` : i.variantName;
                 return (
-                  <div key={i.variantId} className={cn('flex items-center justify-between gap-3 py-2.5', idx > 0 && 'border-t border-[#24273A]')}>
-                    <span className="text-sm font-semibold text-[#E6E7EB] truncate">{name}</span>
-                    <span className="text-sm text-[#7B7F93] flex-shrink-0" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      ×{i.qty} · <span className="text-[#A4A7B5]">{money(i.revenue, currency)}</span>
+                  <div key={i.variantId} className={cn('flex items-center justify-between gap-3 py-2.5', idx > 0 && 'border-t border-[color:var(--nb-line)]')}>
+                    <span className="text-sm font-semibold text-[color:var(--nb-ink)] truncate">{name}</span>
+                    <span className="text-sm text-[color:var(--nb-muted)] flex-shrink-0" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      ×{i.qty} · <span className="text-[color:var(--nb-muted)]">{money(i.revenue, currency)}</span>
                     </span>
                   </div>
                 );
               })}
             </div>
             {items.length > TOP_ITEMS && (
-              <button onClick={() => setAllItems(v => !v)} className="w-full mt-2 text-xs font-semibold text-[#7C6DFF]">
+              <button onClick={() => setAllItems(v => !v)} className="w-full mt-2 text-xs font-semibold text-[color:var(--mp-accent)]">
                 {allItems ? 'Show less' : `Show all ${items.length}`}
               </button>
             )}
           </div>
         ) : (
-          <p className="text-sm text-[#7B7F93] text-center py-4">No sales in this session</p>
+          <p className="text-sm text-[color:var(--nb-muted)] text-center py-4">No sales in this session</p>
         )}
 
         {/* Activity — collapsed by default */}
         {timeline.length > 0 && (
           <div>
             <button onClick={() => setShowActivity(v => !v)}
-              className="w-full flex items-center justify-between py-2 text-xs font-semibold text-[#7B7F93] uppercase tracking-wider">
+              className="w-full flex items-center justify-between py-2 text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">
               <span className="flex items-center gap-2"><Clock size={13} /> Activity · {timeline.length}</span>
               {showActivity ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>

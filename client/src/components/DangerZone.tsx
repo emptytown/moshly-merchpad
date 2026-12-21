@@ -16,7 +16,7 @@ import {
   resetProjectSalesData,
 } from '../lib/db';
 import { useProjects } from '../contexts/ProjectContext';
-import { cn } from '../lib/utils';
+import { cn, tint } from '../lib/utils';
 
 // ── Confirm Dialog ─────────────────────────────────────────────────────────
 
@@ -52,30 +52,30 @@ function ConfirmDialog({ action, onConfirm, onClose }: ConfirmDialogProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      style={{ background: 'rgba(14,15,20,0.95)', backdropFilter: 'blur(10px)' }}>
+      style={{ background: 'color-mix(in srgb, var(--nb-paper) 95%, transparent)', backdropFilter: 'blur(10px)' }}>
       <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up"
-        style={{ background: '#141624', border: `1px solid ${action.color}40` }}>
+        style={{ background: 'var(--nb-paper-2)', border: `1px solid ${tint(action.color, 25)}` }}>
 
         {/* Header */}
         <div className="flex items-start justify-between p-5 pb-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
-              style={{ background: `${action.color}15` }}>
+              style={{ background: `${tint(action.color, 8)}` }}>
               <action.icon size={18} style={{ color: action.color }} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#E6E7EB]">{action.label}</h2>
-              <p className="text-xs text-[#7B7F93] mt-0.5 leading-relaxed">{action.description}</p>
+              <h2 className="text-base font-bold text-[color:var(--nb-ink)]">{action.label}</h2>
+              <p className="text-xs text-[color:var(--nb-muted)] mt-0.5 leading-relaxed">{action.description}</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-[#7B7F93] hover:text-[#E6E7EB] p-1 flex-shrink-0">
+          <button onClick={onClose} className="text-[color:var(--nb-muted)] hover:text-[color:var(--nb-ink)] p-1 flex-shrink-0">
             <X size={16} />
           </button>
         </div>
 
         {/* Warning box */}
         <div className="mx-5 mb-4 rounded-xl px-3 py-2.5"
-          style={{ background: `${action.color}08`, border: `1px solid ${action.color}25` }}>
+          style={{ background: `${tint(action.color, 3)}`, border: `1px solid ${tint(action.color, 15)}` }}>
           <div className="flex items-start gap-2">
             <AlertTriangle size={13} className="flex-shrink-0 mt-0.5" style={{ color: action.color }} />
             <p className="text-xs leading-relaxed" style={{ color: action.color }}>
@@ -87,16 +87,16 @@ function ConfirmDialog({ action, onConfirm, onClose }: ConfirmDialogProps) {
         {/* Type-to-confirm */}
         {needsTyping && (
           <div className="px-5 mb-4">
-            <p className="text-xs text-[#7B7F93] mb-2">
-              Type <span className="font-bold text-[#E6E7EB]">{action.confirmWord}</span> to confirm
+            <p className="text-xs text-[color:var(--nb-muted)] mb-2">
+              Type <span className="font-bold text-[color:var(--nb-ink)]">{action.confirmWord}</span> to confirm
             </p>
             <input
               value={typing}
               onChange={e => setTyping(e.target.value)}
               placeholder={action.confirmWord}
               autoFocus
-              className="w-full px-3 py-2 rounded-lg text-sm font-bold text-[#E6E7EB] bg-[#0E0F14] focus:outline-none tracking-widest uppercase"
-              style={{ border: `1px solid ${canConfirm && typing ? action.color + '60' : '#2D3048'}` }}
+              className="w-full px-3 py-2 rounded-lg text-sm font-bold text-[color:var(--nb-ink)] bg-[color:var(--nb-paper)] focus:outline-none tracking-widest uppercase"
+              style={{ border: `1px solid ${canConfirm && typing ? action.color + '60' : 'var(--nb-line-strong)'}` }}
             />
           </div>
         )}
@@ -104,18 +104,18 @@ function ConfirmDialog({ action, onConfirm, onClose }: ConfirmDialogProps) {
         {/* Actions */}
         <div className="flex gap-2 px-5 pb-5">
           <button onClick={onClose}
-            className="flex-1 py-3 rounded-xl text-sm font-semibold text-[#A4A7B5]"
-            style={{ border: '1px solid #2D3048' }}>
+            className="flex-1 py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)]"
+            style={{ border: '1px solid var(--nb-line-strong)' }}>
             Cancel
           </button>
           <button
             onClick={handleConfirm}
             disabled={!canConfirm || running}
             className={cn(
-              'flex-[2] py-3 rounded-xl text-sm font-black text-white flex items-center justify-center gap-2 transition-all',
+              'flex-[2] py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] flex items-center justify-center gap-2 transition-all',
               !canConfirm || running ? 'opacity-40 cursor-not-allowed' : 'active:scale-98'
             )}
-            style={{ background: `linear-gradient(135deg, ${action.color} 0%, ${action.color}99 100%)` }}>
+            style={{ background: `linear-gradient(135deg, ${action.color} 0%, ${tint(action.color, 60)} 100%)` }}>
             {running
               ? <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
               : <><action.icon size={14} /> {action.ctaLabel}</>}
@@ -158,7 +158,7 @@ export default function DangerZone() {
       ctaLabel: 'Reset Sales Data',
       successMsg: 'Sales data reset',
       icon: BarChart2,
-      color: '#FBBF24',
+      color: 'var(--mp-warn)',
       confirmWord: 'RESET',
       fn: () => resetProjectSalesData(projectId),
     },
@@ -170,7 +170,7 @@ export default function DangerZone() {
       ctaLabel: 'Remove Mock Data',
       successMsg: 'Mock data removed — reloading…',
       icon: Eraser,
-      color: '#FBBF24',
+      color: 'var(--mp-warn)',
       reload: true,
       fn: () => removeMockData(projectId),
     },
@@ -182,7 +182,7 @@ export default function DangerZone() {
       ctaLabel: 'Reset Stock',
       successMsg: 'All stock reset to initial values — reloading…',
       icon: RefreshCw,
-      color: '#FBBF24',
+      color: 'var(--mp-warn)',
       confirmWord: 'RESET',
       reload: true,
       fn: () => resetAllStock(projectId),
@@ -195,7 +195,7 @@ export default function DangerZone() {
       ctaLabel: 'Delete All Products',
       successMsg: 'All products deleted — reloading…',
       icon: Trash2,
-      color: '#F87171',
+      color: 'var(--mp-danger)',
       confirmWord: 'DELETE',
       reload: true,
       fn: () => deleteAllProducts(projectId),
@@ -208,7 +208,7 @@ export default function DangerZone() {
       ctaLabel: 'Delete Project',
       successMsg: 'Project data deleted — reloading…',
       icon: FolderX,
-      color: '#F87171',
+      color: 'var(--mp-danger)',
       confirmWord: 'DELETE',
       reload: true,
       fn: async () => {
@@ -224,7 +224,7 @@ export default function DangerZone() {
       ctaLabel: 'Factory Reset',
       successMsg: 'Factory reset complete — reloading…',
       icon: Bomb,
-      color: '#C026D3',
+      color: 'var(--mp-magenta)',
       confirmWord: 'DESTROY',
       reload: true,
       fn: resetAndDeleteAll,
@@ -234,31 +234,31 @@ export default function DangerZone() {
   return (
     <>
       <div className="rounded-2xl overflow-hidden"
-        style={{ border: '1px solid rgba(248,113,113,0.3)', background: 'rgba(248,113,113,0.03)' }}>
+        style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', background: 'color-mix(in srgb, var(--mp-danger) 3%, transparent)' }}>
 
         {/* Header */}
         <div className="flex items-center gap-2.5 px-4 py-3 border-b"
-          style={{ borderColor: 'rgba(248,113,113,0.2)', background: 'rgba(248,113,113,0.06)' }}>
-          <AlertTriangle size={15} className="text-[#F87171]" />
-          <span className="text-sm font-black text-[#F87171] uppercase tracking-wider">Danger Zone</span>
+          style={{ borderColor: 'color-mix(in srgb, var(--mp-danger) 20%, transparent)', background: 'color-mix(in srgb, var(--mp-danger) 6%, transparent)' }}>
+          <AlertTriangle size={15} className="text-[color:var(--mp-danger)]" />
+          <span className="text-sm font-black text-[color:var(--mp-danger)] uppercase tracking-wider">Danger Zone</span>
         </div>
 
         {/* Action list */}
-        <div className="divide-y" style={{ borderColor: 'rgba(248,113,113,0.1)' }}>
+        <div className="divide-y" style={{ borderColor: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)' }}>
           {DANGER_ACTIONS.map((action) => (
             <button
               key={action.id}
               onClick={() => setActiveAction(action)}
-              className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all hover:bg-[rgba(248,113,113,0.04)] group">
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all hover:bg-[color:color-mix(in_srgb,_var(--mp-danger)_4%,_transparent)] group">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                style={{ background: `${action.color}12` }}>
+                style={{ background: `${tint(action.color, 7)}` }}>
                 <action.icon size={15} style={{ color: action.color }} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[#E6E7EB]">{action.label}</p>
-                <p className="text-xs text-[#7B7F93] truncate">{action.description}</p>
+                <p className="text-sm font-semibold text-[color:var(--nb-ink)]">{action.label}</p>
+                <p className="text-xs text-[color:var(--nb-muted)] truncate">{action.description}</p>
               </div>
-              <ChevronRight size={14} className="text-[#7B7F93] flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <ChevronRight size={14} className="text-[color:var(--nb-muted)] flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
             </button>
           ))}
         </div>

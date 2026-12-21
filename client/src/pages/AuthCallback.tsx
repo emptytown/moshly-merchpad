@@ -34,8 +34,8 @@ export default function AuthCallback() {
         justifyContent: "center",
         height: "100vh",
         fontFamily: "Inter, sans-serif",
-        color: "#E6E7EB",
-        background: "#0E0F14",
+        color: "var(--nb-ink)",
+        background: "var(--nb-paper)",
         fontSize: "1rem",
         letterSpacing: "0.05em",
       }}

@@ -30,7 +30,7 @@ import {
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { getDB, getSetting, setSetting, ProductVariant, SaleSession, TeamMember, TallyBatch, projectTags } from '../lib/db';
-import { cn } from '../lib/utils';
+import { cn, tint } from '../lib/utils';
 import { SpeedRabbit } from '../components/SpeedRabbit';
 
 // ── Undo stack entries (menu Undo) ─────────────────────────────────────────
@@ -58,8 +58,8 @@ function stockStrokeClass(status: string) {
 
 // ── Tally Card ─────────────────────────────────────────────────────────────
 
-const COUNTER_COLOR_TALLY    = '#4ADE80';
-const COUNTER_COLOR_REGISTER = '#7C6DFF';
+const COUNTER_COLOR_TALLY    = 'var(--mp-ok)';
+const COUNTER_COLOR_REGISTER = 'var(--mp-accent)';
 
 interface TallyCardProps {
   variant: ProductVariant;
@@ -126,7 +126,7 @@ function TallyCard({
     ? (tallyMode ? COUNTER_COLOR_TALLY : COUNTER_COLOR_REGISTER)
     : null;
 
-  const stockColor = { high: '#4ADE80', medium: '#FBBF24', low: '#F87171', empty: '#F87171' }[stockStatus] ?? '#7B7F93';
+  const stockColor = { high: 'var(--mp-ok)', medium: 'var(--mp-warn)', low: 'var(--mp-danger)', empty: 'var(--mp-danger)' }[stockStatus] ?? 'var(--nb-muted)';
 
   useEffect(() => {
     if (!showInfo) return;
@@ -177,38 +177,38 @@ function TallyCard({
             aria-label="Variant info"
             className="w-11 h-11 -mt-2.5 -mr-2.5 flex items-center justify-center">
             <span className="w-6 h-6 rounded-full flex items-center justify-center transition-colors"
-              style={{ background: showInfo ? 'rgba(107,92,255,0.25)' : 'rgba(107,92,255,0.1)', color: '#7C6DFF' }}>
+              style={{ background: showInfo ? 'color-mix(in srgb, var(--mp-accent) 25%, transparent)' : 'color-mix(in srgb, var(--mp-accent) 10%, transparent)', color: 'var(--mp-accent)' }}>
               <Info size={13} />
             </span>
           </button>
           {showInfo && (
             <div className="mp-variant-info-popup absolute top-9 right-0 z-50 w-44 rounded-xl p-3 shadow-2xl animate-fade-in"
-              style={{ background: '#1B1E2E', border: '1px solid #2D3048' }}>
-              <p className="text-[10px] font-bold text-[#7C6DFF] uppercase tracking-wider mb-2">Variant Info</p>
+              style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}>
+              <p className="text-[10px] font-bold text-[color:var(--mp-accent)] uppercase tracking-wider mb-2">Variant Info</p>
               <div className="space-y-1.5">
                 {Object.entries(variant.attributes).map(([key, val]) => (
                   <div key={key} className="flex items-center justify-between">
-                    <span className="text-[10px] text-[#7B7F93] capitalize">{key}</span>
-                    <span className="text-[10px] font-semibold text-[#A4A7B5]">{val}</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)] capitalize">{key}</span>
+                    <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{val}</span>
                   </div>
                 ))}
-                <div className="border-t border-[#24273A] pt-1.5 mt-1.5">
+                <div className="border-t border-[color:var(--nb-line)] pt-1.5 mt-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-[#7B7F93]">Road stock</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)]">Road stock</span>
                     <span className="text-[10px] font-bold" style={{ color: stockColor }}>{variant.roadStock ?? liveStock}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-[#7B7F93]">Warehouse</span>
-                    <span className="text-[10px] font-semibold text-[#A4A7B5]">{variant.warehouseStock ?? 0}</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)]">Warehouse</span>
+                    <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{variant.warehouseStock ?? 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-[#7B7F93]">Price</span>
-                    <span className="text-[10px] font-semibold text-[#A4A7B5]">{symbol}{variant.price.toFixed(2)}</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)]">Price</span>
+                    <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{symbol}{variant.price.toFixed(2)}</span>
                   </div>
                   {variant.sku && (
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-[#7B7F93]">SKU</span>
-                      <span className="text-[10px] font-semibold text-[#A4A7B5] mp-mono">{variant.sku}</span>
+                      <span className="text-[10px] text-[color:var(--nb-muted)]">SKU</span>
+                      <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] mp-mono">{variant.sku}</span>
                     </div>
                   )}
                 </div>
@@ -224,7 +224,7 @@ function TallyCard({
           className={cn('w-14 h-14 rounded-full flex items-center justify-center transition-all duration-150', bumping && 'animate-counter-bump')}
           style={{
             border: `2px solid ${counterRingColor ?? 'var(--border)'}`,
-            background: counterRingColor ? `${counterRingColor}1A` : 'transparent',
+            background: counterRingColor ? `${tint(counterRingColor, 10)}` : 'transparent',
           }}>
           <span
             className="text-xl font-black mp-mono leading-none"
@@ -241,17 +241,17 @@ function TallyCard({
           disabled={tallyMode ? sessionSoldQty === 0 : basketQty === 0}
           aria-label={tallyMode ? `Undo last ${identityLabel} sale` : `Remove one ${identityLabel} from basket`}
           className="mp-card-undo flex-1 flex items-center justify-center h-11 rounded-lg transition-all active:scale-95 disabled:opacity-30"
-          style={{ background: '#0E0F14', border: '1px solid #2D3048' }}>
-          <RotateCcw size={16} className="text-[#A4A7B5]" />
+          style={{ background: 'var(--nb-paper)', border: '1px solid var(--nb-line-strong)' }}>
+          <RotateCcw size={16} className="text-[color:var(--nb-muted)]" />
         </button>
         <button
           onClick={handleIncrementTap}
           aria-label={tallyMode ? `Sell one ${identityLabel}` : `Add one ${identityLabel} to basket`}
-          className="flex-[2] flex items-center justify-center h-11 rounded-lg font-bold text-white transition-all active:scale-95"
+          className="flex-[2] flex items-center justify-center h-11 rounded-lg font-bold text-[color:var(--nb-on)] transition-all active:scale-95"
           style={{
             background: tallyMode
-              ? 'linear-gradient(135deg, #4ADE80 0%, #059669 100%)'
-              : 'linear-gradient(135deg, #6B5CFF 0%, #C026D3 100%)',
+              ? 'var(--mp-ok-fill)'
+              : 'var(--mp-primary-fill)',
             opacity: isEmpty || atBasketLimit ? 0.4 : 1,
           }}>
           <Plus size={16} />
@@ -265,7 +265,7 @@ function TallyCard({
             <button
               onClick={() => setShowRestockPicker(true)}
               className="w-full flex items-center justify-center gap-1 h-11 rounded-lg text-xs font-semibold transition-all active:scale-95"
-              style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)', color: '#FBBF24' }}>
+              style={{ background: 'color-mix(in srgb, var(--mp-warn) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)', color: 'var(--mp-warn)' }}>
               <Package size={10} /> Restock (WH: {warehouseStock})
             </button>
           ) : (
@@ -274,14 +274,14 @@ function TallyCard({
                 <button key={q}
                   onClick={() => { onRestock(q); setShowRestockPicker(false); }}
                   className="flex-1 h-11 rounded-lg text-xs font-bold transition-all active:scale-90"
-                  style={{ background: 'rgba(251,191,36,0.15)', border: '1px solid rgba(251,191,36,0.3)', color: '#FBBF24' }}>
+                  style={{ background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 30%, transparent)', color: 'var(--mp-warn)' }}>
                   +{q}
                 </button>
               ))}
               <button
                 onClick={() => setShowRestockPicker(false)}
-                className="flex-1 h-11 rounded-lg text-xs font-bold text-[#7B7F93] transition-all active:scale-90"
-                style={{ background: '#1B1E2E', border: '1px solid #2D3048' }}>
+                className="flex-1 h-11 rounded-lg text-xs font-bold text-[color:var(--nb-muted)] transition-all active:scale-90"
+                style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}>
                 ✕
               </button>
             </div>
@@ -299,12 +299,12 @@ function TallyCard({
         ) : tallyMode ? (
           (() => {
             const remainingStock = variant.roadStock ?? liveStock;
-            if (remainingStock <= 0) return <span className="text-xs font-bold mp-mono text-[#F87171]">Out</span>;
-            if (remainingStock <= 3)  return <span className="text-xs font-bold mp-mono text-[#FBBF24]">{remainingStock} Left</span>;
-            return <span className="text-xs font-bold mp-mono text-[#4ADE80]">{remainingStock} Left</span>;
+            if (remainingStock <= 0) return <span className="text-xs font-bold mp-mono text-[color:var(--mp-danger)]">Out</span>;
+            if (remainingStock <= 3)  return <span className="text-xs font-bold mp-mono text-[color:var(--mp-warn)]">{remainingStock} Left</span>;
+            return <span className="text-xs font-bold mp-mono text-[color:var(--mp-ok)]">{remainingStock} Left</span>;
           })()
         ) : (
-          <span className="text-xs font-bold mp-mono text-[#2D3048]">—</span>
+          <span className="text-xs font-bold mp-mono text-[color:var(--nb-line-strong)]">—</span>
         )}
       </div>
     </div>
@@ -406,10 +406,10 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
               pointerEvents: open ? 'auto' : 'none',
               transition: `transform 220ms cubic-bezier(0.34,1.56,0.64,1) ${open ? i * 25 : 0}ms, opacity 150ms`,
               background: it.active
-                ? 'linear-gradient(135deg, #6B5CFF, #C026D3)'
+                ? 'var(--mp-primary-fill)'
                 : hot ? 'var(--muted)' : 'var(--card)',
-              color: it.active ? '#fff' : it.danger ? '#F87171' : 'var(--foreground)',
-              border: `1px solid ${it.danger ? 'rgba(248,113,113,0.35)' : hot || it.active ? 'rgba(124,109,255,0.7)' : 'var(--border)'}`,
+              color: it.active ? 'var(--nb-on)' : it.danger ? 'var(--mp-danger)' : 'var(--foreground)',
+              border: `1px solid ${it.danger ? 'color-mix(in srgb, var(--mp-danger) 35%, transparent)' : hot || it.active ? 'color-mix(in srgb, var(--mp-accent) 70%, transparent)' : 'var(--border)'}`,
               boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
               zIndex: 2,
             }}>
@@ -446,12 +446,12 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
           }
         }}
         onPointerCancel={() => { press.current = null; setHover(null); }}
-        className="relative w-14 h-14 rounded-full flex flex-col items-center justify-center text-white select-none touch-none transition-transform active:scale-95"
+        className="relative w-14 h-14 rounded-full flex flex-col items-center justify-center text-[color:var(--nb-on)] select-none touch-none transition-transform active:scale-95"
         style={{
-          background: 'linear-gradient(135deg, #6B5CFF 0%, #C026D3 100%)',
+          background: 'var(--mp-primary-fill)',
           boxShadow: open
-            ? '0 0 0 4px rgba(124,109,255,0.25), 0 0 28px rgba(192,38,211,0.45)'
-            : '0 0 18px rgba(107,92,255,0.35)',
+            ? '0 0 0 4px color-mix(in srgb, var(--mp-accent) 25%, transparent), 0 0 28px color-mix(in srgb, var(--mp-magenta) 45%, transparent)'
+            : '0 0 18px color-mix(in srgb, var(--mp-accent) 35%, transparent)',
           zIndex: 3,
         }}>
         {open
@@ -479,7 +479,7 @@ function SessionStatus({ session, showName, onEndSale }: {
     return !v;
   });
   const oneoff = session.sessionType === 'oneoff';
-  const accent = oneoff ? '#F59E0B' : '#7C6DFF';
+  const accent = oneoff ? 'var(--mp-warn)' : 'var(--mp-accent)';
   const started = new Date(session.startedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const rows: Array<[string, string]> = [
     ['Type', oneoff ? 'One-off sale' : 'Show session'],
@@ -490,21 +490,21 @@ function SessionStatus({ session, showName, onEndSale }: {
   return (
     <div className="mp-tally-session-bar mx-4 mt-5 rounded-2xl overflow-hidden"
       style={{
-        background: oneoff ? 'rgba(217,119,6,0.06)' : 'rgba(107,92,255,0.06)',
-        border: `1px solid ${oneoff ? 'rgba(217,119,6,0.2)' : 'rgba(107,92,255,0.18)'}`,
+        background: oneoff ? 'color-mix(in srgb, var(--mp-warn) 6%, transparent)' : 'color-mix(in srgb, var(--mp-accent) 6%, transparent)',
+        border: `1px solid ${oneoff ? 'color-mix(in srgb, var(--mp-warn) 20%, transparent)' : 'color-mix(in srgb, var(--mp-accent) 18%, transparent)'}`,
       }}>
       <button onClick={toggle} aria-expanded={open}
         className="w-full h-12 px-4 flex items-center gap-2 text-left">
-        <ChevronRight size={16} className="flex-shrink-0 text-[#7B7F93] transition-transform"
+        <ChevronRight size={16} className="flex-shrink-0 text-[color:var(--nb-muted)] transition-transform"
           style={{ transform: open ? 'rotate(90deg)' : 'none' }} />
         <span className="text-sm font-semibold text-foreground">Session status</span>
         <span className="text-xs font-semibold truncate flex items-center gap-1.5" style={{ color: accent }}>
           · {oneoff && <SpeedRabbit size={13} />}{oneoff ? 'ONEOFF' : 'SESSION'}
         </span>
         <span className="ml-auto flex items-center gap-1.5 flex-shrink-0 px-2.5 py-1 rounded-lg"
-          style={{ border: '1px solid rgba(74,222,128,0.25)' }}>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80] animate-pulse" />
-          <span className="text-[10px] font-bold text-[#4ADE80]">LIVE</span>
+          style={{ border: '1px solid color-mix(in srgb, var(--mp-ok) 25%, transparent)' }}>
+          <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--mp-ok)] animate-pulse" />
+          <span className="text-[10px] font-bold text-[color:var(--mp-ok)]">LIVE</span>
         </span>
       </button>
       {open && (
@@ -512,14 +512,14 @@ function SessionStatus({ session, showName, onEndSale }: {
           <dl className="space-y-1.5 mb-3">
             {rows.map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-3">
-                <dt className="text-xs text-[#7B7F93]">{k}</dt>
-                <dd className="text-xs font-semibold text-[#A4A7B5] truncate">{v}</dd>
+                <dt className="text-xs text-[color:var(--nb-muted)]">{k}</dt>
+                <dd className="text-xs font-semibold text-[color:var(--nb-muted)] truncate">{v}</dd>
               </div>
             ))}
           </dl>
           <button onClick={onEndSale}
             className="w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
-            style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#F87171' }}>
+            style={{ background: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', color: 'var(--mp-danger)' }}>
             <StopCircle size={15} /> End sale
           </button>
         </div>
@@ -543,9 +543,9 @@ function BasketItemLabel({ item }: { item: BasketItem }) {
   return (
     <div className="min-w-0 leading-tight">
       {item.productName && (
-        <p className="text-[11px] text-[#7B7F93] truncate">{item.productName}</p>
+        <p className="text-[11px] text-[color:var(--nb-muted)] truncate">{item.productName}</p>
       )}
-      <p className="text-sm font-semibold text-[#E6E7EB] truncate">{item.variantName}</p>
+      <p className="text-sm font-semibold text-[color:var(--nb-ink)] truncate">{item.variantName}</p>
     </div>
   );
 }
@@ -561,53 +561,53 @@ interface BasketPreviewProps {
 function BasketPreview({ items, totalRevenue, symbol, onClose, onAdjust }: BasketPreviewProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center"
-      style={{ background: 'rgba(14,15,20,0.7)', backdropFilter: 'blur(4px)' }}
+      style={{ background: 'color-mix(in srgb, var(--nb-paper) 70%, transparent)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}>
       <div
         className="w-full max-w-sm rounded-t-2xl animate-slide-up pb-24"
-        style={{ background: '#141624', border: '1px solid rgba(107,92,255,0.3)' }}
+        style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <h3 className="text-sm font-bold text-[#E6E7EB]">Current Basket</h3>
+          <h3 className="text-sm font-bold text-[color:var(--nb-ink)]">Current Basket</h3>
           <button onClick={onClose}
             aria-label="Close basket"
-            className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#7B7F93]"
+            className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[color:var(--nb-muted)]"
             style={{ background: 'rgba(45,48,72,0.5)' }}>
             <ChevronDown size={14} />
           </button>
         </div>
         {items.length === 0 ? (
-          <p className="text-sm text-[#7B7F93] text-center py-6">Basket is empty</p>
+          <p className="text-sm text-[color:var(--nb-muted)] text-center py-6">Basket is empty</p>
         ) : (
           <div className="px-5 space-y-1 max-h-64 overflow-y-auto pb-4">
             {items.map(item => (
               <div key={item.variantId} className="flex items-center justify-between py-2 px-2 rounded-lg"
-                style={{ background: 'rgba(14,15,20,0.5)' }}>
+                style={{ background: 'color-mix(in srgb, var(--nb-paper) 50%, transparent)' }}>
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className="text-xs font-bold text-[#7C6DFF] mp-mono w-5 text-center">×{item.qty}</span>
+                  <span className="text-xs font-bold text-[color:var(--mp-accent)] mp-mono w-5 text-center">×{item.qty}</span>
                   <BasketItemLabel item={item} />
                 </div>
                 <div className="flex items-center gap-1.5 ml-2">
-                  <span className="text-sm font-bold text-[#E6E7EB] mp-mono mr-2">
+                  <span className="text-sm font-bold text-[color:var(--nb-ink)] mp-mono mr-2">
                     {symbol}{(item.qty * item.unitPrice).toFixed(2)}
                   </span>
                   <button
                     onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, -1)}
                     className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                    style={{ background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.2)' }}>
-                    <Minus size={15} className="text-[#F87171]" />
+                    style={{ background: 'color-mix(in srgb, var(--mp-danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
+                    <Minus size={15} className="text-[color:var(--mp-danger)]" />
                   </button>
                   <button
                     onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, 1)}
                     className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                    style={{ background: 'rgba(107,92,255,0.12)', border: '1px solid rgba(107,92,255,0.2)' }}>
-                    <Plus size={15} className="text-[#7C6DFF]" />
+                    style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
+                    <Plus size={15} className="text-[color:var(--mp-accent)]" />
                   </button>
                 </div>
               </div>
             ))}
-            <div className="flex items-center justify-between pt-2 border-t border-[#24273A]">
-              <span className="text-sm font-semibold text-[#A4A7B5]">Total</span>
+            <div className="flex items-center justify-between pt-2 border-t border-[color:var(--nb-line)]">
+              <span className="text-sm font-semibold text-[color:var(--nb-muted)]">Total</span>
               <span className="text-base font-black mp-gradient-text mp-mono">{symbol}{totalRevenue.toFixed(2)}</span>
             </div>
           </div>
@@ -680,16 +680,16 @@ function ShortfallModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
-      style={{ background: 'rgba(14,15,20,0.92)', backdropFilter: 'blur(8px)' }}>
+      style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
       <div className="mp-register-modal w-full sm:max-w-sm max-h-[100dvh] rounded-t-2xl sm:rounded-2xl animate-slide-up overflow-y-auto overscroll-contain"
-        style={{ background: '#141624', border: '1px solid rgba(248,113,113,0.3)' }}>
+        style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)' }}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <div>
-            <h2 className="text-base font-black text-[#F87171]">Cash is not enough!</h2>
-            <p className="text-xs text-[#7B7F93] mt-0.5">
-              <span className="font-bold text-[#F87171]">{symbol}{shortfall.toFixed(2)} short</span>
+            <h2 className="text-base font-black text-[color:var(--mp-danger)]">Cash is not enough!</h2>
+            <p className="text-xs text-[color:var(--nb-muted)] mt-0.5">
+              <span className="font-bold text-[color:var(--mp-danger)]">{symbol}{shortfall.toFixed(2)} short</span>
               {paidStr && <span> · {paidStr}</span>}
               {' · '}Total {symbol}{totalRevenue.toFixed(2)}
             </p>
@@ -702,7 +702,7 @@ function ShortfallModal({
             <>
               <button onClick={handleDiscountClick}
                 className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-between px-4 transition-all active:scale-[0.98]"
-                style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', color: '#FBBF24' }}>
+                style={{ background: 'color-mix(in srgb, var(--mp-warn) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 30%, transparent)', color: 'var(--mp-warn)' }}>
                 <span>Confirm as Discount</span>
                 <span className="text-xs opacity-60">−{symbol}{shortfall.toFixed(2)}</span>
               </button>
@@ -710,20 +710,20 @@ function ShortfallModal({
               {allowSellerDebt && activeMembers.length > 0 && (
                 <button onClick={handleDebtClick}
                   className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-between px-4 transition-all active:scale-[0.98]"
-                  style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#F87171' }}>
+                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', color: 'var(--mp-danger)' }}>
                   <span>Confirm as Seller Debt</span>
                   <span className="text-xs opacity-60">−{symbol}{shortfall.toFixed(2)}</span>
                 </button>
               )}
 
               <button onClick={onGoBack}
-                className="w-full py-3 rounded-xl text-sm font-semibold text-[#A4A7B5] transition-all active:scale-[0.98]"
-                style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                className="w-full py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)] transition-all active:scale-[0.98]"
+                style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
                 Go Back to Cart
               </button>
 
               <button onClick={onCancel}
-                className="w-full h-11 text-sm font-semibold text-[#F87171] opacity-70 hover:opacity-100 transition-opacity">
+                className="w-full h-11 text-sm font-semibold text-[color:var(--mp-danger)] opacity-70 hover:opacity-100 transition-opacity">
                 Cancel Sale
               </button>
             </>
@@ -732,30 +732,30 @@ function ShortfallModal({
           {/* ── DISCOUNT REASON STEP ── */}
           {step === 'discount-reason' && (
             <>
-              <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-1">State the reason for this discount</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">State the reason for this discount</p>
               <textarea
                 value={reason}
                 onChange={e => setReason(e.target.value)}
                 placeholder="e.g. Friend of band, promotion..."
-                className="w-full rounded-xl px-3 py-2.5 text-sm text-[#E6E7EB] resize-none outline-none"
+                className="w-full rounded-xl px-3 py-2.5 text-sm text-[color:var(--nb-ink)] resize-none outline-none"
                 rows={3}
-                style={{ background: '#1B1E2E', border: '1px solid #2D3048' }}
+                style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}
                 autoFocus
               />
               <button onClick={handleConfirmDiscount}
-                className="w-full py-3 rounded-xl text-sm font-black text-white transition-all active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%)' }}>
+                className="w-full py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] transition-all active:scale-[0.98]"
+                style={{ background: 'var(--mp-warn-fill)' }}>
                 Confirm Discount
               </button>
               <div className="flex gap-2">
                 <button onClick={goBack}
-                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#A4A7B5] transition-all"
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--nb-muted)] transition-all"
+                  style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
                   Go Back
                 </button>
                 <button onClick={onCancel}
-                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#F87171] transition-all"
-                  style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
+                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--mp-danger)] transition-all"
+                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
                   Cancel Sale
                 </button>
               </div>
@@ -765,28 +765,28 @@ function ShortfallModal({
           {/* ── DEBT MEMBER PICKER ── */}
           {step === 'debt-pick-member' && (
             <>
-              <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-1">Which seller is responsible?</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">Which seller is responsible?</p>
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {activeMembers.map(m => (
                   <button key={m.id} onClick={() => handleMemberPick(m)}
                     className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-left transition-all active:scale-[0.98]"
-                    style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)', color: '#E6E7EB' }}>
+                    style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)', color: 'var(--nb-ink)' }}>
                     {m.name}
                     {m.totalDebt && m.totalDebt > 0 ? (
-                      <span className="ml-2 text-xs text-[#F87171]">−{symbol}{m.totalDebt.toFixed(0)} existing debt</span>
+                      <span className="ml-2 text-xs text-[color:var(--mp-danger)]">−{symbol}{m.totalDebt.toFixed(0)} existing debt</span>
                     ) : null}
                   </button>
                 ))}
               </div>
               <div className="flex gap-2 pt-1">
                 <button onClick={goBack}
-                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#A4A7B5] transition-all"
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--nb-muted)] transition-all"
+                  style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
                   Go Back
                 </button>
                 <button onClick={onCancel}
-                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#F87171] transition-all"
-                  style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
+                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--mp-danger)] transition-all"
+                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
                   Cancel Sale
                 </button>
               </div>
@@ -796,32 +796,32 @@ function ShortfallModal({
           {/* ── DEBT REASON STEP ── */}
           {step === 'debt-reason' && pickedMember && (
             <>
-              <p className="text-xs font-semibold text-[#7B7F93] uppercase tracking-wider mb-0.5">
-                Reason — debt assigned to <span className="text-[#F87171]">{pickedMember.name}</span>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-0.5">
+                Reason — debt assigned to <span className="text-[color:var(--mp-danger)]">{pickedMember.name}</span>
               </p>
               <textarea
                 value={reason}
                 onChange={e => setReason(e.target.value)}
                 placeholder="e.g. Customer had no cash, promised to return..."
-                className="w-full rounded-xl px-3 py-2.5 text-sm text-[#E6E7EB] resize-none outline-none"
+                className="w-full rounded-xl px-3 py-2.5 text-sm text-[color:var(--nb-ink)] resize-none outline-none"
                 rows={3}
-                style={{ background: '#1B1E2E', border: '1px solid #2D3048' }}
+                style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}
                 autoFocus
               />
               <button onClick={handleConfirmDebt}
-                className="w-full py-3 rounded-xl text-sm font-black text-white transition-all active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #F87171 0%, #EF4444 100%)' }}>
+                className="w-full py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] transition-all active:scale-[0.98]"
+                style={{ background: 'var(--mp-danger-fill)' }}>
                 Confirm Seller Debt
               </button>
               <div className="flex gap-2">
                 <button onClick={goBack}
-                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#A4A7B5] transition-all"
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--nb-muted)] transition-all"
+                  style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
                   Go Back
                 </button>
                 <button onClick={onCancel}
-                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#F87171] transition-all"
-                  style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
+                  className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--mp-danger)] transition-all"
+                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
                   Cancel Sale
                 </button>
               </div>
@@ -887,24 +887,24 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      style={{ background: 'rgba(14,15,20,0.92)', backdropFilter: 'blur(8px)' }}>
+      style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
       <div className="mp-register-modal w-full sm:max-w-sm max-h-[100dvh] rounded-t-2xl sm:rounded-2xl animate-slide-up overflow-y-auto overscroll-contain"
-        style={{ background: '#141624', border: '1px solid rgba(107,92,255,0.3)' }}>
+        style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <div className="flex items-center gap-3">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-              style={{ background: 'rgba(107,92,255,0.12)' }}>
-              <CheckCircle2 size={14} className="text-[#7C6DFF]" />
+              style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
+              <CheckCircle2 size={14} className="text-[color:var(--mp-accent)]" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#E6E7EB]">Confirm Sale</h2>
-              <p className="text-xs text-[#7B7F93]">{totalUnits} items · {symbol}{totalRevenue.toFixed(2)}</p>
+              <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Confirm Sale</h2>
+              <p className="text-xs text-[color:var(--nb-muted)]">{totalUnits} items · {symbol}{totalRevenue.toFixed(2)}</p>
             </div>
           </div>
           <button onClick={onCancel} className="flex items-center gap-1.5 px-4 h-11 rounded-full text-xs font-bold transition-all active:scale-95"
-            style={{ background: 'rgba(107,92,255,0.15)', border: '1px solid rgba(107,92,255,0.35)', color: '#7C6DFF' }}>
+            style={{ background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 35%, transparent)', color: 'var(--mp-accent)' }}>
             <X size={13} /> Back
           </button>
         </div>
@@ -913,26 +913,26 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
         <div className="px-4 space-y-0.5 max-h-28 overflow-y-auto mb-1">
           {items.map(item => (
             <div key={item.variantId} className="mp-basket-row flex items-center justify-between py-1.5 px-2 rounded-lg"
-              style={{ background: 'rgba(14,15,20,0.5)' }}>
+              style={{ background: 'color-mix(in srgb, var(--nb-paper) 50%, transparent)' }}>
               <div className="flex items-center gap-2 flex-1 min-w-0">
-                <span className="text-xs font-bold text-[#7C6DFF] mp-mono w-5 text-center">×{item.qty}</span>
+                <span className="text-xs font-bold text-[color:var(--mp-accent)] mp-mono w-5 text-center">×{item.qty}</span>
                 <BasketItemLabel item={item} />
               </div>
               <div className="flex items-center gap-1.5 ml-2 flex-shrink-0">
-                <span className="text-sm font-bold text-[#E6E7EB] mp-mono mr-1">
+                <span className="text-sm font-bold text-[color:var(--nb-ink)] mp-mono mr-1">
                   {symbol}{(item.qty * item.unitPrice).toFixed(2)}
                 </span>
                 <button
                   onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, -1)}
                   className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                  style={{ background: 'rgba(248,113,113,0.12)', border: '1px solid rgba(248,113,113,0.2)' }}>
-                  <Minus size={15} className="text-[#F87171]" />
+                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
+                  <Minus size={15} className="text-[color:var(--mp-danger)]" />
                 </button>
                 <button
                   onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, 1)}
                   className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                  style={{ background: 'rgba(107,92,255,0.12)', border: '1px solid rgba(107,92,255,0.2)' }}>
-                  <Plus size={15} className="text-[#7C6DFF]" />
+                  style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
+                  <Plus size={15} className="text-[color:var(--mp-accent)]" />
                 </button>
               </div>
             </div>
@@ -940,30 +940,30 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
         </div>
 
         {/* Total row */}
-        <div className="flex items-center justify-between px-4 py-2 border-t border-b border-[#24273A]">
-          <span className="text-sm font-semibold text-[#A4A7B5]">Total</span>
+        <div className="flex items-center justify-between px-4 py-2 border-t border-b border-[color:var(--nb-line)]">
+          <span className="text-sm font-semibold text-[color:var(--nb-muted)]">Total</span>
           <span className="text-xl font-black mp-gradient-text mp-mono">{symbol}{totalRevenue.toFixed(2)}</span>
         </div>
 
         {/* Money received */}
         <div className="px-4 pt-2 pb-1">
           <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-semibold text-[#7B7F93] uppercase tracking-wider">Money Received</p>
+            <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Money Received</p>
             {moneyIn > 0 && (
               <button onClick={handleClearMoney}
-                className="h-11 -my-3 px-3 text-xs font-semibold text-[#F87171] hover:text-[#FCA5A5] transition-colors">
+                className="h-11 -my-3 px-3 text-xs font-semibold text-[color:var(--mp-danger)] hover:text-[color:var(--mp-danger)] transition-colors">
                 Clear
               </button>
             )}
           </div>
           <div className="mp-money-input flex items-center gap-1 px-3 py-2 rounded-2xl mb-1.5"
             style={{
-              background: '#0E0F14',
-              border: `1px solid ${validInput && sufficient ? 'rgba(74,222,128,0.4)' : validInput && !sufficient ? 'rgba(248,113,113,0.4)' : '#2D3048'}`,
+              background: 'var(--nb-paper)',
+              border: `1px solid ${validInput && sufficient ? 'color-mix(in srgb, var(--mp-ok) 40%, transparent)' : validInput && !sufficient ? 'color-mix(in srgb, var(--mp-danger) 40%, transparent)' : 'var(--nb-line-strong)'}`,
             }}>
-            <span className="text-sm font-bold text-[#7B7F93]">{symbol}</span>
-            <span className="text-xl font-black text-[#E6E7EB] mp-mono flex-1">
-              {moneyIn === 0 ? <span className="text-[#2D3048]">0</span> : moneyIn.toFixed(2)}
+            <span className="text-sm font-bold text-[color:var(--nb-muted)]">{symbol}</span>
+            <span className="text-xl font-black text-[color:var(--nb-ink)] mp-mono flex-1">
+              {moneyIn === 0 ? <span className="text-[color:var(--nb-line-strong)]">0</span> : moneyIn.toFixed(2)}
             </span>
           </div>
 
@@ -974,9 +974,9 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
                 onClick={() => handleDenom(d)}
                 className="mp-denom-btn flex-1 min-w-0 h-11 rounded-full text-xs font-bold transition-all active:scale-95"
                 style={{
-                  background: '#1B1E2E',
-                  border: '1px solid #2D3048',
-                  color: '#A4A7B5',
+                  background: 'var(--nb-card)',
+                  border: '1px solid var(--nb-line-strong)',
+                  color: 'var(--nb-muted)',
                 }}>
                 {symbol}{d}
               </button>
@@ -987,15 +987,15 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
         {/* Change display */}
         <div className="mx-4 mb-2 flex items-center justify-between py-2 rounded-2xl px-4"
           style={{
-            background: change === null ? 'rgba(45,48,72,0.4)' : sufficient ? 'rgba(74,222,128,0.08)' : 'rgba(248,113,113,0.08)',
-            border: `1px solid ${change === null ? '#2D3048' : sufficient ? 'rgba(74,222,128,0.25)' : 'rgba(248,113,113,0.25)'}`,
+            background: change === null ? 'rgba(45,48,72,0.4)' : sufficient ? 'color-mix(in srgb, var(--mp-ok) 8%, transparent)' : 'color-mix(in srgb, var(--mp-danger) 8%, transparent)',
+            border: `1px solid ${change === null ? 'var(--nb-line-strong)' : sufficient ? 'color-mix(in srgb, var(--mp-ok) 25%, transparent)' : 'color-mix(in srgb, var(--mp-danger) 25%, transparent)'}`,
           }}>
           <span className="text-xs font-semibold"
-            style={{ color: change === null ? '#7B7F93' : sufficient ? '#4ADE80' : '#F87171' }}>
+            style={{ color: change === null ? 'var(--nb-muted)' : sufficient ? 'var(--mp-ok)' : 'var(--mp-danger)' }}>
             {change === null ? 'Change' : sufficient ? 'Change' : 'Short'}
           </span>
           <span className="text-lg font-black mp-mono"
-            style={{ color: change === null ? '#2D3048' : sufficient ? '#4ADE80' : '#F87171' }}>
+            style={{ color: change === null ? 'var(--nb-line-strong)' : sufficient ? 'var(--mp-ok)' : 'var(--mp-danger)' }}>
             {change === null ? '—' : sufficient ? `${symbol}${change.toFixed(2)}` : `-${symbol}${Math.abs(change).toFixed(2)}`}
           </span>
         </div>
@@ -1005,10 +1005,10 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
           <button
             onClick={() => onConfirm(moneyIn)}
             disabled={!canComplete}
-            className="w-full py-3 rounded-2xl text-sm font-black text-white flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+            className="w-full py-3 rounded-2xl text-sm font-black text-[color:var(--nb-on)] flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
             style={canComplete
-              ? { background: 'linear-gradient(135deg, #4ADE80 0%, #059669 100%)', boxShadow: '0 0 20px rgba(74,222,128,0.3)' }
-              : { background: '#1B1E2E', opacity: 0.35 }}>
+              ? { background: 'var(--mp-ok-fill)', boxShadow: '0 0 20px color-mix(in srgb, var(--mp-ok) 30%, transparent)' }
+              : { background: 'var(--nb-card)', opacity: 0.35 }}>
             <CheckCircle2 size={15} /> Complete Sale
           </button>
         </div>
@@ -1016,7 +1016,7 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
         {/* Numpad toggle */}
         <button
           onClick={() => setNumpadOpen(v => !v)}
-          className="w-full flex items-center justify-center gap-1.5 h-11 text-xs font-semibold text-[#7B7F93] hover:text-[#A4A7B5] transition-colors border-t border-[#24273A]">
+          className="w-full flex items-center justify-center gap-1.5 h-11 text-xs font-semibold text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] transition-colors border-t border-[color:var(--nb-line)]">
           {numpadOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
           {numpadOpen ? 'Hide Numpad' : 'Show Numpad'}
         </button>
@@ -1030,11 +1030,11 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
                 onClick={() => handleNumpad(key)}
                 className={cn(
                   'mp-numpad-key flex items-center justify-center h-11 rounded-2xl text-base font-bold transition-all active:scale-90',
-                  key === '\u232b' ? 'text-[#F87171] mp-numpad-key--delete' : 'text-[#E6E7EB]'
+                  key === '\u232b' ? 'text-[color:var(--mp-danger)] mp-numpad-key--delete' : 'text-[color:var(--nb-ink)]'
                 )}
                 style={{
-                  background: key === '\u232b' ? 'rgba(248,113,113,0.12)' : '#1B1E2E',
-                  border: `1px solid ${key === '\u232b' ? 'rgba(248,113,113,0.25)' : '#2D3048'}`,
+                  background: key === '\u232b' ? 'color-mix(in srgb, var(--mp-danger) 12%, transparent)' : 'var(--nb-card)',
+                  border: `1px solid ${key === '\u232b' ? 'color-mix(in srgb, var(--mp-danger) 25%, transparent)' : 'var(--nb-line-strong)'}`,
                   boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
                 }}>
                 {key === '\u232b' ? <Delete size={18} /> : key}
@@ -1441,17 +1441,17 @@ export default function TallyCounter() {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 px-6 pt-[100px]">
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
-          style={{ background: 'rgba(107,92,255,0.12)' }}>
-          <Zap size={28} className="text-[#7C6DFF]" />
+          style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
+          <Zap size={28} className="text-[color:var(--mp-accent)]" />
         </div>
         <div className="text-center">
-          <h2 className="text-lg font-black text-[#E6E7EB] mb-1">No Active Session</h2>
-          <p className="text-sm text-[#7B7F93]">Start a sale session from Merch Office to begin tallying.</p>
+          <h2 className="text-lg font-black text-[color:var(--nb-ink)] mb-1">No Active Session</h2>
+          <p className="text-sm text-[color:var(--nb-muted)]">Start a sale session from Merch Office to begin tallying.</p>
         </div>
         <button
           onClick={() => navigate('/')}
-          className="px-6 py-3 rounded-xl text-sm font-bold text-white"
-          style={{ background: 'linear-gradient(135deg, #6B5CFF 0%, #C026D3 100%)' }}>
+          className="px-6 py-3 rounded-xl text-sm font-bold text-[color:var(--nb-on)]"
+          style={{ background: 'var(--mp-primary-fill)' }}>
           Go to Merch Office
         </button>
       </div>
@@ -1463,32 +1463,32 @@ export default function TallyCounter() {
       {/* Register → Tally with items in the basket: clear it or stay */}
       {showSwitchConfirm && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: 'rgba(14,15,20,0.92)', backdropFilter: 'blur(8px)' }}
+          style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}
           onClick={() => setShowSwitchConfirm(false)}>
           <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up p-5"
-            style={{ background: '#141624', border: '1px solid rgba(107,92,255,0.3)' }}
+            style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ background: 'rgba(107,92,255,0.12)' }}>
-                <ShoppingCart size={20} className="text-[#7C6DFF]" />
+                style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
+                <ShoppingCart size={20} className="text-[color:var(--mp-accent)]" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-[#E6E7EB]">Basket not confirmed</h2>
-                <p className="text-xs text-[#7B7F93]">{totalUnits} {totalUnits === 1 ? 'item' : 'items'} · {symbol}{totalRevenue.toFixed(2)}</p>
+                <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Basket not confirmed</h2>
+                <p className="text-xs text-[color:var(--nb-muted)]">{totalUnits} {totalUnits === 1 ? 'item' : 'items'} · {symbol}{totalRevenue.toFixed(2)}</p>
               </div>
             </div>
-            <p className="text-sm text-[#A4A7B5] mb-4">
+            <p className="text-sm text-[color:var(--nb-muted)] mb-4">
               Tally mode sells each tap instantly, so the basket can't come along. Confirm it in Register first, or clear it and switch.
             </p>
             <div className="flex gap-2">
               <button onClick={() => setShowSwitchConfirm(false)}
-                className="flex-[2] h-12 rounded-xl text-sm font-black text-white mp-btn-primary">
+                className="flex-[2] h-12 rounded-xl text-sm font-black text-[color:var(--nb-on)] mp-btn-primary">
                 Stay in Register
               </button>
               <button onClick={() => { dispatch({ type: 'TALLY_CLEAR' }); setShowSwitchConfirm(false); switchMode('tally'); }}
                 className="flex-1 h-12 rounded-xl text-sm font-semibold"
-                style={{ border: '1px solid rgba(248,113,113,0.3)', color: '#F87171' }}>
+                style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', color: 'var(--mp-danger)' }}>
                 Clear & switch
               </button>
             </div>
@@ -1499,31 +1499,31 @@ export default function TallyCounter() {
       {/* Stop Sale confirmation modal */}
       {showStopConfirm && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: 'rgba(14,15,20,0.92)', backdropFilter: 'blur(8px)' }}>
+          style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up"
-            style={{ background: '#141624', border: '1px solid rgba(248,113,113,0.3)' }}>
+            style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)' }}>
             <div className="p-5">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ background: 'rgba(248,113,113,0.12)' }}>
-                  <StopCircle size={20} className="text-[#F87171]" />
+                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 12%, transparent)' }}>
+                  <StopCircle size={20} className="text-[color:var(--mp-danger)]" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#E6E7EB]">Stop Sale?</h2>
-                  <p className="text-xs text-[#7B7F93]">You'll review the session before archiving</p>
+                  <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Stop Sale?</h2>
+                  <p className="text-xs text-[color:var(--nb-muted)]">You'll review the session before archiving</p>
                 </div>
               </div>
-              <p className="text-sm text-[#A4A7B5] mb-4">
+              <p className="text-sm text-[color:var(--nb-muted)] mb-4">
                 This will take you to the Archive screen where you can review all sales and confirm the session end.
               </p>
             </div>
             <div className="flex gap-2 px-5 pb-5">
               <button onClick={() => setShowStopConfirm(false)}
-                className="flex-1 py-3 rounded-xl text-sm font-semibold text-[#A4A7B5]"
-                style={{ border: '1px solid #2D3048' }}>Keep Selling</button>
+                className="flex-1 py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)]"
+                style={{ border: '1px solid var(--nb-line-strong)' }}>Keep Selling</button>
               <button onClick={() => { setShowStopConfirm(false); navigate('/end-sale'); }}
-                className="flex-[2] py-3 rounded-xl text-sm font-black text-white flex items-center justify-center gap-2"
-                style={{ background: 'linear-gradient(135deg, #F87171 0%, #C026D3 100%)' }}>
+                className="flex-[2] py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] flex items-center justify-center gap-2"
+                style={{ background: 'var(--mp-danger-fill)' }}>
                 <Archive size={15} /> Review & Archive
               </button>
             </div>
@@ -1534,22 +1534,22 @@ export default function TallyCounter() {
       {/* Mode indicator banner */}
       {tallyMode ? (
         <div className="mp-tally-mode-banner mx-4 mt-2 px-3 py-2 rounded-xl flex items-center gap-2 animate-fade-in"
-          style={{ background: 'rgba(107,92,255,0.06)', border: '1px solid rgba(107,92,255,0.15)' }}>
-          <Zap size={12} className="text-[#7C6DFF] flex-shrink-0" />
-          <span className="text-xs text-[#7C6DFF] font-semibold">Tally Mode</span>
-          <span className="text-xs text-[#7B7F93]">— tap + to instantly record each sale</span>
+          style={{ background: 'color-mix(in srgb, var(--mp-accent) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 15%, transparent)' }}>
+          <Zap size={12} className="text-[color:var(--mp-accent)] flex-shrink-0" />
+          <span className="text-xs text-[color:var(--mp-accent)] font-semibold">Tally Mode</span>
+          <span className="text-xs text-[color:var(--nb-muted)]">— tap + to instantly record each sale</span>
         </div>
       ) : !hideRegisterModeTip ? (
         <div className="mp-tally-mode-banner mx-4 mt-2 px-3 py-2 rounded-xl flex items-center gap-2 animate-fade-in"
-          style={{ background: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.2)' }}>
-          <ShoppingBag size={12} className="text-[#4ADE80] flex-shrink-0" />
-          <span className="text-xs text-[#4ADE80] font-semibold">Register Mode</span>
-          <span className="text-xs text-[#7B7F93] flex-1">— build basket, then confirm with cash drawer</span>
+          style={{ background: 'color-mix(in srgb, var(--mp-ok) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-ok) 20%, transparent)' }}>
+          <ShoppingBag size={12} className="text-[color:var(--mp-ok)] flex-shrink-0" />
+          <span className="text-xs text-[color:var(--mp-ok)] font-semibold">Register Mode</span>
+          <span className="text-xs text-[color:var(--nb-muted)] flex-1">— build basket, then confirm with cash drawer</span>
           <button
             onClick={() => { localStorage.setItem(registerModeTipKey, '1'); setHideRegisterModeTip(true); }}
             aria-label="Don't show again"
             title="Don't show again"
-            className="flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-lg text-[#7B7F93] hover:text-[#A4A7B5] flex-shrink-0 transition-colors"
+            className="flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-lg text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] flex-shrink-0 transition-colors"
           >
             <X size={16} />
           </button>
@@ -1562,11 +1562,11 @@ export default function TallyCounter() {
           {categories.map(cat => (
             <button key={cat} onClick={() => { setFilterCategory(cat); localStorage.setItem('mp_tallyFilterCategory', cat); }}
               className={cn('mp-tally-cat-pill flex-shrink-0 h-11 px-4 rounded-full text-xs font-semibold transition-all',
-                activeTag === cat ? 'mp-tally-cat-pill--active text-white' : 'text-[#7B7F93] hover:text-[#A4A7B5]'
+                activeTag === cat ? 'mp-tally-cat-pill--active text-[color:var(--nb-on)]' : 'text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)]'
               )}
               style={activeTag === cat
-                ? { background: 'linear-gradient(135deg, #6B5CFF, #C026D3)' }
-                : { background: '#1B1E2E', border: '1px solid #2D3048' }}>
+                ? { background: 'var(--mp-primary-fill)' }
+                : { background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}>
               {cat === 'all' ? 'All' : cat}
             </button>
           ))}
@@ -1629,7 +1629,7 @@ export default function TallyCounter() {
         })}
         {filteredProductGroups.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-sm text-[#7B7F93]">No items with this tag</p>
+            <p className="text-sm text-[color:var(--nb-muted)]">No items with this tag</p>
           </div>
         )}
       </div>
@@ -1667,19 +1667,19 @@ export default function TallyCounter() {
             <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
               <button onClick={() => setShowBasketPreview(true)} aria-label="Open basket"
                 className="relative w-12 h-14 flex-shrink-0 rounded-xl flex items-center justify-center active:scale-95 transition-all"
-                style={{ border: '1px solid var(--border)', color: hasItems ? '#A78BFA' : 'var(--muted-foreground)' }}>
+                style={{ border: '1px solid var(--border)', color: hasItems ? 'var(--mp-accent)' : 'var(--muted-foreground)' }}>
                 <ShoppingCart size={20} />
                 {hasItems && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-white"
-                    style={{ background: '#6B5CFF' }}>{totalUnits}</span>
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-[color:var(--nb-on)]"
+                    style={{ background: 'var(--mp-accent)' }}>{totalUnits}</span>
                 )}
               </button>
               {/* Confirm carries the total: one button, one line — keeps the Register bar as low as Tally's */}
               <button onClick={handleConfirmButton} disabled={!hasItems}
                 aria-label={`Confirm Sale, ${totalUnits} ${totalUnits === 1 ? 'item' : 'items'}, ${symbol}${totalRevenue.toFixed(2)}`}
-                className={cn('flex-1 min-w-0 h-14 rounded-xl px-3 flex items-center justify-between gap-2 text-white transition-all',
+                className={cn('flex-1 min-w-0 h-14 rounded-xl px-3 flex items-center justify-between gap-2 text-[color:var(--nb-on)] transition-all',
                   hasItems ? 'mp-btn-primary' : 'cursor-not-allowed')}
-                style={hasItems ? { boxShadow: '0 0 18px rgba(107,92,255,0.3)' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
+                style={hasItems ? { boxShadow: '0 0 18px color-mix(in srgb, var(--mp-accent) 30%, transparent)' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
                 <span className="flex items-center gap-1.5 text-sm font-black"><CheckCircle2 size={17} /> {justConfirmed ? 'Confirmed!' : 'Confirm'}</span>
                 <span className="text-base font-black mp-mono">{symbol}{totalRevenue.toFixed(2)}</span>
               </button>

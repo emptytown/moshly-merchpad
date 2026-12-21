@@ -133,17 +133,17 @@ export default function StockTransferPage() {
                 className="relative flex flex-col items-center gap-1.5 rounded-xl p-2.5 transition-all"
                 style={{
                   border: active
-                    ? `2px solid ${isToRoad ? '#6B5CFF' : '#f59e0b'}`
+                    ? `2px solid ${isToRoad ? 'var(--mp-accent)' : 'var(--mp-warn)'}`
                     : '2px solid var(--border)',
                   background: active
-                    ? isToRoad ? 'rgba(107,92,255,0.08)' : 'rgba(245,158,11,0.08)'
+                    ? isToRoad ? 'color-mix(in srgb, var(--mp-accent) 8%, transparent)' : 'color-mix(in srgb, var(--mp-warn) 8%, transparent)'
                     : 'var(--muted)',
                 }}
               >
                 {active && (
                   <div
                     className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
-                    style={{ background: isToRoad ? '#6B5CFF' : '#f59e0b' }}
+                    style={{ background: isToRoad ? 'var(--mp-accent)' : 'var(--mp-warn)' }}
                   />
                 )}
                 <div className="flex items-center gap-1.5">
@@ -163,7 +163,7 @@ export default function StockTransferPage() {
                 </div>
                 <span
                   className="text-xs font-bold tracking-wide"
-                  style={{ color: active ? (isToRoad ? '#6B5CFF' : '#f59e0b') : 'var(--muted-foreground)' }}
+                  style={{ color: active ? (isToRoad ? 'var(--mp-accent)' : 'var(--mp-warn)') : 'var(--muted-foreground)' }}
                 >
                   {isToRoad ? 'Warehouse → Road' : 'Road → Warehouse'}
                 </span>
@@ -217,11 +217,11 @@ export default function StockTransferPage() {
                   <span className="text-sm font-semibold text-foreground truncate">{v.name}</span>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-primary"
-                      style={{ background: 'rgba(107,92,255,0.12)' }}>
+                      style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
                       WH {wh}
                     </span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-green-500"
-                      style={{ background: 'rgba(34,197,94,0.12)' }}>
+                      style={{ background: 'color-mix(in srgb, var(--mp-ok) 12%, transparent)' }}>
                       Road {road}
                     </span>
                   </div>
@@ -328,12 +328,12 @@ export default function StockTransferPage() {
           <Button
             onClick={handleTransfer}
             disabled={!canSubmit || loading}
-            className="flex-[2] font-bold text-white"
+            className="flex-[2] font-bold text-[color:var(--nb-on)]"
             style={{
               background: canSubmit
                 ? direction === 'to_road'
-                  ? 'linear-gradient(to right, #6B5CFF, #c026d3)'
-                  : 'linear-gradient(to right, #f59e0b, #ea580c)'
+                  ? 'var(--mp-primary-fill)'
+                  : 'var(--mp-warn-fill)'
                 : undefined,
             }}
           >

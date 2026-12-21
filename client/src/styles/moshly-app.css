@@ -1,0 +1,55 @@
+/* Vendored from emptytown/moshly-design-tokens — themes/moshly-app.css.
+   Do not edit here: change the tokens/kit in that repo, rebuild, copy the file over this one. */
+/* ============================================================
+   MOSHLY APP THEME — shadcn / Tailwind variables → Moshly tokens
+   For React apps built on shadcn/ui (MerchPad, Quote, Rank …): every existing utility
+   (bg-primary, bg-card, text-muted-foreground, border-border, rounded-lg …) follows the
+   skin the Shell chose — Neo Brut or Legacy Purple, dark or light.
+
+   Plain CSS (works with or without Tailwind). Load after the tokens:
+     @import "../dist/moshly.css";
+     @import "../kit/moshly-kit.css";
+     @import "./moshly-app.css";
+   Skin on <html>: data-skin="neo|legacy" data-mode="dark|light"
+   (MoshlyShell.applyStyle() sets it, together with the hub classes).
+   ============================================================ */
+
+:is(.skin-brutal, html[data-skin="neo"], .skin-legacy, html[data-skin="legacy"]) {
+  --primary: var(--nb-lime);                /* primary action and "you are here" only */
+  --primary-foreground: var(--nb-on);
+  --ring: var(--nb-focus);
+
+  --background: var(--nb-paper);
+  --foreground: var(--nb-ink);
+  --card: var(--nb-card);
+  --card-foreground: var(--nb-ink);
+  --popover: var(--nb-card);
+  --popover-foreground: var(--nb-ink);
+  --secondary: var(--nb-paper-2);
+  --secondary-foreground: var(--nb-ink);
+  --muted: var(--nb-paper-2);
+  --muted-foreground: var(--nb-muted);
+  --accent: var(--nb-paper-2);              /* hover / selected rows */
+  --accent-foreground: var(--nb-ink);
+  --destructive: var(--nb-red);
+  --destructive-foreground: var(--nb-on);
+  --border: var(--nb-line);
+  --input: var(--nb-line);
+
+  --chart-1: var(--nb-lime);
+  --chart-2: var(--nb-purple);
+  --chart-3: var(--m-ok);
+  --chart-4: var(--m-warn);
+  --chart-5: var(--nb-red);
+
+  --sidebar: var(--nb-paper-2);
+  --sidebar-foreground: var(--nb-ink);
+  --sidebar-primary: var(--nb-lime);
+  --sidebar-primary-foreground: var(--nb-on);
+  --sidebar-accent: var(--nb-card);
+  --sidebar-accent-foreground: var(--nb-ink);
+  --sidebar-border: var(--nb-line);
+  --sidebar-ring: var(--nb-focus);
+
+  --radius: var(--nb-radius-control);
+}
