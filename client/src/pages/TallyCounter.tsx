@@ -371,7 +371,8 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
   // Same look as the shared Moshly RadialDial (vendor/RadialDial.css): icon-only bubbles with the
   // label as a chip under each, a disk behind the fan, the button with an icon only.
   const n = items.length;
-  const radius = n <= 2 ? 100 : n <= 3 ? 128 : n <= 4 ? 150 : 170;
+  // Far enough apart that a bubble and its label chip (~115px) never reach the next one
+  const radius = n <= 1 ? 100 : Math.min(240, Math.max(100, Math.round(115 / (2 * Math.sin((Math.PI / 4) / (n - 1))))));
   const pos = (i: number) => {
     const deg = n === 1 ? 135 : 180 - (90 * i) / (n - 1);
     const rad = (deg * Math.PI) / 180;
