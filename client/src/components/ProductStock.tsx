@@ -79,6 +79,19 @@ export function Sheet({ title, aside, onClose, children }: { title: string; asid
   );
 }
 
+/** Confirmation row at the foot of a sheet: Cancel 30%, the action 70% */
+export function SheetActions({ onCancel, onConfirm, disabled, children }: {
+  onCancel: () => void; onConfirm: () => void; disabled?: boolean; children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[3fr_7fr] gap-3">
+      <button type="button" onClick={onCancel} className="mp-step h-12 rounded-lg text-base font-bold">Cancel</button>
+      <button type="button" onClick={onConfirm} disabled={disabled}
+        className="mp-btn-primary h-12 rounded-lg text-base font-black disabled:opacity-40">{children}</button>
+    </div>
+  );
+}
+
 const DOWN_REASONS: Array<{ key: StockAdjustment['reason']; label: string }> = [
   { key: 'damaged', label: 'Damaged' },
   { key: 'theft', label: 'Stolen' },
@@ -141,10 +154,9 @@ export function StockFixSheet({ productId, variantId, variantName, place, placeN
           )}
         </div>
       )}
-      <button type="button" onClick={save} disabled={delta === 0 || needsReason || busy}
-        className="mp-btn-primary w-full h-12 rounded-lg text-base font-black disabled:opacity-40">
+      <SheetActions onCancel={onClose} onConfirm={save} disabled={delta === 0 || needsReason || busy}>
         {delta === 0 ? 'No change' : needsReason ? 'Pick a reason' : `Save (${delta > 0 ? '+' : ''}${delta})`}
-      </button>
+      </SheetActions>
       <p className="text-center text-xs text-[color:var(--nb-muted)]">Logged as {actor}</p>
     </Sheet>
   );
@@ -178,7 +190,7 @@ export function AddPlaceSheet({ onClose, onCreated }: { onClose: () => void; onC
             className={cn('mp-chip min-h-10 px-4 rounded-full text-sm font-bold', name === n && 'is-on')}>{n}</button>
         ))}
       </div>
-      <button type="button" onClick={create} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black">Create</button>
+      <SheetActions onCancel={onClose} onConfirm={create}>Create</SheetActions>
     </Sheet>
   );
 }

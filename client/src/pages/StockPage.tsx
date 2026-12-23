@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { Product, ProductVariant } from '../lib/db';
 import { cn } from '../lib/utils';
-import { AddPlaceSheet, Sheet, StockHistory, StockPlace, placeStock, useActorName } from '../components/ProductStock';
+import { AddPlaceSheet, Sheet, SheetActions, StockHistory, StockPlace, placeStock, useActorName } from '../components/ProductStock';
 
 type Row = { product: Product; variant: ProductVariant; label: string };
 
@@ -137,7 +137,7 @@ function MoveSheet({ rows, name, onClose, transfer }: { rows: Row[]; name: (p: S
           </li>
         ))}
       </ul>
-      <button type="button" onClick={save} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black">Move</button>
+      <SheetActions onCancel={onClose} onConfirm={save}>Move</SheetActions>
     </Sheet>
   );
 }
@@ -192,9 +192,9 @@ function RefillSheet({ rows, whName, onClose, transfer }: { rows: Row[]; whName:
           })}
         </ul>
       )}
-      <button type="button" onClick={save} disabled={!total} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black disabled:opacity-40">
-        {total ? `Bring ${total} to the road` : 'Nothing to bring'}
-      </button>
+      <SheetActions onCancel={onClose} onConfirm={save} disabled={!total}>
+        {total ? `Refill (${total})` : 'Nothing to bring'}
+      </SheetActions>
     </Sheet>
   );
 }
@@ -231,7 +231,7 @@ function RecountSheet({ rows, name, actor, onClose, adjust }: { rows: Row[]; nam
           </li>
         ))}
       </ul>
-      <button type="button" onClick={save} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black">Save recount</button>
+      <SheetActions onCancel={onClose} onConfirm={save}>Save recount</SheetActions>
     </Sheet>
   );
 }
