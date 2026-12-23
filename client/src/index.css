@@ -389,7 +389,9 @@ button:not(:disabled):active { transform: scale(.97); }
 .mp-topbar a, .mp-topbar button { color: var(--nb-ink) !important; font-weight: var(--nb-font-weight-strong); }
 
 /* ── Bottom nav: the kit's tab bar (.m-tabbar / .m-tab), same family as the Shell's bar ── */
-.mp-bottom-nav.m-tabbar { height: calc(var(--mp-nav-h) + env(safe-area-inset-bottom, 0px)); padding-top: 6px; }
+/* Same height as before the kit: the safe-area inset inside the Moshly frame on iOS pushed the
+   tabs far above the bottom edge. */
+.mp-bottom-nav.m-tabbar { height: var(--mp-nav-h); padding-top: 6px; padding-bottom: 6px; }
 @media (min-width: 1024px) { .mp-bottom-nav.m-tabbar { position: sticky; } }
 
 /* ── Cards (blocks) ── */
@@ -585,3 +587,26 @@ textarea {
 
 /* Scrollbar */
 ::-webkit-scrollbar-thumb { background: var(--nb-line-strong); border-radius: 4px; }
+
+/* Radial menu (Tally): the shared Moshly RadialDial look; bubbles and button stay round in every skin. */
+.radialDial button.radialDialFab.radialDialFab,
+.radialDial button.radialDialItem.radialDialItem { border-radius: 50% !important; }
+
+/* Product stock: tap-to-correct counts, steppers, chips and the history list (Office + Stock pages). */
+.mp-stock-grid { display: grid; align-items: center; gap: 8px; }
+.mp-stock-row + .mp-stock-row { border-top: 2px solid var(--nb-line); }
+.mp-count { width: 100%; background: var(--card); border: 2.5px dashed var(--nb-line); color: var(--nb-ink); font-variant-numeric: tabular-nums; }
+.mp-count.is-other { color: var(--nb-muted); }
+.mp-count.is-low { color: var(--destructive); }
+.mp-step { background: var(--card); border: 2.5px solid var(--nb-line); color: var(--nb-ink); box-shadow: 2px 2px 0 0 var(--nb-shadow-color, #000); }
+.mp-step:active { transform: translate(2px, 2px); box-shadow: none; }
+.mp-add-place { background: transparent; border: 2.5px dashed var(--nb-line); color: var(--nb-muted); }
+.mp-chip { background: var(--card); border: 2.5px solid var(--nb-line); color: var(--nb-ink); }
+.mp-chip.is-on { background: var(--nb-ink); color: var(--nb-paper); }
+.mp-history li + li { border-top: 1.5px solid color-mix(in srgb, var(--nb-line) 30%, transparent); }
+.mp-stock-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mp-stock-table th { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--nb-muted); text-align: right; padding: 4px; }
+.mp-stock-table td { padding: 10px 4px; border-top: 2px solid var(--nb-line); text-align: right; font-weight: 800; }
+.mp-stock-table th:first-child, .mp-stock-table td:first-child { text-align: left; }
+.mp-stock-table td:first-child { font-weight: 700; }
+.mp-stock-table td.is-low { color: var(--destructive); }

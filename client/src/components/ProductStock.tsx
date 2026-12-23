@@ -1,0 +1,268 @@
+/**
+ * Product stock pieces for the Office product card and the Stock page:
+ * - StockFixSheet: tap a count to type the real number (a reason is asked only when it goes down)
+ * - AddPlaceSheet: create the warehouse (or van, shop…) — it doesn't exist until the user makes it
+ * - ProductMenu: the "⋯" menu with Edit / Suspend / Delete
+ * - StockHistory: recent stock movements, newest first
+ */
+
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Minus, Plus, MoreHorizontal } from 'lucide-react';
+import { toast } from 'sonner';
+import { useMerchPad } from '../contexts/MerchPadContext';
+import { useMoshlyAuth } from '../contexts/MoshlyAuthContext';
+import { useProjects } from '../contexts/ProjectContext';
+import { AuditEntry, StockAdjustment, setSetting, enqueueSync } from '../lib/db';
+import { cn } from '../lib/utils';
+
+export type StockPlace = 'road' | 'warehouse';
+
+/** Count a variant holds in a place */
+export function placeStock(v: { roadStock?: number; currentStock: number; warehouseStock?: number }, place: StockPlace) {
+  return place === 'warehouse' ? (v.warehouseStock ?? 0) : (v.roadStock ?? v.currentStock);
+}
+
+/** Name of the person making a change: the seller name set on this device, else the Moshly account */
+export function useActorName() {
+  const { state } = useMerchPad();
+  const { user } = useMoshlyAuth();
+  return state.activeSession?.repName || state.repName || user?.email?.split('@')[0] || 'Me';
+}
+
+/** Turns the warehouse on (with a name) or off, on this device and on the server */
+export function useWarehouseSetting() {
+  const { dispatch } = useMerchPad();
+  const { activeProject } = useProjects();
+  return async (enabled: boolean, name?: string) => {
+    const projectId = activeProject?.id;
+    if (!projectId) return;
+    const payload: { warehouseEnabled: boolean; warehouseName?: string; defaultStockLocation?: 'road' } = { warehouseEnabled: enabled };
+    await setSetting(projectId, 'warehouseEnabled', enabled);
+    await enqueueSync(projectId, 'settings_update', { key: 'warehouseEnabled', value: enabled });
+    if (name !== undefined) {
+      payload.warehouseName = name;
+      await setSetting(projectId, 'warehouseName', name);
+      await enqueueSync(projectId, 'settings_update', { key: 'warehouseName', value: name });
+    }
+    if (!enabled) {
+      payload.defaultStockLocation = 'road';
+      await setSetting(projectId, 'defaultStockLocation', 'road');
+    }
+    dispatch({ type: 'SET_SETTINGS', payload });
+  };
+}
+
+// ── Bottom sheet shell ─────────────────────────────────────────────────────
+
+export function Sheet({ title, aside, onClose, children }: { title: string; aside?: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  // Portal: page wrappers animate with transforms, which would trap the sheet under the tab bar
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 animate-in fade-in"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-label={title}
+        className="mp-sheet w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-2xl p-4 pb-[calc(env(safe-area-inset-bottom)+20px)] space-y-4"
+        style={{ background: 'var(--card)', border: '2.5px solid var(--nb-line)', borderBottom: 0 }}>
+        <div className="flex items-baseline gap-2">
+          <h2 className="flex-1 text-lg font-black text-foreground">{title}</h2>
+          {aside && <span className="text-sm font-semibold text-[color:var(--nb-muted)]">{aside}</span>}
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const DOWN_REASONS: Array<{ key: StockAdjustment['reason']; label: string }> = [
+  { key: 'damaged', label: 'Damaged' },
+  { key: 'theft', label: 'Stolen' },
+  { key: 'counting_error', label: 'Miscounted' },
+  { key: 'other', label: 'Other' },
+];
+
+// ── Correct a count ────────────────────────────────────────────────────────
+
+export function StockFixSheet({ productId, variantId, variantName, place, placeName, current, onClose }: {
+  productId: string; variantId: string; variantName: string; place: StockPlace; placeName: string; current: number; onClose: () => void;
+}) {
+  const { adjustStock } = useMerchPad();
+  const actor = useActorName();
+  const [value, setValue] = useState(current);
+  const [text, setText] = useState(String(current));
+  const [reason, setReason] = useState<StockAdjustment['reason'] | null>(null);
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { requestAnimationFrame(() => { input.current?.focus(); input.current?.select(); }); }, []);
+
+  const delta = value - current;
+  const needsReason = delta < 0 && !reason;
+  function set(n: number) { const v = Math.max(0, n); setValue(v); setText(String(v)); }
+
+  async function save() {
+    if (delta === 0 || needsReason || busy) return;
+    setBusy(true);
+    await adjustStock(variantId, productId, variantName, delta, delta > 0 ? 'restock' : reason!, notes.trim() || undefined, actor, place);
+    toast.success(`${variantName}: ${current} → ${value}`);
+    onClose();
+  }
+
+  return (
+    <Sheet title={`${variantName} · ${placeName}`} aside={`was ${current}`} onClose={onClose}>
+      <div className="flex items-center justify-center gap-3">
+        <button type="button" onClick={() => set(value - 1)} aria-label="One less" className="mp-step w-14 h-14 rounded-lg flex items-center justify-center"><Minus size={22} /></button>
+        <input ref={input} type="text" inputMode="numeric" enterKeyHint="done" aria-label={`New count for ${variantName} in ${placeName}`}
+          value={text}
+          onChange={e => { const t = e.target.value.replace(/\D/g, ''); setText(t); setValue(t === '' ? 0 : parseInt(t, 10)); }}
+          onKeyDown={e => { if (e.key === 'Enter') save(); }}
+          className="mp-num-field w-28 h-16 rounded-lg text-center text-4xl font-black mp-mono outline-none"
+          style={{ background: 'var(--background)', border: '2.5px solid var(--nb-line)' }} />
+        <button type="button" onClick={() => set(value + 1)} aria-label="One more" className="mp-step w-14 h-14 rounded-lg flex items-center justify-center"><Plus size={22} /></button>
+      </div>
+      {delta < 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">Why {delta}?</p>
+          <div className="flex flex-wrap gap-2">
+            {DOWN_REASONS.map(r => (
+              <button key={r.key} type="button" onClick={() => setReason(r.key)} aria-pressed={reason === r.key}
+                className={cn('mp-chip min-h-10 px-4 rounded-full text-sm font-bold', reason === r.key && 'is-on')}>{r.label}</button>
+            ))}
+          </div>
+          {reason === 'other' && (
+            <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="What happened?"
+              className="w-full h-11 px-3 rounded-lg text-base text-foreground outline-none"
+              style={{ background: 'var(--background)', border: '2px solid var(--nb-line)' }} />
+          )}
+        </div>
+      )}
+      <button type="button" onClick={save} disabled={delta === 0 || needsReason || busy}
+        className="mp-btn-primary w-full h-12 rounded-lg text-base font-black disabled:opacity-40">
+        {delta === 0 ? 'No change' : needsReason ? 'Pick a reason' : `Save (${delta > 0 ? '+' : ''}${delta})`}
+      </button>
+      <p className="text-center text-xs text-[color:var(--nb-muted)]">Logged as {actor}</p>
+    </Sheet>
+  );
+}
+
+// ── Create the warehouse ───────────────────────────────────────────────────
+
+export function AddPlaceSheet({ onClose, onCreated }: { onClose: () => void; onCreated?: () => void }) {
+  const setWarehouse = useWarehouseSetting();
+  const [name, setName] = useState('Warehouse');
+  async function create() {
+    const n = name.trim();
+    if (!n) { toast.error('Give it a name'); return; }
+    await setWarehouse(true, n);
+    toast.success(`${n} created. Stock now has its own tab.`);
+    onCreated?.();
+    onClose();
+  }
+  return (
+    <Sheet title="Add a place for stock" onClose={onClose}>
+      <p className="text-sm text-[color:var(--nb-muted)]">
+        Stock you keep away from the road: a warehouse, a van, a shop. You keep selling from the road; the new place gets its own column and a Stock tab.
+      </p>
+      <input value={name} onChange={e => setName(e.target.value)} aria-label="Name of the place" autoFocus
+        onKeyDown={e => { if (e.key === 'Enter') create(); }}
+        className="w-full h-12 px-3 rounded-lg text-base font-semibold text-foreground outline-none"
+        style={{ background: 'var(--background)', border: '2.5px solid var(--nb-line)' }} />
+      <div className="flex flex-wrap gap-2">
+        {['Warehouse', 'Van', 'Shop', 'Home'].map(n => (
+          <button key={n} type="button" onClick={() => setName(n)} aria-pressed={name === n}
+            className={cn('mp-chip min-h-10 px-4 rounded-full text-sm font-bold', name === n && 'is-on')}>{n}</button>
+        ))}
+      </div>
+      <button type="button" onClick={create} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black">Create</button>
+    </Sheet>
+  );
+}
+
+// ── "⋯" menu ───────────────────────────────────────────────────────────────
+
+export function ProductMenu({ suspended, onEdit, onToggleSuspend, onDelete }: {
+  suspended: boolean; onEdit: () => void; onToggleSuspend: () => void; onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  const item = 'w-full text-left px-3 py-3 rounded-md text-sm font-bold hover:bg-[color:var(--muted)]';
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label="More actions" aria-expanded={open}
+        className="mp-step w-11 h-11 rounded-lg flex items-center justify-center"><MoreHorizontal size={20} /></button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-12 z-30 w-48 p-1.5 rounded-lg"
+          style={{ background: 'var(--card)', border: '2.5px solid var(--nb-line)', boxShadow: '4px 4px 0 0 var(--nb-shadow-color, #000)' }}>
+          <button role="menuitem" className={item} onClick={() => { setOpen(false); onEdit(); }}>Edit product</button>
+          <button role="menuitem" className={item} onClick={() => { setOpen(false); onToggleSuspend(); }}>{suspended ? 'Activate' : 'Suspend'}</button>
+          <button role="menuitem" className={cn(item, 'text-destructive')} onClick={() => { setOpen(false); onDelete(); }}>Delete…</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── History ────────────────────────────────────────────────────────────────
+
+function shortDate(iso: string) {
+  const d = new Date(iso), now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+/** Stock movements (corrections and moves); `variantIds` limits them to one product */
+export function StockHistory({ variantIds, limit = 6, names }: { variantIds?: string[]; limit?: number; names?: Record<string, string> }) {
+  const { getAuditLog, state } = useMerchPad();
+  const [rows, setRows] = useState<AuditEntry[] | null>(null);
+  const key = variantIds?.join(',') ?? '*';
+  useEffect(() => {
+    let live = true;
+    getAuditLog().then(all => {
+      if (!live) return;
+      const ids = variantIds ? new Set(variantIds) : null;
+      setRows(all.filter(e => (e.action === 'stock_adjusted' || e.action === 'stock_transferred') && (!ids || ids.has(e.entityId))).slice(0, limit));
+    });
+    return () => { live = false; };
+    // products change whenever stock changes, so the list refreshes after each save
+  }, [getAuditLog, key, limit, state.products]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!rows) return null;
+  if (rows.length === 0) return <p className="text-sm text-[color:var(--nb-muted)]">No stock changes yet.</p>;
+  return (
+    <ul className="mp-history text-sm">
+      {rows.map(e => (
+        <li key={e.id} className="grid grid-cols-[52px_1fr] gap-2 py-2">
+          <span className="text-[color:var(--nb-muted)] font-semibold">{shortDate(e.timestamp)}</span>
+          <span className="text-foreground">{names?.[e.entityId] ? <b>{names[e.entityId]} · </b> : null}{historyText(e, state.settings.warehouseName || 'Warehouse')}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const REASON_WORD: Record<string, string> = {
+  damaged: 'damaged', theft: 'stolen', counting_error: 'miscounted', restock: 'restock', other: 'other',
+};
+
+function historyText(e: AuditEntry, whName: string) {
+  // "Stock adjusted (road): Tee M -2 (damaged)" → "−2 road · damaged · Ana"
+  const m = /^Stock adjusted \((road|warehouse)\): .* ([+-]?\d+) \((\w+)\)(?: — (.*))?$/.exec(e.description);
+  if (m) {
+    const n = parseInt(m[2], 10);
+    return `${n > 0 ? '+' : ''}${n} ${m[1] === 'warehouse' ? whName : 'road'} · ${REASON_WORD[m[3]] ?? m[3]}${m[4] ? ` (${m[4]})` : ''} · ${e.actorName}`;
+  }
+  const t = /WH→Road \+(\d+)|Road→WH \+(\d+)/.exec(e.description);
+  if (t) return `${t[1] ? `moved ${t[1]} from ${whName} to road` : `moved ${t[2]} from road to ${whName}`} · ${e.actorName}`;
+  return `${e.description} · ${e.actorName}`;
+}
