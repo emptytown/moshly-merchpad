@@ -367,14 +367,18 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
     if (it) { buzz(); it.onSelect(); }
   };
 
-  // Fan from left (180°) to straight up (90°) — the orb sits bottom-right.
+  // Fan from straight up (90°) round to the left, and below it when there are many options — the orb sits bottom-right.
   // Same look as the shared Moshly RadialDial (vendor/RadialDial.css): icon-only bubbles with the
   // label as a chip under each, a disk behind the fan, the button with an icon only.
   const n = items.length;
-  // Far enough apart that a bubble and its label chip (~115px) never reach the next one
-  const radius = n <= 1 ? 100 : Math.min(240, Math.max(100, Math.round(115 / (2 * Math.sin((Math.PI / 4) / (n - 1))))));
+  const radius = n <= 2 ? 100 : n <= 3 ? 128 : n <= 4 ? 150 : 170;
+  // Same radius; the fan opens wider instead (down past the button's left) so that
+  // neighbouring bubbles with their label chips (~105px) never touch. Capped at 112° so the
+  // lowest one (Tally) stays above the screen edge, a little under the button.
+  const gap = 2 * Math.asin(Math.min(1, 105 / (2 * radius))) * 180 / Math.PI;
+  const span = n <= 1 ? 0 : Math.min(112, Math.max(90, gap * (n - 1)));
   const pos = (i: number) => {
-    const deg = n === 1 ? 135 : 180 - (90 * i) / (n - 1);
+    const deg = n === 1 ? 135 : 90 + span - (span * i) / (n - 1);
     const rad = (deg * Math.PI) / 180;
     return { x: Math.cos(rad) * radius, y: -Math.sin(rad) * radius };
   };
