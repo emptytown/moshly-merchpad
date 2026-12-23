@@ -188,28 +188,49 @@ export function AddPlaceSheet({ onClose, onCreated }: { onClose: () => void; onC
 export function ProductMenu({ suspended, onEdit, onToggleSuspend, onDelete }: {
   suspended: boolean; onEdit: () => void; onToggleSuspend: () => void; onDelete: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  // Drawn in a portal at a fixed spot: inside the card it went under the next product's card.
+  const [at, setAt] = useState<{ top: number; right: number; up: boolean } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    if (!at) return;
+    const close = (e: Event) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !btn.current?.contains(t)) setAt(null);
+    };
+    const shut = () => setAt(null);
     document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [open]);
+    window.addEventListener('scroll', shut, true);
+    window.addEventListener('resize', shut);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      window.removeEventListener('scroll', shut, true);
+      window.removeEventListener('resize', shut);
+    };
+  }, [at]);
+  function toggle() {
+    if (at) { setAt(null); return; }
+    const r = btn.current!.getBoundingClientRect();
+    // Open upwards when there isn't room for it above the tab bar
+    const up = window.innerHeight - r.bottom < 240;
+    setAt({ top: up ? r.top - 6 : r.bottom + 6, right: window.innerWidth - r.right, up });
+  }
   const item = 'w-full text-left px-3 py-3 rounded-md text-sm font-bold hover:bg-[color:var(--muted)]';
   return (
-    <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen(o => !o)} aria-label="More actions" aria-expanded={open}
+    <>
+      <button ref={btn} type="button" onClick={toggle} aria-label="More actions" aria-expanded={!!at} aria-haspopup="menu"
         className="mp-step w-11 h-11 rounded-lg flex items-center justify-center"><MoreHorizontal size={20} /></button>
-      {open && (
-        <div role="menu" className="absolute right-0 top-12 z-30 w-48 p-1.5 rounded-lg"
-          style={{ background: 'var(--card)', border: '2.5px solid var(--nb-line)', boxShadow: '4px 4px 0 0 var(--nb-shadow-color, #000)' }}>
-          <button role="menuitem" className={item} onClick={() => { setOpen(false); onEdit(); }}>Edit product</button>
-          <button role="menuitem" className={item} onClick={() => { setOpen(false); onToggleSuspend(); }}>{suspended ? 'Activate' : 'Suspend'}</button>
-          <button role="menuitem" className={cn(item, 'text-destructive')} onClick={() => { setOpen(false); onDelete(); }}>Delete…</button>
-        </div>
+      {at && createPortal(
+        <div ref={box} role="menu" className="fixed z-[90] w-48 p-1.5 rounded-lg"
+          style={{ top: at.top, right: at.right, transform: at.up ? 'translateY(-100%)' : undefined,
+            background: 'var(--card)', border: '2.5px solid var(--nb-line)', boxShadow: '4px 4px 0 0 var(--nb-shadow-color, #000)' }}>
+          <button role="menuitem" className={item} onClick={() => { setAt(null); onEdit(); }}>Edit product</button>
+          <button role="menuitem" className={item} onClick={() => { setAt(null); onToggleSuspend(); }}>{suspended ? 'Activate' : 'Suspend'}</button>
+          <button role="menuitem" className={cn(item, 'text-destructive')} onClick={() => { setAt(null); onDelete(); }}>Delete…</button>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   );
 }
 
