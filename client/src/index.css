@@ -555,7 +555,8 @@ textarea {
 .mp-numpad-key--delete { color: var(--mp-danger) !important; }
 
 /* Basket rows, money input, denomination buttons */
-.mp-basket-row { background: var(--nb-paper-2) !important; border-bottom: var(--nb-border); }
+.mp-basket-row { background: transparent !important; border-radius: 0 !important; border-bottom: 2px solid var(--nb-line); }
+.mp-basket-row:last-child { border-bottom: 0; }
 .mp-money-input { background: var(--nb-card) !important; border-color: var(--nb-line) !important; }
 .mp-denom-btn {
   background: var(--nb-card) !important;

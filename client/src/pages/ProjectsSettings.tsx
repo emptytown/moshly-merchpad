@@ -25,7 +25,7 @@ function ProjectEditor({ project, onSave, onClose }: ProjectEditorProps) {
   const [color, setColor] = useState(project?.color ?? PROJECT_COLORS[0]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
       style={{ background: 'color-mix(in srgb, var(--nb-paper) 90%, transparent)', backdropFilter: 'blur(8px)' }}>
       <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
