@@ -389,7 +389,9 @@ button:not(:disabled):active { transform: scale(.97); }
 .mp-topbar a, .mp-topbar button { color: var(--nb-ink) !important; font-weight: var(--nb-font-weight-strong); }
 
 /* ── Bottom nav: the kit's tab bar (.m-tabbar / .m-tab), same family as the Shell's bar ── */
-.mp-bottom-nav.m-tabbar { height: calc(var(--mp-nav-h) + env(safe-area-inset-bottom, 0px)); padding-top: 6px; }
+/* Same height as before the kit: the safe-area inset inside the Moshly frame on iOS pushed the
+   tabs far above the bottom edge. */
+.mp-bottom-nav.m-tabbar { height: var(--mp-nav-h); padding-top: 6px; padding-bottom: 6px; }
 @media (min-width: 1024px) { .mp-bottom-nav.m-tabbar { position: sticky; } }
 
 /* ── Cards (blocks) ── */
