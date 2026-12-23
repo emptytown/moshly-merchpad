@@ -215,7 +215,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
       {/* Backdrop + centered dialog — rendered via portal to escape overflow contexts */}
       {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center px-4"
           style={{ background: 'color-mix(in srgb, var(--nb-paper) 75%, transparent)', backdropFilter: 'blur(6px)' }}
           onClick={close}>
           <div

@@ -575,7 +575,7 @@ interface BasketPreviewProps {
 }
 function BasketPreview({ items, totalRevenue, symbol, onClose, onAdjust }: BasketPreviewProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center"
+    <div className="fixed inset-0 z-[70] flex items-end justify-center"
       style={{ background: 'color-mix(in srgb, var(--nb-paper) 70%, transparent)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}>
       <div
@@ -608,15 +608,13 @@ function BasketPreview({ items, totalRevenue, symbol, onClose, onAdjust }: Baske
                   </span>
                   <button
                     onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, -1)}
-                    className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                    style={{ background: 'color-mix(in srgb, var(--mp-danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-                    <Minus size={15} className="text-[color:var(--mp-danger)]" />
+                    className="mp-step w-11 h-11 rounded-lg flex items-center justify-center">
+                    <Minus size={18} />
                   </button>
                   <button
                     onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, 1)}
-                    className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                    style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
-                    <Plus size={15} className="text-[color:var(--mp-accent)]" />
+                    className="mp-step w-11 h-11 rounded-lg flex items-center justify-center">
+                    <Plus size={18} />
                   </button>
                 </div>
               </div>
@@ -694,7 +692,7 @@ function ShortfallModal({
   const paidStr = shortfall < totalRevenue ? `${symbol}${(totalRevenue - shortfall).toFixed(2)} paid` : '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center"
       style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
       <div className="mp-register-modal w-full sm:max-w-sm max-h-[100dvh] rounded-t-2xl sm:rounded-2xl animate-slide-up overflow-y-auto overscroll-contain"
         style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)' }}>
@@ -901,7 +899,7 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
       style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
       <div className="mp-register-modal w-full sm:max-w-sm max-h-[100dvh] rounded-t-2xl sm:rounded-2xl animate-slide-up overflow-y-auto overscroll-contain"
         style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
@@ -909,17 +907,13 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-              style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
-              <CheckCircle2 size={14} className="text-[color:var(--mp-accent)]" />
-            </div>
+            <CheckCircle2 size={20} className="text-[color:var(--nb-ink)]" />
             <div>
               <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Confirm Sale</h2>
               <p className="text-xs text-[color:var(--nb-muted)]">{totalUnits} items · {symbol}{totalRevenue.toFixed(2)}</p>
             </div>
           </div>
-          <button onClick={onCancel} className="flex items-center gap-1.5 px-4 h-11 rounded-full text-xs font-bold transition-all active:scale-95"
-            style={{ background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 35%, transparent)', color: 'var(--mp-accent)' }}>
+          <button onClick={onCancel} className="mp-step flex items-center gap-1.5 px-4 h-11 rounded-lg text-sm font-bold">
             <X size={13} /> Back
           </button>
         </div>
@@ -939,15 +933,13 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
                 </span>
                 <button
                   onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, -1)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                  style={{ background: 'color-mix(in srgb, var(--mp-danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-                  <Minus size={15} className="text-[color:var(--mp-danger)]" />
+                  className="mp-step w-11 h-11 rounded-lg flex items-center justify-center">
+                  <Minus size={18} />
                 </button>
                 <button
                   onClick={() => onAdjust(item.variantId, item.variantName, item.unitPrice, 1)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90"
-                  style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
-                  <Plus size={15} className="text-[color:var(--mp-accent)]" />
+                  className="mp-step w-11 h-11 rounded-lg flex items-center justify-center">
+                  <Plus size={18} />
                 </button>
               </div>
             </div>
@@ -1477,7 +1469,7 @@ export default function TallyCounter() {
     <div className="flex flex-col min-h-full">
       {/* Register → Tally with items in the basket: clear it or stay */}
       {showSwitchConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
           style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}
           onClick={() => setShowSwitchConfirm(false)}>
           <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up p-5"
@@ -1513,7 +1505,7 @@ export default function TallyCounter() {
 
       {/* Stop Sale confirmation modal */}
       {showStopConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
           style={{ background: 'color-mix(in srgb, var(--nb-paper) 92%, transparent)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl animate-slide-up"
             style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)' }}>

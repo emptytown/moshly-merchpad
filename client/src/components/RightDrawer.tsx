@@ -46,7 +46,7 @@ export function RightDrawer({ open, onClose, title, subtitle, children, classNam
   // Portal to <body>: a transformed ancestor (e.g. .animate-fade-in pages) would otherwise
   // become the containing block and pin this "fixed" drawer to the page instead of the screen.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end" aria-modal="true" role="dialog">
+    <div className="fixed inset-0 z-[70] flex justify-end" aria-modal="true" role="dialog">
       {/* Backdrop */}
       <div
         className="absolute inset-0"
