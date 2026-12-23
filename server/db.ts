@@ -334,6 +334,37 @@ export async function cleanupExpiredRows(
 }
 
 // ---------------------------------------------------------------------------
+// Peek slot — deletes what an account made while trying MerchPad for 24 hours
+// ---------------------------------------------------------------------------
+
+const USER_TABLES = [
+  "products", "shows", "sale_sessions", "tally_batches", "stock_adjustments", "team_members", "audit_log",
+] as const;
+
+/**
+ * Rows older than the peek come from a plan the account had before: they stay,
+ * and so do the settings, which have no date.
+ */
+export async function wipePeekData(userId: string, since: Date): Promise<void> {
+  const from = since.toISOString();
+  const older = await Promise.all(USER_TABLES.map(async (table) => {
+    const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true })
+      .eq("user_id", userId).lt("created_at", from);
+    if (error) throw new Error(`wipePeekData could not read ${table}: ${error.message}`);
+    return count ?? 0;
+  }));
+
+  for (const table of USER_TABLES) {
+    const { error } = await supabase.from(table).delete().eq("user_id", userId).gte("created_at", from);
+    if (error) throw new Error(`wipePeekData failed on ${table}: ${error.message}`);
+  }
+  if (older.every((count) => count === 0)) {
+    const { error } = await supabase.from("settings").delete().eq("user_id", userId);
+    if (error) throw new Error(`wipePeekData failed on settings: ${error.message}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 

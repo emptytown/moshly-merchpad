@@ -6,6 +6,8 @@ import { fileURLToPath } from "url";
 import { syncRouter } from "./sync.js";
 import { SESSION_COOKIE, issuedForThisApp, readSession, sessionSecret } from "./session.js";
 import { getQuotaOverview } from "./hub.js";
+import { peekEndOf, sessionLengthMs, startPeekWiper } from "./_vendor/peek.js";
+import { wipePeekData } from "./db.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,14 +65,16 @@ async function startServer() {
         res.status(403).json({ error: "wrong_app" });
         return;
       }
-      res.cookie(SESSION_COOKIE, JSON.stringify(data.user), {
+      const peekEndsAt = peekEndOf(data);
+      const user = { ...(data.user as Record<string, unknown>), ...(peekEndsAt ? { peekEndsAt } : {}) };
+      res.cookie(SESSION_COOKIE, JSON.stringify(user), {
         signed: true,
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        maxAge: SESSION_MAX_AGE,
+        maxAge: sessionLengthMs(SESSION_MAX_AGE, peekEndsAt),
       });
-      res.json({ ok: true, user: data.user });
+      res.json({ ok: true, user });
     } catch (err) {
       console.error("SSO verify error:", err);
       res.status(500).json({ error: "server_error" });
@@ -127,6 +131,12 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    startPeekWiper({
+      appId: "merchpad",
+      appSecret: process.env.MOSHLY_APP_SECRET ?? "",
+      hubUrl: process.env.MOSHLY_HUB_URL,
+      wipe: ({ userId, dataSince }) => wipePeekData(userId, new Date(dataSince)),
+    });
   });
 }
 
