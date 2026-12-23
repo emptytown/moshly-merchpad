@@ -198,10 +198,12 @@ function TallyCard({
                     <span className="text-[10px] text-[color:var(--nb-muted)]">Road stock</span>
                     <span className="text-[10px] font-bold" style={{ color: stockColor }}>{variant.roadStock ?? liveStock}</span>
                   </div>
+                  {(variant.warehouseStock ?? 0) > 0 && (
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] text-[color:var(--nb-muted)]">Warehouse</span>
                     <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{variant.warehouseStock ?? 0}</span>
                   </div>
+                  )}
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] text-[color:var(--nb-muted)]">Price</span>
                     <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{symbol}{variant.price.toFixed(2)}</span>

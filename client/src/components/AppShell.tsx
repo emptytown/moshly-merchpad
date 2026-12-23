@@ -4,7 +4,8 @@
  */
 
 import { Link, useLocation } from 'wouter';
-import { ShoppingBag, Zap, BarChart3, Settings, ArrowLeft } from 'lucide-react';
+import { ShoppingBag, Zap, BarChart3, Settings, ArrowLeft, Warehouse } from 'lucide-react';
+import { useMerchPad } from '../contexts/MerchPadContext';
 import { cn } from '../lib/utils';
 import { inShell, goHome } from '../lib/shell';
 import logoUrl from '../../../assets/moshly-merchpad-logo-svg.svg';
@@ -13,6 +14,8 @@ const HUB_URL = import.meta.env.VITE_MOSHLY_HUB_URL ?? 'https://moshly.io';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Office', icon: ShoppingBag },
+  // Only once the user has created a warehouse (or van, shop…)
+  { path: '/stock', label: 'Stock', icon: Warehouse },
   { path: '/tally', label: 'Tally', icon: Zap },
   { path: '/detail', label: 'Stats', icon: BarChart3 },
   { path: '/settings', label: 'Settings', icon: Settings },
@@ -20,6 +23,8 @@ const NAV_ITEMS = [
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { state } = useMerchPad();
+  const navItems = NAV_ITEMS.filter(i => i.path !== '/stock' || state.settings.warehouseEnabled);
 
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex lg:justify-center">
@@ -66,7 +71,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Bottom navigation: the Moshly kit's tab bar (.m-tabbar), same family as the Shell's bar.
           Fixed height (--mp-nav-h), so sticky bars above it (Tally) sit exactly on top of it. */}
       <nav className="mp-bottom-nav m-tabbar" aria-label="MerchPad">
-        {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+        {navItems.map(({ path, label, icon: Icon }) => {
           const isActive = path === '/' ? location === '/' : location.startsWith(path);
           return (
             <Link key={path} href={path} className="m-tab" aria-current={isActive ? 'page' : undefined}>

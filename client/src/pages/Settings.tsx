@@ -15,6 +15,7 @@ import { Slider } from '../components/ui/slider';
 import ProjectsSettings from './ProjectsSettings';
 import DangerZone from '../components/DangerZone';
 import TeamEditor from '../components/TeamEditor';
+import { AddPlaceSheet, useWarehouseSetting } from '../components/ProductStock';
 import { useTheme, SKIN_NAMES } from '../contexts/ThemeContext';
 import { hubLinkTarget } from '../lib/shell';
 
@@ -27,6 +28,16 @@ export default function Settings() {
   const { skin, mode } = useTheme();
   const { state, dispatch } = useMerchPad();
   const { settings, deviceId, repName } = state;
+  const setWarehouse = useWarehouseSetting();
+  const [addingPlace, setAddingPlace] = useState(false);
+  const [placeName, setPlaceName] = useState<string | null>(null);
+  const warehouseUnits = state.products.reduce((s, p) => s + p.variants.reduce((t, v) => t + (v.warehouseStock ?? 0), 0), 0);
+  async function toggleWarehouse(on: boolean) {
+    if (on) { setAddingPlace(true); return; }
+    if (warehouseUnits > 0) { toast.error(`${settings.warehouseName} still holds ${warehouseUnits} units. Move them to the road or recount to 0 first.`); return; }
+    await setWarehouse(false);
+    toast.success(`${settings.warehouseName} hidden`);
+  }
   const { activeProject, localProjects } = useProjects();
 
   const projectId = activeProject?.id ?? 'default';
@@ -132,6 +143,38 @@ export default function Settings() {
           <p className="text-xs text-[color:var(--nb-muted)] mt-2">Shown on the tally screen and attached to all audit entries.</p>
         </div>
 
+        {/* Active features: off until used, so a road-only seller isn't shown what they don't need */}
+        <div className="mp-card p-4 space-y-4">
+          <div className="flex items-center gap-2 mb-1">
+            <Layers size={15} className="text-[color:var(--mp-accent)]" />
+            <p className="text-sm font-bold text-[color:var(--nb-ink)]">Active features</p>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm text-[color:var(--nb-ink)] font-semibold">Warehouse or other place</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">Stock kept off the road, moves, recounts and the Stock tab</p>
+            </div>
+            <Switch checked={settings.warehouseEnabled} onCheckedChange={toggleWarehouse} aria-label="Warehouse or other place" />
+          </div>
+          {settings.warehouseEnabled && (
+            <div className="flex gap-2">
+              <input
+                value={placeName ?? settings.warehouseName}
+                onChange={e => setPlaceName(e.target.value)}
+                aria-label="Name of the place"
+                className="flex-1 min-w-0 px-3 py-2 rounded-lg text-base text-[color:var(--nb-ink)] bg-[color:var(--nb-paper)] border border-[color:var(--nb-line-strong)] focus:border-[color:var(--mp-accent)] focus:outline-none"
+              />
+              <button
+                disabled={placeName === null || !placeName.trim() || placeName.trim() === settings.warehouseName}
+                onClick={async () => { await setWarehouse(true, placeName!.trim()); setPlaceName(null); toast.success('Renamed'); }}
+                className="px-4 py-2 rounded-lg text-sm font-semibold text-[color:var(--nb-on)] mp-btn-primary disabled:opacity-40">
+                Rename
+              </button>
+            </div>
+          )}
+        </div>
+        {addingPlace && <AddPlaceSheet onClose={() => setAddingPlace(false)} />}
+
         {/* Tally settings */}
         <div className="mp-card p-4 space-y-4">
           <div className="flex items-center gap-2 mb-1">
@@ -159,6 +202,7 @@ export default function Settings() {
             </select>
           </div>
 
+          {settings.warehouseEnabled && (<>
           <div className="border-t border-[color:var(--nb-line)] pt-4 flex items-center justify-between">
             <div>
               <p className="text-sm text-[color:var(--nb-muted)]">Default Stock Location</p>
@@ -175,7 +219,7 @@ export default function Settings() {
               className="bg-[color:var(--nb-paper)] text-[color:var(--nb-ink)] text-sm font-bold rounded-lg border border-[color:var(--nb-line-strong)] px-2 py-1 focus:border-[color:var(--mp-accent)] focus:outline-none"
             >
               <option value="road">Road Stock</option>
-              <option value="warehouse">Warehouse</option>
+              <option value="warehouse">{settings.warehouseName}</option>
             </select>
           </div>
 
@@ -189,6 +233,7 @@ export default function Settings() {
               onCheckedChange={toggleRequireTransferNote}
             />
           </div>
+          </>)}
         </div>
 
         {/* Tally settings */}

@@ -13,6 +13,7 @@ import { useMerchPad } from '../contexts/MerchPadContext';
 import { useProjects } from '../contexts/ProjectContext';
 import { Product, Show, TeamMember, StockAdjustment, getDB } from '../lib/db';
 import { cn } from '../lib/utils';
+import { StockFixSheet, AddPlaceSheet, ProductMenu, StockHistory, placeStock, StockPlace } from '../components/ProductStock';
 import { SpeedRabbit } from '../components/SpeedRabbit';
 import { RightDrawer } from '../components/RightDrawer';
 import TeamSection from '../components/TeamSection';
@@ -29,15 +30,6 @@ function formatDate(d: string) {
   return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const ADJUST_REASON_LABELS: Record<StockAdjustment['reason'], string> = {
-  damaged:                'Damaged',
-  theft:                  'Stolen',
-  counting_error:         'Recount',
-  restock:                'Restocked',
-  other:                  'Other',
-  transfer_to_road:       'Transfer →Road',
-  transfer_to_warehouse:  'Transfer →WH',
-};
 
 // ── Show Selector ──────────────────────────────────────────────────────────
 
@@ -412,7 +404,7 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
 
 export default function MerchOffice() {
   const [, navigate] = useLocation();
-  const { state, saveProduct, deleteProduct, saveShow, deleteShow, startSession, startOneOffSession, adjustStock, transferStock, saveTeamMember, deleteTeamMember, getTeamMemberStats } = useMerchPad();
+  const { state, saveProduct, deleteProduct, saveShow, deleteShow, startSession, startOneOffSession, transferStock, saveTeamMember, deleteTeamMember, getTeamMemberStats } = useMerchPad();
   const { activeProject } = useProjects();
   const projectId = activeProject?.id ?? 'default';
   const { products, shows, activeSession, isLoading, settings } = state;
@@ -444,13 +436,11 @@ export default function MerchOffice() {
   // Inline transfer panel state — one product open at a time
   const [transferProductId, setTransferProductId] = useState<string | null>(null);
   const [transferDeltas, setTransferDeltas] = useState<Record<string, number>>({});
-  // Inline adjust panel state — one product open at a time
-  const [adjustProductId, setAdjustProductId] = useState<string | null>(null);
-  const [adjustWHDeltas, setAdjustWHDeltas] = useState<Record<string, number>>({});
-  const [adjustRoadDeltas, setAdjustRoadDeltas] = useState<Record<string, number>>({});
-  const [adjustReason, setAdjustReason] = useState<StockAdjustment['reason']>('counting_error');
-  const [adjustNotes, setAdjustNotes] = useState('');
-  const [adjustAdjusterName, setAdjustAdjusterName] = useState('');
+  // Correcting one count (bottom sheet) and creating the warehouse
+  const [fixing, setFixing] = useState<{ productId: string; variantId: string; variantName: string; place: StockPlace; current: number } | null>(null);
+  const [addingPlace, setAddingPlace] = useState(false);
+  const hasWarehouse = settings.warehouseEnabled;
+  const warehouseName = settings.warehouseName || 'Warehouse';
   // Collapsible section state (all open by default)
   const [secShow, setSecShow] = useState(true);
   const [secProducts, setSecProducts] = useState(true);
@@ -464,7 +454,6 @@ export default function MerchOffice() {
   const [memberStats, setMemberStats] = useState<{ shifts: number; hoursWorked: number; totalItems: number; totalRevenue: number } | null>(null);
   const [confirmDeleteMember, setConfirmDeleteMember] = useState<string | null>(null);
   function openTransferPanel(productId: string, variants: typeof products[0]['variants']) {
-    closeAdjustPanel();
     setTransferProductId(productId);
     const initialDeltas: Record<string, number> = {};
     variants.forEach(v => { initialDeltas[v.id] = 0; });
@@ -474,62 +463,6 @@ export default function MerchOffice() {
   function closeTransferPanel() {
     setTransferProductId(null);
     setTransferDeltas({});
-  }
-
-  function openAdjustPanel(productId: string, variants: typeof products[0]['variants']) {
-    closeTransferPanel();
-    setAdjustProductId(productId);
-    const zeroDeltas: Record<string, number> = {};
-    variants.forEach(v => { zeroDeltas[v.id] = 0; });
-    setAdjustWHDeltas({ ...zeroDeltas });
-    setAdjustRoadDeltas({ ...zeroDeltas });
-    setAdjustReason('counting_error');
-    setAdjustNotes('');
-    setAdjustAdjusterName(activeSession?.repName ?? state.repName ?? '');
-  }
-
-  function closeAdjustPanel() {
-    setAdjustProductId(null);
-    setAdjustWHDeltas({});
-    setAdjustRoadDeltas({});
-    setAdjustNotes('');
-    setAdjustAdjusterName('');
-  }
-
-  function changeWHAdjustDelta(variantId: string, warehouseStock: number, direction: 1 | -1) {
-    setAdjustWHDeltas(prev => {
-      const next = (prev[variantId] ?? 0) + direction;
-      if (next < -warehouseStock) return prev;
-      return { ...prev, [variantId]: next };
-    });
-  }
-
-  function changeRoadAdjustDelta(variantId: string, roadStock: number, direction: 1 | -1) {
-    setAdjustRoadDeltas(prev => {
-      const next = (prev[variantId] ?? 0) + direction;
-      if (next < -roadStock) return prev;
-      return { ...prev, [variantId]: next };
-    });
-  }
-
-  async function confirmAdjustments(product: typeof products[0]) {
-    const hasAnyDelta = product.variants.some(
-      v => (adjustWHDeltas[v.id] ?? 0) !== 0 || (adjustRoadDeltas[v.id] ?? 0) !== 0
-    );
-    if (!hasAnyDelta) { toast('No adjustments to apply'); return; }
-    if (!adjustAdjusterName.trim()) { toast.error('Adjuster name is required'); return; }
-    for (const variant of product.variants) {
-      const whDelta = adjustWHDeltas[variant.id] ?? 0;
-      const roadDelta = adjustRoadDeltas[variant.id] ?? 0;
-      if (whDelta !== 0) {
-        await adjustStock(variant.id, product.id, variant.name, whDelta, adjustReason, adjustNotes.trim() || undefined, adjustAdjusterName.trim(), 'warehouse');
-      }
-      if (roadDelta !== 0) {
-        await adjustStock(variant.id, product.id, variant.name, roadDelta, adjustReason, adjustNotes.trim() || undefined, adjustAdjusterName.trim(), 'road');
-      }
-    }
-    toast.success('Stock adjusted');
-    closeAdjustPanel();
   }
 
   function adjustTransferDelta(variantId: string, warehouseStock: number, roadStock: number, direction: 1 | -1) {
@@ -671,141 +604,108 @@ export default function MerchOffice() {
           </div>
 
           {secProducts && <div className="space-y-2">
-            {products.map(product => (
-              <div key={product.id} className="mp-card overflow-hidden">
+            {products.map(product => {
+              const road = product.variants.reduce((s, v) => s + placeStock(v, 'road'), 0);
+              const wh = product.variants.reduce((s, v) => s + placeStock(v, 'warehouse'), 0);
+              const open = expandedProduct === product.id;
+              const places: StockPlace[] = hasWarehouse ? ['road', 'warehouse'] : ['road'];
+              return (
+              <div key={product.id} className="mp-card">
                 <button
-                  onClick={() => setExpandedProduct(expandedProduct === product.id ? null : product.id)}
+                  onClick={() => setExpandedProduct(open ? null : product.id)}
+                  aria-expanded={open}
                   className={cn("w-full flex items-center justify-between p-3", product.status === 'suspended' && "opacity-50 grayscale-[0.5]")}>
-                  <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-                      style={{ background: 'var(--primary)/10' }}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
                       <Package size={14} className="text-primary" />
                     </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
+                    <div className="text-left min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-semibold text-foreground">{product.name}</p>
                         {product.status === 'suspended' && (
                           <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-500/10 text-orange-500 border border-orange-500/20 uppercase tracking-tight">
-                            <UserX size={8} /> Suspended - Hidden from Sales
+                            <UserX size={8} /> Suspended
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[color:var(--nb-muted)]">{product.variants.length} variants{product.tags?.length ? ` · ${product.tags.join(', ')}` : ''}</p>
+                      <p className="text-xs text-[color:var(--nb-muted)]">{product.variants.length} variant{product.variants.length !== 1 ? 's' : ''}{product.tags?.length ? ` · ${product.tags.join(', ')}` : ''}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="text-sm font-bold text-[color:var(--nb-ink)] mp-mono">
-                      {product.variants.reduce((s, v) => s + (v.warehouseStock ?? 0) + (v.roadStock ?? v.currentStock), 0)} units
+                      {hasWarehouse ? `${road} + ${wh}` : `${road}`}
                     </span>
-                    {expandedProduct === product.id ? <ChevronUp size={14} className="text-[color:var(--nb-muted)]" /> : <ChevronDown size={14} className="text-[color:var(--nb-muted)]" />}
+                    {open ? <ChevronUp size={14} className="text-[color:var(--nb-muted)]" /> : <ChevronDown size={14} className="text-[color:var(--nb-muted)]" />}
                   </div>
                 </button>
 
-                {expandedProduct === product.id && (
-                  <div className="border-t border-[color:var(--nb-line)]">
-                    {/* Variant table — Variant | Price | WH | Road */}
-                    <div className={cn("p-3 space-y-1.5", product.status === 'suspended' && "opacity-50 grayscale-[0.5]")}>
-                      <div className="flex items-center justify-between px-2 pb-1">
+                {open && (
+                  <div className="border-t-2 border-[color:var(--nb-line)] p-3 space-y-3">
+                    {/* One number per variant and place: tap it to type the real count */}
+                    <div className={cn(product.status === 'suspended' && "opacity-50 grayscale-[0.5]")}>
+                      <div className="mp-stock-grid pb-1" style={{ gridTemplateColumns: `minmax(0,1fr) auto ${places.map(() => '76px').join(' ')}` }}>
                         <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Variant</span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider w-12 text-right">Price</span>
-                          <span className="text-[10px] font-semibold text-primary uppercase tracking-wider w-8 text-right">WH</span>
-                          <span className="text-[10px] font-semibold text-green-500 uppercase tracking-wider w-8 text-right">Road</span>
-                        </div>
+                        <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider text-right">Price</span>
+                        {places.map(pl => (
+                          <span key={pl} className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wide text-center leading-tight break-words">{pl === 'road' ? 'Road' : warehouseName}</span>
+                        ))}
                       </div>
                       {product.variants.map(variant => (
-                        <div key={variant.id} className="flex items-center justify-between py-1.5 px-2 rounded-lg"
-                          style={{ background: 'var(--background)', border: '2px solid var(--border)' }}>
-                          <span className="text-sm text-muted-foreground truncate flex-1 mr-2">{variant.name}</span>
-                          <div className="flex items-center gap-3 flex-shrink-0">
-                            <span className="text-xs text-muted-foreground mp-mono w-12 text-right">{formatCurrency(variant.price, currency)}</span>
-                            <span className="text-sm font-bold mp-mono text-primary w-8 text-right">{variant.warehouseStock ?? 0}</span>
-                            <span className={cn('text-sm font-bold mp-mono w-8 text-right',
-                              (variant.roadStock ?? variant.currentStock) <= 0 ? 'text-destructive' :
-                              (variant.roadStock ?? variant.currentStock) / (variant.initialStock || 1) <= 0.1 ? 'text-destructive' :
-                              (variant.roadStock ?? variant.currentStock) / (variant.initialStock || 1) <= 0.3 ? 'text-orange-500' :
-                              'text-green-500')}>
-                              {variant.roadStock ?? variant.currentStock}
-                            </span>
-                          </div>
+                        <div key={variant.id} className="mp-stock-grid mp-stock-row py-1.5" style={{ gridTemplateColumns: `minmax(0,1fr) auto ${places.map(() => '76px').join(' ')}` }}>
+                          <span className="text-sm font-semibold text-foreground truncate">{variant.name}</span>
+                          <span className="text-xs text-muted-foreground mp-mono text-right">{formatCurrency(variant.price, currency)}</span>
+                          {places.map(pl => {
+                            const n = placeStock(variant, pl);
+                            const low = pl === 'road' && (n <= 0 || n / (variant.initialStock || 1) <= settings.stockThresholdRed);
+                            return (
+                              <button key={pl} type="button"
+                                onClick={() => setFixing({ productId: product.id, variantId: variant.id, variantName: variant.name, place: pl, current: n })}
+                                aria-label={`${variant.name} in ${pl === 'road' ? 'Road' : warehouseName}: ${n}. Tap to correct`}
+                                className={cn('mp-count h-11 rounded-lg text-lg font-black mp-mono', pl !== 'road' && 'is-other', low && 'is-low')}>
+                                {n}
+                              </button>
+                            );
+                          })}
                         </div>
                       ))}
+                      <p className="text-xs text-[color:var(--nb-muted)] pt-2">Tap a number to correct it.</p>
                     </div>
 
-                    {/* WH ↔ Road summary */}
-                    <div className={cn("mx-3 mb-2 p-2.5 rounded-lg flex items-center justify-between text-sm font-semibold", product.status === 'suspended' && "opacity-50 grayscale-[0.5]")}
-                      style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                      <div className="flex items-center gap-1.5 text-primary">
-                        <Warehouse size={20} />
-                        <span>Warehouse: {product.variants.reduce((s, v) => s + (v.warehouseStock ?? 0), 0)}</span>
-                      </div>
-                      <ArrowRightLeft size={14} className="text-muted-foreground/40" />
-                      <div className="flex items-center gap-1.5 text-green-500">
-                        <Truck size={20} />
-                        <span>Road: {product.variants.reduce((s, v) => s + (v.roadStock ?? v.currentStock), 0)}</span>
-                      </div>
-                    </div>
-
-                    {/* Edit / Suspend / Delete */}
-                    <div className="flex gap-2 px-3 pb-2">
-                      <button onClick={() => navigate(`/edit-product?id=${product.id}`)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-                        style={{ border: '1px solid var(--border)' }}>
-                        <Edit2 size={12} /> Edit
-                      </button>
-                      {product.status === 'suspended' ? (
-                        <button onClick={async () => {
-                          const updated = { ...product, status: 'active' as const, updatedAt: new Date().toISOString() };
-                          await saveProduct(updated);
-                          toast.success(`${product.name} activated`);
-                        }}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-green-500 hover:bg-green-500/10 transition-colors"
-                          style={{ border: '1px solid var(--border)' }}>
-                          <Check size={12} /> Activate
-                        </button>
+                    <div className="flex flex-wrap gap-2 items-center">
+                      {hasWarehouse ? (
+                        <>
+                          <button
+                            onClick={() => transferProductId === product.id ? closeTransferPanel() : openTransferPanel(product.id, product.variants)}
+                            aria-expanded={transferProductId === product.id}
+                            className="mp-btn-primary h-11 px-4 rounded-lg text-sm font-black flex items-center gap-1.5">
+                            <ArrowRightLeft size={15} /> Move stock
+                          </button>
+                          <button onClick={() => navigate('/stock')} className="mp-step h-11 px-4 rounded-lg text-sm font-bold">Stock page →</button>
+                        </>
                       ) : (
-                        <button onClick={() => setConfirmSuspendProductId(product.id)}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-orange-500 hover:bg-orange-500/10 transition-colors"
-                          style={{ border: '1px solid var(--border)' }}>
-                          <UserX size={12} /> Suspend
+                        <button onClick={() => setAddingPlace(true)} className="mp-add-place h-11 px-4 rounded-lg text-sm font-bold">
+                          + Add warehouse or other place
                         </button>
                       )}
-                      <button onClick={() => setConfirmDeleteProductId(product.id)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-destructive hover:bg-destructive/10 transition-colors"
-                        style={{ border: '1px solid var(--border)' }}>
-                        <Trash2 size={12} /> Delete
-                      </button>
+                      <span className="flex-1" />
+                      <ProductMenu
+                        suspended={product.status === 'suspended'}
+                        onEdit={() => navigate(`/edit-product?id=${product.id}`)}
+                        onToggleSuspend={async () => {
+                          if (product.status === 'suspended') {
+                            await saveProduct({ ...product, status: 'active' as const, updatedAt: new Date().toISOString() });
+                            toast.success(`${product.name} activated`);
+                          } else setConfirmSuspendProductId(product.id);
+                        }}
+                        onDelete={() => setConfirmDeleteProductId(product.id)}
+                      />
                     </div>
 
-                    {/* Transfer + Adjust — shared row */}
-                    <div className="flex gap-2 px-3 pb-3">
-                      <button
-                        onClick={() => transferProductId === product.id ? closeTransferPanel() : openTransferPanel(product.id, product.variants)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all"
-                        style={transferProductId === product.id
-                          ? { background: 'color-mix(in srgb, var(--mp-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 40%, transparent)', color: 'var(--mp-accent)' }
-                          : { background: 'color-mix(in srgb, var(--mp-accent) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)', color: 'var(--mp-accent)' }}>
-                        <ArrowRightLeft size={13} />
-                        Transfer
-                        {transferProductId === product.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
-                      </button>
-                      <button
-                        onClick={() => adjustProductId === product.id ? closeAdjustPanel() : openAdjustPanel(product.id, product.variants)}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all"
-                        style={adjustProductId === product.id
-                          ? { background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 40%, transparent)', color: 'var(--mp-warn)' }
-                          : { background: 'color-mix(in srgb, var(--mp-warn) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)', color: 'var(--mp-warn)' }}>
-                        <Sliders size={13} />
-                        Adjust
-                        {adjustProductId === product.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
-                      </button>
-                    </div>
-
-                    {/* Inline transfer panel */}
+                    {/* Inline move panel */}
                     {transferProductId === product.id && (
-                      <div className="border-t border-[color:var(--nb-line)] px-3 pb-3 pt-2 space-y-2 animate-fade-in">
+                      <div className="border-t-2 border-[color:var(--nb-line)] pt-3 space-y-2 animate-fade-in">
                         <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1">
-                          + moves WH → Road · − moves Road → WH
+                          + moves {warehouseName} → Road · − moves Road → {warehouseName}
                         </p>
                         {product.variants.map(variant => {
                           const warehouseStock = variant.warehouseStock ?? 0;
@@ -815,172 +715,53 @@ export default function MerchOffice() {
                             <div key={variant.id} className="flex items-center gap-2 py-1.5 px-2 rounded-lg"
                               style={{ background: 'var(--background)', border: '1px solid var(--border)' }}>
                               <span className="text-xs text-muted-foreground flex-1 truncate">{variant.name}</span>
-                              <span className="text-xs font-bold mp-mono text-primary w-10 text-right flex-shrink-0">WH {warehouseStock}</span>
+                              <span className="text-xs font-bold mp-mono text-primary w-10 text-right flex-shrink-0">{warehouseStock}</span>
                               <div className="flex items-center gap-1 flex-shrink-0">
                                 <button
                                   onClick={() => adjustTransferDelta(variant.id, warehouseStock, roadStock, -1)}
-                                  disabled={delta <= -roadStock}
+                                  disabled={delta <= -roadStock} aria-label={`Move one ${variant.name} off the road`}
                                   className="w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-30 transition-colors active:scale-95"
                                   style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                   <Minus size={16} className="text-muted-foreground" />
                                 </button>
                                 <NumberField value={delta} signed min={-roadStock} max={warehouseStock}
-                                  label={`Units to move for ${variant.name} (+ to road, − to warehouse)`}
+                                  label={`Units to move for ${variant.name} (+ to road, − to ${warehouseName})`}
                                   onChange={n => setTransferDeltas(prev => ({ ...prev, [variant.id]: n }))}
                                   className={cn('w-14', delta > 0 ? 'text-green-500' : delta < 0 ? 'text-amber-500' : 'text-muted-foreground')} />
                                 <button
                                   onClick={() => adjustTransferDelta(variant.id, warehouseStock, roadStock, 1)}
-                                  disabled={delta >= warehouseStock}
+                                  disabled={delta >= warehouseStock} aria-label={`Move one ${variant.name} to the road`}
                                   className="w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-30 transition-colors active:scale-95"
                                   style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                   <Plus size={16} className="text-muted-foreground" />
                                 </button>
                               </div>
-                              <span className="text-xs font-bold mp-mono text-green-500 w-12 text-right flex-shrink-0">Road {roadStock}</span>
+                              <span className="text-xs font-bold mp-mono text-green-500 w-10 text-right flex-shrink-0">{roadStock}</span>
                             </div>
                           );
                         })}
                         <button
                           onClick={() => confirmTransfer(product)}
-                          className="w-full py-2.5 rounded-xl text-xs font-black text-[color:var(--nb-on)] flex items-center justify-center gap-1.5 mp-btn-primary"
-                          style={{ boxShadow: '0 0 16px color-mix(in srgb, var(--mp-accent) 25%, transparent)' }}>
-                          <ArrowRightLeft size={13} /> Confirm Transfer
+                          className="w-full h-11 rounded-lg text-sm font-black flex items-center justify-center gap-1.5 mp-btn-primary">
+                          <ArrowRightLeft size={14} /> Confirm move
                         </button>
                       </div>
                     )}
 
-                    {/* Inline adjust panel */}
-                    {adjustProductId === product.id && (
-                      <div className="border-t border-[color:var(--nb-line)] px-3 pb-3 pt-2 space-y-3 animate-fade-in">
-
-                        {/* Per-variant: WH + Road delta controls side by side */}
-                        {product.variants.map(variant => {
-                          const warehouseStock = variant.warehouseStock ?? 0;
-                          const roadStock = variant.roadStock ?? variant.currentStock;
-                          const whDelta = adjustWHDeltas[variant.id] ?? 0;
-                          const roadDelta = adjustRoadDeltas[variant.id] ?? 0;
-                          return (
-                            <div key={variant.id} className="rounded-lg overflow-hidden"
-                              style={{ background: 'var(--background)', border: '1px solid var(--border)' }}>
-                              {/* Variant name header */}
-                              <div className="px-2 pt-1.5 pb-1">
-                                <span className="text-xs font-semibold text-foreground truncate block">{variant.name}</span>
-                              </div>
-                              {/* WH + Road controls */}
-                              <div className="flex flex-col divide-y divide-border">
-                                {/* Warehouse column */}
-                                <div className="flex-1 flex items-center gap-2.5 px-2.5 py-2">
-                                  <Warehouse size={24} className="text-primary flex-shrink-0" />
-                                  <div className="flex flex-col leading-none flex-shrink-0">
-                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--mp-accent)]">Warehouse</span>
-                                    <span className="text-lg font-bold mp-mono text-primary">{warehouseStock}</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 ml-auto">
-                                    <button
-                                      onClick={() => changeWHAdjustDelta(variant.id, warehouseStock, -1)}
-                                      disabled={whDelta <= -warehouseStock}
-                                      className="w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-30 transition-colors active:scale-95"
-                                      style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                                      <Minus size={16} className="text-muted-foreground" />
-                                    </button>
-                                    {/* The new count: type it, or step it with − / + */}
-                                    <NumberField value={warehouseStock + whDelta} min={0}
-                                      label={`New warehouse count for ${variant.name}`}
-                                      onChange={n => setAdjustWHDeltas(prev => ({ ...prev, [variant.id]: n - warehouseStock }))}
-                                      className={cn('w-14', whDelta > 0 ? 'text-primary' : whDelta < 0 ? 'text-red-500' : 'text-muted-foreground')} />
-                                    <button
-                                      onClick={() => changeWHAdjustDelta(variant.id, warehouseStock, 1)}
-                                      className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors active:scale-95"
-                                      style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                                      <Plus size={16} className="text-muted-foreground" />
-                                    </button>
-                                  </div>
-                                </div>
-                                {/* Road column */}
-                                <div className="flex-1 flex items-center gap-2.5 px-2.5 py-2">
-                                  <Truck size={24} className="text-green-500 flex-shrink-0" />
-                                  <div className="flex flex-col leading-none flex-shrink-0">
-                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-green-500/80">Road</span>
-                                    <span className="text-lg font-bold mp-mono text-green-500">{roadStock}</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 ml-auto">
-                                    <button
-                                      onClick={() => changeRoadAdjustDelta(variant.id, roadStock, -1)}
-                                      disabled={roadDelta <= -roadStock}
-                                      className="w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-30 transition-colors active:scale-95"
-                                      style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                                      <Minus size={16} className="text-muted-foreground" />
-                                    </button>
-                                    <NumberField value={roadStock + roadDelta} min={0}
-                                      label={`New road count for ${variant.name}`}
-                                      onChange={n => setAdjustRoadDeltas(prev => ({ ...prev, [variant.id]: n - roadStock }))}
-                                      className={cn('w-14', roadDelta > 0 ? 'text-green-500' : roadDelta < 0 ? 'text-red-500' : 'text-muted-foreground')} />
-                                    <button
-                                      onClick={() => changeRoadAdjustDelta(variant.id, roadStock, 1)}
-                                      className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors active:scale-95"
-                                      style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                                      <Plus size={16} className="text-muted-foreground" />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                        {/* Reason pills */}
-                        <div>
-                          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 px-1">Reason</p>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            {(['damaged', 'theft', 'counting_error', 'restock', 'other'] as const).map(r => (
-                              <button key={r} onClick={() => setAdjustReason(r)}
-                                className={cn('py-1.5 rounded-lg text-[10px] font-semibold transition-all',
-                                  adjustReason === r ? 'text-amber-400' : 'text-muted-foreground')}
-                                style={adjustReason === r
-                                  ? { background: 'color-mix(in srgb, var(--mp-warn) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 40%, transparent)' }
-                                  : { background: 'var(--muted)', border: '1px solid var(--border)' }}>
-                                {ADJUST_REASON_LABELS[r]}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Notes */}
-                        <input
-                          value={adjustNotes}
-                          onChange={e => setAdjustNotes(e.target.value)}
-                          placeholder="Notes (optional)…"
-                          className="w-full px-3 py-2 rounded-lg text-xs text-foreground border focus:outline-none placeholder:text-muted-foreground transition-colors"
-                          style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
-                        />
-
-                        {/* Adjuster signature */}
-                        <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg"
-                          style={{ background: 'color-mix(in srgb, var(--mp-warn) 5%, transparent)', border: `1px solid ${adjustAdjusterName.trim() ? 'color-mix(in srgb, var(--mp-warn) 40%, transparent)' : 'color-mix(in srgb, var(--mp-warn) 20%, transparent)'}` }}>
-                          <UserCheck size={11} className="text-amber-400 flex-shrink-0" />
-                          <input
-                            value={adjustAdjusterName}
-                            onChange={e => setAdjustAdjusterName(e.target.value)}
-                            placeholder="Adjuster name (required) *"
-                            className="flex-1 bg-transparent text-xs text-foreground focus:outline-none placeholder:text-muted-foreground/60"
-                          />
-                          {!adjustAdjusterName.trim() && (
-                            <AlertTriangle size={11} className="text-amber-500 flex-shrink-0" />
-                          )}
-                        </div>
-
-                        <button
-                          onClick={() => confirmAdjustments(product)}
-                          className="w-full py-2.5 rounded-xl text-xs font-black text-[color:var(--nb-on)] flex items-center justify-center gap-1.5"
-                          style={{ background: 'var(--mp-warn-fill)', boxShadow: '0 0 16px color-mix(in srgb, var(--mp-warn) 20%, transparent)' }}>
-                          <Sliders size={13} /> Confirm Adjustment
-                        </button>
-                      </div>
-                    )}
+                    <div className="border-t-2 border-[color:var(--nb-line)] pt-3">
+                      <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">Recent changes</p>
+                      <StockHistory variantIds={product.variants.map(v => v.id)} limit={5} />
+                    </div>
                   </div>
                 )}
               </div>
-            ))}
+            );})}
+
+            {!hasWarehouse && products.length > 0 && expandedProduct === null && (
+              <button onClick={() => setAddingPlace(true)} className="mp-add-place w-full h-11 rounded-lg text-sm font-bold">
+                + Add warehouse or other place
+              </button>
+            )}
 
             {products.length === 0 && (
               <div className="mp-card p-8 text-center">
@@ -1202,6 +983,11 @@ export default function MerchOffice() {
           onClose={() => setEditingShow(null)}
         />
       )}
+
+      {fixing && (
+        <StockFixSheet {...fixing} placeName={fixing.place === 'road' ? 'Road' : warehouseName} onClose={() => setFixing(null)} />
+      )}
+      {addingPlace && <AddPlaceSheet onClose={() => setAddingPlace(false)} />}
 
       {confirmDeleteProductId && (() => {
         const p = products.find(x => x.id === confirmDeleteProductId);

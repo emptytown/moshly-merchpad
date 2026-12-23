@@ -59,6 +59,10 @@ export interface AppState {
     defaultStockLocation: 'road' | 'warehouse';
     requireTransferNote: boolean;
     registerResetBigNumbers: boolean;
+    /** A warehouse (stock kept away from the road) exists only once the user creates one. */
+    warehouseEnabled: boolean;
+    /** What the user calls it: Warehouse, Van, Shop… */
+    warehouseName: string;
   };
 }
 
@@ -320,6 +324,8 @@ const initialState: AppState = {
     defaultStockLocation: 'road',
     requireTransferNote: false,
     registerResetBigNumbers: false,
+    warehouseEnabled: false,
+    warehouseName: 'Warehouse',
   },
 };
 
@@ -357,7 +363,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         await restoreProjectFromServer(projectId);
       }
 
-      const [products, shows, repName, undoEnabled, requireMoneyInput, allowMidSaleRestock, stockThresholdYellow, stockThresholdRed, stickyBarTally, stickyBarRegister, requireDiscountReason, allowSellerDebt, requireDebtReason, currency, defaultStockLocation, requireTransferNote, registerResetBigNumbers] = await Promise.all([
+      const [products, shows, repName, undoEnabled, requireMoneyInput, allowMidSaleRestock, stockThresholdYellow, stockThresholdRed, stickyBarTally, stickyBarRegister, requireDiscountReason, allowSellerDebt, requireDebtReason, currency, defaultStockLocation, requireTransferNote, registerResetBigNumbers, warehouseEnabledSetting, warehouseName] = await Promise.all([
         db.getAllFromIndex('products', 'by-project', projectId),
         db.getAllFromIndex('shows', 'by-project', projectId),
         getSetting<string>(projectId, 'repName', ''),
@@ -375,7 +381,13 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         getSetting<'road' | 'warehouse'>(projectId, 'defaultStockLocation', 'road'),
         getSetting<boolean>(projectId, 'requireTransferNote', false),
         getSetting<boolean>(projectId, 'registerResetBigNumbers', false),
+        getSetting<boolean | null>(projectId, 'warehouseEnabled', null),
+        getSetting<string>(projectId, 'warehouseName', 'Warehouse'),
       ]);
+      // Settings stay on this device, so a warehouse that holds stock always counts as created
+      // (e.g. after a restore on a new phone); before the setting existed every account had one.
+      const warehouseHasStock = products.some(p => p.variants.some(v => (v.warehouseStock ?? 0) > 0));
+      const warehouseEnabled = warehouseEnabledSetting ?? warehouseHasStock;
 
       const teamMembers = await db.getAllFromIndex('teamMembers', 'by-project', projectId);
       dispatch({ type: 'SET_PRODUCTS', payload: products });
@@ -385,7 +397,9 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       dispatch({ type: 'SET_SETTINGS', payload: {
         undoEnabled, requireMoneyInput, allowMidSaleRestock, stockThresholdYellow, stockThresholdRed,
         stickyBarTally, stickyBarRegister, requireDiscountReason, allowSellerDebt, requireDebtReason,
-        currency, defaultStockLocation, requireTransferNote, registerResetBigNumbers
+        currency, requireTransferNote, registerResetBigNumbers,
+        defaultStockLocation: warehouseEnabled || warehouseHasStock ? defaultStockLocation : 'road',
+        warehouseEnabled: warehouseEnabled || warehouseHasStock, warehouseName,
       } });
       // Restore active session if anyy
       const activeSessions = await db.getAllFromIndex('sessions', 'by-status', 'active');
@@ -793,7 +807,10 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
           v.currentStock = newRoadStock;
           v.roadStock = newRoadStock;
         }
+        p.updatedAt = now;
         await db.put('products', p);
+        // The server keeps stock inside the product, so it needs the new counts too
+        await enqueueSync(projectId, 'product_upsert', p);
         dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId, productId, delta, stockLocation } });
       }
     }
@@ -966,8 +983,8 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     const now = new Date().toISOString();
 
     // Find the product and variant in current state
-    const products = stateRef.current.products;
-    const product = products.find(p => p.id === productId);
+    // Read from IndexedDB: several moves in a row (Stock page) must each see the previous one
+    const product = (await db.get('products', productId)) ?? stateRef.current.products.find(p => p.id === productId);
     if (!product) return;
     const variant = product.variants.find(v => v.id === variantId);
     if (!variant) return;
@@ -1000,6 +1017,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     };
 
     await db.put('products', updatedProduct);
+    await enqueueSync(projectId, 'product_upsert', updatedProduct);
     dispatch({ type: 'UPDATE_PRODUCT', payload: updatedProduct });
 
     await addAuditEntry(projectId, {
