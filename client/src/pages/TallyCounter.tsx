@@ -1701,11 +1701,13 @@ export default function TallyCounter() {
             <MoshlyRadialMenu
               tallyMode={tallyMode}
               items={[
-                { key: 'tally', label: 'Tally', icon: <Zap size={17} />, active: tallyMode,
-                  // A Register basket would sit hidden in Tally mode: ask first
-                  onSelect: () => { if (!tallyMode && hasItems) setShowSwitchConfirm(true); else switchMode('tally'); } },
-                { key: 'register', label: 'Register', icon: <ShoppingBag size={17} />, active: !tallyMode,
-                  onSelect: () => switchMode('register') },
+                // One switch: offers the other mode (the button already shows the current one)
+                tallyMode
+                  ? { key: 'register', label: 'Register', icon: <ShoppingBag size={17} />,
+                      onSelect: () => switchMode('register') }
+                  : { key: 'tally', label: 'Tally', icon: <Zap size={17} />,
+                      // A Register basket would sit hidden in Tally mode: ask first
+                      onSelect: () => { if (hasItems) setShowSwitchConfirm(true); else switchMode('tally'); } },
                 ...(settings.undoEnabled ? [{
                   key: 'undo', label: 'Undo', icon: <RotateCcw size={17} />,
                   onSelect: handleUndo,
