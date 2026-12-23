@@ -3,6 +3,7 @@
 // the browser must not be able to edit it.
 import { createHash, randomBytes } from "crypto";
 import type { Request } from "express";
+import { peekIsOver } from "./_vendor/peek.js";
 
 export const SESSION_COOKIE = "mp_session";
 
@@ -12,6 +13,8 @@ export interface SessionUser {
   name?: string;
   role?: string;
   plan?: string;
+  /** Opened from the Moshly Peek slot: the session ends at this time (ms). */
+  peekEndsAt?: number;
 }
 
 /**
@@ -31,13 +34,14 @@ export function sessionSecret(): string {
   return randomBytes(32).toString("hex");
 }
 
-/** The signed-in user, or null (no cookie, unsigned/edited cookie, bad JSON). */
+/** The signed-in user, or null (no cookie, unsigned/edited cookie, bad JSON, peek over). */
 export function readSession(req: Request): SessionUser | null {
   const raw = req.signedCookies?.[SESSION_COOKIE];
   if (typeof raw !== "string") return null;
   try {
     const user = JSON.parse(raw) as SessionUser;
-    return typeof user?.id === "string" && user.id.length > 0 ? user : null;
+    if (typeof user?.id !== "string" || user.id.length === 0) return null;
+    return peekIsOver(user.peekEndsAt) ? null : user;
   } catch {
     return null;
   }
