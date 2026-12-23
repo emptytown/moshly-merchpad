@@ -616,3 +616,17 @@ textarea {
 .mp-tally-list-row + .mp-tally-list-row { border-top: 2px solid var(--nb-line); }
 .mp-tally-list-sold { background: var(--mp-ok-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }
 .mp-tally-list-basket { background: var(--mp-primary-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }
+
+/* Tally: small Undo on top of the radial's main button (same as Run's U-turn) */
+.mp-dial-quick {
+  /* No transform here: Neo Brut's pressed-button nudge replaces it, moving the target mid-tap */
+  position: absolute; left: calc(50% - 22px); bottom: calc(100% + 4px);
+  width: 44px; height: 44px; display: grid; place-items: center; z-index: 4;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; transform: none !important;
+}
+.mp-dial-quick__dot {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--nb-ink); background: var(--nb-card); border: 2px solid var(--nb-line);
+  box-shadow: 2px 2px 0 0 var(--nb-shadow-color, #000);
+}
+.mp-dial-quick:active .mp-dial-quick__dot { transform: translate(2px, 2px); box-shadow: none; }

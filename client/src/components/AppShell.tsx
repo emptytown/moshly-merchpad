@@ -13,12 +13,13 @@ import logoUrl from '../../../assets/moshly-merchpad-logo-svg.svg';
 const HUB_URL = import.meta.env.VITE_MOSHLY_HUB_URL ?? 'https://moshly.io';
 
 const NAV_ITEMS = [
-  { path: '/', label: 'Office', icon: ShoppingBag },
+  // Left to right as Filipe set it: Tally ends on the right, under the thumb
+  { path: '/settings', label: 'Settings', icon: Settings },
+  { path: '/detail', label: 'Stats', icon: BarChart3 },
   // Only once the user has created a warehouse (or van, shop…)
   { path: '/stock', label: 'Stock', icon: Warehouse },
+  { path: '/', label: 'Office', icon: ShoppingBag },
   { path: '/tally', label: 'Tally', icon: Zap },
-  { path: '/detail', label: 'Stats', icon: BarChart3 },
-  { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {

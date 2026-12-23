@@ -326,7 +326,11 @@ interface RadialItem {
   onSelect: () => void;
 }
 
-function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: RadialItem[] }) {
+function MoshlyRadialMenu({ tallyMode, items, quick }: {
+  tallyMode: boolean; items: RadialItem[];
+  /** Small round button sitting on top of the main one while the fan is closed (as in Run) */
+  quick?: { label: string; icon: React.ReactNode; onSelect: () => void; disabled?: boolean };
+}) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -441,6 +445,13 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
           </div>
         );
       })}
+
+      {quick && !open && (
+        <button type="button" onClick={() => { buzz(); quick.onSelect(); }} disabled={quick.disabled}
+          aria-label={quick.label} className="mp-dial-quick disabled:opacity-40">
+          <span className="mp-dial-quick__dot" aria-hidden="true">{quick.icon}</span>
+        </button>
+      )}
 
       {/* Button: the mode's icon, X when open */}
       <button
@@ -1772,6 +1783,8 @@ export default function TallyCounter() {
             )}
             <MoshlyRadialMenu
               tallyMode={tallyMode}
+              // Undo: the small button on top of the main one, one tap, no fan
+              quick={settings.undoEnabled ? { label: 'Undo', icon: <RotateCcw size={15} strokeWidth={2.75} />, onSelect: handleUndo } : undefined}
               items={[
                 // One switch: offers the other mode (the button already shows the current one)
                 tallyMode
@@ -1780,10 +1793,6 @@ export default function TallyCounter() {
                   : { key: 'tally', label: 'Tally', icon: <Zap size={17} />,
                       // A Register basket would sit hidden in Tally mode: ask first
                       onSelect: () => { if (hasItems) setShowSwitchConfirm(true); else switchMode('tally'); } },
-                ...(settings.undoEnabled ? [{
-                  key: 'undo', label: 'Undo', icon: <RotateCcw size={17} />,
-                  onSelect: handleUndo,
-                }] : []),
                 ...(hasItems ? [{
                   key: 'clear', label: 'Clear', icon: <Trash2 size={17} />, danger: true,
                   onSelect: () => dispatch({ type: 'TALLY_CLEAR' }),
