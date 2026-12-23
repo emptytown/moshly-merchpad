@@ -59,7 +59,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto pb-[var(--mp-nav-h)] lg:pb-0">
+      <main className="flex-1 overflow-auto pb-[calc(var(--mp-nav-h)+16px)] lg:pb-0">
         {children}
       </main>
 
