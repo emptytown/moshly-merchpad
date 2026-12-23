@@ -182,6 +182,36 @@ function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: 
   );
 }
 
+// ── Typed number field (next to the − / + steppers) ───────────────────────
+// Keeps its own text while typing (so "-" or an empty field are allowed) and reports a
+// clamped whole number on every change.
+function NumberField({ value, min, max, onChange, signed = false, className, label }: {
+  value: number; min?: number; max?: number; onChange: (n: number) => void;
+  signed?: boolean; className?: string; label: string;
+}) {
+  const shown = signed && value > 0 ? `+${value}` : String(value);
+  const [text, setText] = useState<string | null>(null);
+  const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
+  return (
+    <input
+      type="text" inputMode={signed ? 'text' : 'numeric'} enterKeyHint="done" aria-label={label}
+      value={text ?? shown}
+      onFocus={e => { setText(value === 0 && signed ? '' : String(value)); requestAnimationFrame(() => e.target.select()); }}
+      onChange={e => {
+        const t = e.target.value.replace(/[^0-9+-]/g, '');
+        setText(t);
+        const n = parseInt(t, 10);
+        if (!Number.isNaN(n)) onChange(clamp(n));
+        else if (t === '') onChange(clamp(0));
+      }}
+      onBlur={() => setText(null)}
+      onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+      className={cn('mp-num-field h-10 rounded-lg text-center text-sm font-black mp-mono outline-none', className)}
+      style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
+    />
+  );
+}
+
 // ── Start Sale Modal ───────────────────────────────────────────────────────
 
 function StartSaleModal({ showId, onStart, onClose }: { showId: string; onStart: (repName: string, stand?: string) => void; onClose: () => void }) {
@@ -794,10 +824,10 @@ export default function MerchOffice() {
                                   style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                   <Minus size={16} className="text-muted-foreground" />
                                 </button>
-                                <span className={cn('text-sm font-black mp-mono w-8 text-center',
-                                  delta > 0 ? 'text-green-400' : delta < 0 ? 'text-amber-400' : 'text-muted-foreground')}>
-                                  {delta > 0 ? `+${delta}` : delta === 0 ? '0' : delta}
-                                </span>
+                                <NumberField value={delta} signed min={-roadStock} max={warehouseStock}
+                                  label={`Units to move for ${variant.name} (+ to road, − to warehouse)`}
+                                  onChange={n => setTransferDeltas(prev => ({ ...prev, [variant.id]: n }))}
+                                  className={cn('w-14', delta > 0 ? 'text-green-500' : delta < 0 ? 'text-amber-500' : 'text-muted-foreground')} />
                                 <button
                                   onClick={() => adjustTransferDelta(variant.id, warehouseStock, roadStock, 1)}
                                   disabled={delta >= warehouseStock}
@@ -842,7 +872,7 @@ export default function MerchOffice() {
                                 <div className="flex-1 flex items-center gap-2.5 px-2.5 py-2">
                                   <Warehouse size={24} className="text-primary flex-shrink-0" />
                                   <div className="flex flex-col leading-none flex-shrink-0">
-                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-primary/80">Warehouse</span>
+                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--mp-accent)]">Warehouse</span>
                                     <span className="text-lg font-bold mp-mono text-primary">{warehouseStock}</span>
                                   </div>
                                   <div className="flex items-center gap-1.5 ml-auto">
@@ -853,10 +883,11 @@ export default function MerchOffice() {
                                       style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                       <Minus size={16} className="text-muted-foreground" />
                                     </button>
-                                    <span className={cn('text-sm font-black mp-mono w-9 text-center',
-                                      whDelta > 0 ? 'text-primary' : whDelta < 0 ? 'text-red-400' : 'text-muted-foreground/40')}>
-                                      {whDelta > 0 ? `+${whDelta}` : whDelta === 0 ? '·' : whDelta}
-                                    </span>
+                                    {/* The new count: type it, or step it with − / + */}
+                                    <NumberField value={warehouseStock + whDelta} min={0}
+                                      label={`New warehouse count for ${variant.name}`}
+                                      onChange={n => setAdjustWHDeltas(prev => ({ ...prev, [variant.id]: n - warehouseStock }))}
+                                      className={cn('w-14', whDelta > 0 ? 'text-primary' : whDelta < 0 ? 'text-red-500' : 'text-muted-foreground')} />
                                     <button
                                       onClick={() => changeWHAdjustDelta(variant.id, warehouseStock, 1)}
                                       className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors active:scale-95"
@@ -880,10 +911,10 @@ export default function MerchOffice() {
                                       style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                       <Minus size={16} className="text-muted-foreground" />
                                     </button>
-                                    <span className={cn('text-sm font-black mp-mono w-9 text-center',
-                                      roadDelta > 0 ? 'text-green-400' : roadDelta < 0 ? 'text-red-400' : 'text-muted-foreground/40')}>
-                                      {roadDelta > 0 ? `+${roadDelta}` : roadDelta === 0 ? '·' : roadDelta}
-                                    </span>
+                                    <NumberField value={roadStock + roadDelta} min={0}
+                                      label={`New road count for ${variant.name}`}
+                                      onChange={n => setAdjustRoadDeltas(prev => ({ ...prev, [variant.id]: n - roadStock }))}
+                                      className={cn('w-14', roadDelta > 0 ? 'text-green-500' : roadDelta < 0 ? 'text-red-500' : 'text-muted-foreground')} />
                                     <button
                                       onClick={() => changeRoadAdjustDelta(variant.id, roadStock, 1)}
                                       className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors active:scale-95"
