@@ -587,3 +587,7 @@ textarea {
 
 /* Scrollbar */
 ::-webkit-scrollbar-thumb { background: var(--nb-line-strong); border-radius: 4px; }
+
+/* Radial menu (Tally): the shared Moshly RadialDial look; bubbles and button stay round in every skin. */
+.radialDial button.radialDialFab.radialDialFab,
+.radialDial button.radialDialItem.radialDialItem { border-radius: 50% !important; }

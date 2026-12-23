@@ -1,0 +1,47 @@
+/* Vendored from emptytown/moshly-modules — modules/RadialDial/RadialDial.css.
+   Do not edit here: change it in moshly-modules and copy it over this file. */
+/* RadialDial — Neo Brut look (the Moshly brand menu), from Moshly Run and Tonic.
+   Works under the design-tokens skin (<html class="skin-brutal">, + theme-light) and Run's [data-skin="neo"].
+   Lime button, sticker items in the item's colour with an ink outline and a hard shadow, tracked uppercase chip labels,
+   a disk with a dashed ink rim behind the fan. Outside Neo Brut the component's inline styles apply. */
+
+:root {
+  --fab-size: 56px; --fab-side: 20px; --fab-bottom: 96px; /* clear of a phone browser's bottom toolbar */
+  /* Sticker colours for items (pass e.g. color: 'var(--ring-2)') */
+  --ring-1: #D8FF54; --ring-2: #C575F8; --ring-3: #FFE9C2; --ring-4: #FFFFFF; --ring-5: #FF8A3D; --ring-red: #FF5A5A;
+  --ring-sage: var(--ring-1); /* Run's default name */
+}
+
+:is(.skin-brutal, [data-skin="neo"]) .radialDialFab {
+  background: #D8FF54 !important; color: #111111 !important;
+  border: 2px solid #111111 !important; box-shadow: 3px 3px 0 0 #111111 !important;
+}
+:is(.skin-brutal, [data-skin="neo"]) .radialDialFab:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 #111111 !important; }
+:is(.skin-brutal, [data-skin="neo"]) .radialDialItem {
+  width: 52px !important; height: 52px !important;
+  background: var(--ring-fill, var(--ring-1)) !important; color: #111111 !important;
+  border: 2px solid #111111 !important; box-shadow: 3px 3px 0 0 #111111 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:is(.skin-brutal, [data-skin="neo"]) .radialDialItem:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 #111111 !important; }
+:is(.skin-brutal, [data-skin="neo"]) .radialDialItem svg { width: 24px; height: 24px; stroke-width: 2.25; }
+:is(.skin-brutal, [data-skin="neo"]) .radialDialLabel {
+  font: 800 11px/1.4 "Inter Tight", Inter, system-ui, sans-serif !important; letter-spacing: .08em !important; text-transform: uppercase;
+  color: var(--nb-ink, #111111) !important; background: var(--nb-card, #FFFFFF) !important;
+  border: 2px solid var(--nb-ink, #111111) !important; border-radius: 4px !important; padding: 2px 8px !important;
+}
+:is(.skin-brutal.theme-light, [data-skin="neo"]) .radialDialLabel { box-shadow: 2px 2px 0 0 #111111 !important; }
+:is(.skin-brutal, [data-skin="neo"]) .radialDial[data-open="true"] .radialDialBackdrop {
+  background: color-mix(in srgb, var(--nb-paper, #EFE9DD) 94%, transparent) !important;
+  border: 3px dashed var(--nb-ink, #111111) !important; box-sizing: border-box;
+}
+
+/* Optional "home" shortcut above the closed button */
+.dialHome { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: 44px; height: 44px; display: grid; place-items: center; z-index: 31; }
+.dialHome__dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--nb-ink, #111); background: var(--nb-paper, #fff); border: 2px solid var(--nb-ink, #111); box-shadow: 2px 2px 0 0 var(--nb-ink, #111); }
+
+@media (prefers-reduced-motion: reduce) { .radialDial *, .radialDial { transition: none !important; } }
+
+/* Locked items (not in the user's plan): greyed, still tappable so the app can explain them (pass locked: true). */
+.radialDialItem.locked { --ring-fill: #3A3A3A; filter: grayscale(1); opacity: .55; }
+.radialDialLabel.locked { opacity: .55; }

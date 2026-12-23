@@ -32,6 +32,7 @@ import { useMerchPad } from '../contexts/MerchPadContext';
 import { getDB, getSetting, setSetting, ProductVariant, SaleSession, TeamMember, TallyBatch, projectTags } from '../lib/db';
 import { cn, tint } from '../lib/utils';
 import { SpeedRabbit } from '../components/SpeedRabbit';
+import '../vendor/RadialDial.css';
 
 // ── Undo stack entries (menu Undo) ─────────────────────────────────────────
 interface UndoEntry {
@@ -364,64 +365,79 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
     if (it) { buzz(); it.onSelect(); }
   };
 
-  // Fan from left (180°) to straight up (90°) — the orb sits bottom-right
+  // Fan from left (180°) to straight up (90°) — the orb sits bottom-right.
+  // Same look as the shared Moshly RadialDial (vendor/RadialDial.css): icon-only bubbles with the
+  // label as a chip under each, a disk behind the fan, the button with an icon only.
   const n = items.length;
-  const radius = n <= 2 ? 92 : n <= 4 ? 120 : 148;
+  const radius = n <= 2 ? 100 : n <= 3 ? 128 : n <= 4 ? 150 : 170;
   const pos = (i: number) => {
     const deg = n === 1 ? 135 : 180 - (90 * i) / (n - 1);
     const rad = (deg * Math.PI) / 180;
     return { x: Math.cos(rad) * radius, y: -Math.sin(rad) * radius };
   };
+  const disk = (radius + 56) * 2;
+  const fill = (it: RadialItem) => it.active ? 'var(--ring-1)' : it.danger ? 'var(--ring-red)' : 'var(--ring-4)';
 
   return (
-    <div ref={wrapRef} className="relative flex-shrink-0" style={{ width: 56, height: 56 }}>
-      {/* Halo — darkens the cards behind the fan so options pop */}
-      <div aria-hidden
-        className="absolute rounded-full pointer-events-none"
+    <div ref={wrapRef} className="radialDial relative flex-shrink-0" data-open={open} style={{ width: 56, height: 56 }}>
+      {/* Disk behind the fan */}
+      <div aria-hidden className="radialDialBackdrop"
         style={{
-          width: (radius + 46) * 2, height: (radius + 46) * 2,
-          left: 28 - (radius + 46), top: 28 - (radius + 46),
-          background: 'radial-gradient(circle, rgba(8,8,16,0.92) 55%, rgba(8,8,16,0.6) 75%, transparent 100%)',
-          transform: open ? 'scale(1)' : 'scale(0.2)',
-          opacity: open ? 1 : 0,
-          transition: 'transform 220ms ease-out, opacity 180ms',
-          zIndex: 1,
+          position: 'absolute', width: disk, height: disk, left: '50%', top: '50%',
+          transform: 'translate(-50%, -50%)', borderRadius: '50%', pointerEvents: 'none', zIndex: 1,
+          background: open ? 'color-mix(in srgb, var(--background) 88%, transparent)' : 'transparent',
+          backdropFilter: open ? 'blur(24px)' : 'none', WebkitBackdropFilter: open ? 'blur(24px)' : 'none',
+          opacity: open ? 1 : 0, transition: 'opacity 260ms ease',
         }} />
 
-      {/* Fan items */}
+      {/* Fan items: bubble with the icon, label chip under it */}
       {items.map((it, i) => {
         const { x, y } = pos(i);
         const hot = hover === it.key;
         return (
-          <button
-            key={it.key}
-            ref={el => { itemRefs.current[it.key] = el; }}
-            onClick={() => select(it.key)}
-            aria-label={it.label}
-            tabIndex={open ? 0 : -1}
-            className="absolute left-0 top-0 w-14 h-14 rounded-full flex flex-col items-center justify-center gap-0.5 text-[8px] font-bold uppercase tracking-wide"
+          <div key={it.key}
             style={{
-              transform: open ? `translate(${x}px, ${y}px) scale(${hot ? 1.15 : 1})` : 'translate(0,0) scale(0.3)',
+              position: 'absolute', left: '50%', top: '50%', display: 'flex', zIndex: 2,
+              transform: open ? `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${hot ? 1.12 : 1})` : 'translate(-50%, -50%) scale(0.25)',
               opacity: open ? 1 : 0,
               pointerEvents: open ? 'auto' : 'none',
-              transition: `transform 220ms cubic-bezier(0.34,1.56,0.64,1) ${open ? i * 25 : 0}ms, opacity 150ms`,
-              background: it.active
-                ? 'var(--mp-primary-fill)'
-                : hot ? 'var(--muted)' : 'var(--card)',
-              color: it.active ? 'var(--nb-on)' : it.danger ? 'var(--mp-danger)' : 'var(--foreground)',
-              border: `1px solid ${it.danger ? 'color-mix(in srgb, var(--mp-danger) 35%, transparent)' : hot || it.active ? 'color-mix(in srgb, var(--mp-accent) 70%, transparent)' : 'var(--border)'}`,
-              boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
-              zIndex: 2,
+              transition: `transform 300ms cubic-bezier(0.34,1.56,0.64,1) ${open ? i * 40 : 0}ms, opacity 200ms ease`,
             }}>
-            {it.icon}
-            <span className="leading-none">{it.label}</span>
-          </button>
+            <button
+              ref={el => { itemRefs.current[it.key] = el; }}
+              onClick={() => select(it.key)}
+              aria-label={it.label}
+              aria-pressed={it.active || undefined}
+              tabIndex={open ? 0 : -1}
+              className="radialDialItem"
+              style={{
+                ...({ '--ring-fill': fill(it) } as React.CSSProperties),
+                width: 44, height: 44, borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: it.active ? 'var(--mp-primary-fill)' : 'var(--card)',
+                color: it.active ? 'var(--nb-on)' : it.danger ? 'var(--mp-danger)' : 'var(--mp-accent)',
+                border: `1.5px solid ${it.danger ? 'color-mix(in srgb, var(--mp-danger) 45%, transparent)' : 'color-mix(in srgb, var(--mp-accent) 50%, transparent)'}`,
+                boxShadow: '0 4px 16px color-mix(in srgb, var(--mp-accent) 22%, transparent)',
+              }}>
+              {it.icon}
+            </button>
+            <span className="radialDialLabel" onClick={() => select(it.key)}
+              style={{
+                position: 'absolute', top: 'calc(100% + 6px)', left: '50%', transform: 'translateX(-50%)',
+                cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 9, fontWeight: 800,
+                letterSpacing: '0.1em', textTransform: 'uppercase',
+                color: 'var(--foreground)', background: 'var(--card)',
+                padding: '2px 7px', borderRadius: 4, border: '1px solid var(--border)',
+              }}>
+              {it.label}
+            </span>
+          </div>
         );
       })}
 
-      {/* Orb */}
+      {/* Button: the mode's icon, X when open */}
       <button
-        aria-label={`Mode: ${tallyMode ? 'Tally' : 'Register'} — open menu`}
+        aria-label={open ? 'Close menu' : `Mode: ${tallyMode ? 'Tally' : 'Register'} — open menu`}
         aria-expanded={open}
         onPointerDown={e => {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -446,19 +462,16 @@ function MoshlyRadialMenu({ tallyMode, items }: { tallyMode: boolean; items: Rad
           }
         }}
         onPointerCancel={() => { press.current = null; setHover(null); }}
-        className="relative w-14 h-14 rounded-full flex flex-col items-center justify-center text-[color:var(--nb-on)] select-none touch-none transition-transform active:scale-95"
+        className="radialDialFab relative select-none touch-none"
         style={{
-          background: 'var(--mp-primary-fill)',
-          boxShadow: open
-            ? '0 0 0 4px color-mix(in srgb, var(--mp-accent) 25%, transparent), 0 0 28px color-mix(in srgb, var(--mp-magenta) 45%, transparent)'
-            : '0 0 18px color-mix(in srgb, var(--mp-accent) 35%, transparent)',
+          width: 56, height: 56, borderRadius: '50%', border: 'none',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'var(--mp-primary-fill)', color: 'var(--nb-on)',
+          boxShadow: '0 4px 14px color-mix(in srgb, var(--mp-accent) 32%, transparent)',
           zIndex: 3,
         }}>
-        {open
-          ? <X size={20} />
-          : tallyMode ? <Zap size={20} /> : <ShoppingBag size={20} />}
-        <span className="text-[9px] font-black uppercase tracking-wider leading-none mt-0.5">
-          {open ? 'close' : tallyMode ? 'Tally' : 'Register'}
+        <span style={{ display: 'flex', transition: 'transform 280ms cubic-bezier(0.34,1.56,0.64,1)' }}>
+          {open ? <X size={24} /> : tallyMode ? <Zap size={24} /> : <ShoppingBag size={24} />}
         </span>
       </button>
     </div>
@@ -1645,7 +1658,7 @@ export default function TallyCounter() {
       {(() => {
         const isSticky = tallyMode ? stickyBarTally : stickyBarRegister;
         return (
-        <div className={isSticky ? 'fixed left-0 right-0 bottom-[var(--mp-nav-h)] z-30 px-4 pb-2 lg:max-w-[430px] lg:left-1/2 lg:-translate-x-1/2' : 'px-4 pb-4 mt-4'}>
+        <div className={isSticky ? 'fixed left-0 right-0 bottom-[var(--mp-nav-h)] z-[55] px-4 pb-2 lg:max-w-[430px] lg:left-1/2 lg:-translate-x-1/2' : 'px-4 pb-4 mt-4'}>
         <div className={cn(
           'mp-tally-action-bar rounded-2xl p-3 shadow-2xl transition-all duration-300',
         )}
