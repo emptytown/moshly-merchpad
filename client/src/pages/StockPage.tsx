@@ -144,23 +144,57 @@ function MoveSheet({ rows, name, onClose, transfer }: { rows: Row[]; name: (p: S
 
 function RefillSheet({ rows, whName, onClose, transfer }: { rows: Row[]; whName: string; onClose: () => void; transfer: Transfer }) {
   const [target, setTarget] = useState('10');
+  // What the user changed by hand, per variant; the rest follows the target
+  const [edited, setEdited] = useState<Record<string, string>>({});
   const t = parseInt(target || '0', 10);
-  const plan = rows.map(r => ({ r, n: Math.min(Math.max(0, t - placeStock(r.variant, 'road')), placeStock(r.variant, 'warehouse')) })).filter(x => x.n > 0);
+  const suggested = (r: Row) => Math.min(Math.max(0, t - placeStock(r.variant, 'road')), placeStock(r.variant, 'warehouse'));
+  const qty = (r: Row) => {
+    const e = edited[r.variant.id];
+    return e === undefined ? suggested(r) : Math.min(parseInt(e || '0', 10), placeStock(r.variant, 'warehouse'));
+  };
+  // Only variants that have something in the warehouse can be refilled
+  const list = rows.filter(r => placeStock(r.variant, 'warehouse') > 0);
+  const total = list.reduce((s, r) => s + qty(r), 0);
   async function save() {
-    for (const { r, n } of plan) await transfer(r.variant.id, r.product.id, r.variant.name, 'to_road', n, 'Refill');
-    toast.success(plan.length ? `Road refilled (${plan.reduce((s, x) => s + x.n, 0)} units)` : 'The road is already full');
+    for (const r of list) { const n = qty(r); if (n > 0) await transfer(r.variant.id, r.product.id, r.variant.name, 'to_road', n, 'Refill'); }
+    toast.success(total ? `Road refilled (${total} units)` : 'Nothing moved');
     onClose();
   }
   return (
-    <Sheet title="Refill the road" onClose={onClose}>
+    <Sheet title="Refill the road" aside={`from ${whName}`} onClose={onClose}>
       <div className="flex items-center gap-3">
-        <span className="flex-1 text-sm text-foreground">Bring each variant on the road up to</span>
-        <QtyInput value={target} label="Units per variant on the road" onChange={setTarget} />
+        <span className="flex-1 text-sm text-foreground">Bring each one on the road up to</span>
+        <QtyInput value={target} label="Units per variant on the road" onChange={v => { setTarget(v); setEdited({}); }} />
       </div>
-      <p className="text-sm text-[color:var(--nb-muted)]">
-        {plan.length ? `Takes ${plan.reduce((s, x) => s + x.n, 0)} units from ${whName}: ${plan.map(x => `${x.n} ${x.r.label}`).join(', ')}.` : `Nothing to bring from ${whName}.`}
-      </p>
-      <button type="button" onClick={save} disabled={!plan.length} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black disabled:opacity-40">Refill</button>
+      {list.length === 0 ? (
+        <p className="text-sm text-[color:var(--nb-muted)]">{whName} is empty.</p>
+      ) : (
+        <ul className="mp-history">
+          <li className="grid grid-cols-[minmax(0,1fr)_auto_80px] gap-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
+            <span>Product</span><span className="text-right">On the road</span><span className="text-center">Bring</span>
+          </li>
+          {list.map(r => {
+            const road = placeStock(r.variant, 'road'), n = qty(r);
+            return (
+              <li key={r.variant.id} className="grid grid-cols-[minmax(0,1fr)_auto_80px] items-center gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-foreground truncate">{r.label}</span>
+                  <span className="block text-xs text-[color:var(--nb-muted)]">{placeStock(r.variant, 'warehouse')} in {whName}</span>
+                </span>
+                <span className="text-sm font-black mp-mono text-right whitespace-nowrap">
+                  <span className={cn(road <= 0 && 'text-[color:var(--destructive)]')}>{road}</span>
+                  {n > 0 && <span> → {road + n}</span>}
+                </span>
+                <QtyInput value={edited[r.variant.id] ?? String(suggested(r))} label={`How many ${r.label} to bring to the road`}
+                  onChange={v => setEdited(e => ({ ...e, [r.variant.id]: v }))} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <button type="button" onClick={save} disabled={!total} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black disabled:opacity-40">
+        {total ? `Bring ${total} to the road` : 'Nothing to bring'}
+      </button>
     </Sheet>
   );
 }
