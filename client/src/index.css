@@ -611,3 +611,8 @@ textarea {
 .mp-stock-table th:first-child, .mp-stock-table td:first-child { text-align: left; }
 .mp-stock-table td:first-child { font-weight: 700; }
 .mp-stock-table td.is-low { color: var(--destructive); }
+
+/* Tally list view: ruled rows, sold (Tally) / basket (Register) counts as small tags */
+.mp-tally-list-row + .mp-tally-list-row { border-top: 2px solid var(--nb-line); }
+.mp-tally-list-sold { background: var(--mp-ok-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }
+.mp-tally-list-basket { background: var(--mp-primary-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }

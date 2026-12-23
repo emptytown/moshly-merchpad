@@ -25,7 +25,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { useLocation } from 'wouter';
 import {
   Minus, Plus, RotateCcw, Trash2, CheckCircle2, Zap, ShoppingBag,
-  StopCircle, Archive, Info, ChevronDown, ChevronUp, ChevronRight, Delete, Package, X, ShoppingCart,
+  StopCircle, Archive, Info, ChevronDown, ChevronUp, ChevronRight, Delete, Package, X, ShoppingCart, LayoutGrid, List,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
@@ -539,6 +539,37 @@ function SessionStatus({ session, showName, onEndSale }: {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── List view (alternative to the cards): one row per variant ─────────────
+function TallyListRow({ label, roadLeft, qty, tallyMode, low, onPlus, onMinus }: {
+  label: string; roadLeft: number; qty: number; tallyMode: boolean; low: boolean;
+  onPlus: () => void; onMinus: () => void;
+}) {
+  const empty = roadLeft <= 0;
+  const full = !tallyMode && qty >= roadLeft;
+  return (
+    <div className="mp-tally-list-row flex items-center gap-2 py-2">
+      <span className="flex-1 min-w-0 text-base font-bold text-[color:var(--nb-ink)] truncate">{label}</span>
+      {qty > 0 && (
+        <span className={cn('mp-mono text-sm font-black px-2 h-7 rounded-md flex items-center', tallyMode ? 'mp-tally-list-sold' : 'mp-tally-list-basket')}
+          aria-label={tallyMode ? `${qty} sold` : `${qty} in basket`}>×{qty}</span>
+      )}
+      <span className={cn('mp-mono text-2xl font-black w-12 text-right', low || empty ? 'text-[color:var(--destructive)]' : 'text-[color:var(--nb-ink)]')}
+        aria-label={`${roadLeft} left`}>{roadLeft}</span>
+      {qty > 0 && (
+        <button type="button" onClick={onMinus} className="mp-step w-11 h-11 rounded-lg flex items-center justify-center"
+          aria-label={tallyMode ? `Undo last ${label} sale` : `Remove one ${label} from basket`}>
+          {tallyMode ? <RotateCcw size={16} /> : <Minus size={18} />}
+        </button>
+      )}
+      <button type="button" onClick={onPlus} disabled={empty || full}
+        className="mp-btn-primary w-12 h-12 rounded-lg flex items-center justify-center disabled:opacity-40"
+        aria-label={tallyMode ? `Sell one ${label}` : `Add one ${label} to basket`}>
+        <Plus size={22} />
+      </button>
     </div>
   );
 }
@@ -1062,6 +1093,14 @@ export default function TallyCounter() {
   const currency = settings.currency ?? 'EUR';
   const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€';
   const allowMidSaleRestock = settings.allowMidSaleRestock ?? false;
+  // Cards (default) or a compact list, remembered on this device
+  const [tallyView, setTallyView] = useState<'cards' | 'list'>(() => {
+    try { return localStorage.getItem('mp_tallyView') === 'list' ? 'list' : 'cards'; } catch { return 'cards'; }
+  });
+  function chooseTallyView(v: 'cards' | 'list') {
+    setTallyView(v);
+    try { localStorage.setItem('mp_tallyView', v); } catch { /* ignore */ }
+  }
   const stickyBarTally = settings.stickyBarTally ?? true;
   const stickyBarRegister = settings.stickyBarRegister ?? true;
   const [showRegisterModal, setShowRegisterModal] = useState(false);
@@ -1563,7 +1602,9 @@ export default function TallyCounter() {
         </div>
       ) : null}
 
-      {/* Tag filter */}
+      {/* Tag filter + Cards / List switch */}
+      <div className="flex items-center gap-2 pr-4">
+      <div className="flex-1 min-w-0">
       {categories.length > 1 && (
         <div className="flex gap-2 px-4 py-3 overflow-x-auto scrollbar-none">
           {categories.map(cat => (
@@ -1579,12 +1620,44 @@ export default function TallyCounter() {
           ))}
         </div>
       )}
+      </div>
+      <div className="flex flex-shrink-0 gap-1 py-3" role="group" aria-label="View">
+        <button type="button" onClick={() => chooseTallyView('cards')} aria-pressed={tallyView === 'cards'} aria-label="Cards"
+          className={cn('mp-chip w-11 h-11 rounded-lg flex items-center justify-center', tallyView === 'cards' && 'is-on')}><LayoutGrid size={18} /></button>
+        <button type="button" onClick={() => chooseTallyView('list')} aria-pressed={tallyView === 'list'} aria-label="List"
+          className={cn('mp-chip w-11 h-11 rounded-lg flex items-center justify-center', tallyView === 'list' && 'is-on')}><List size={18} /></button>
+      </div>
+      </div>
 
       {/* Tally grid — grouped by product */}
       <div className="px-4 space-y-5">
         {filteredProductGroups.map(product => {
           const variantCount = product.variants.length;
           const totalRoadStock = product.variants.reduce((s, v) => s + (v.roadStock ?? v.currentStock), 0);
+          if (tallyView === 'list') {
+            const prices = Array.from(new Set(product.variants.map(v => v.price)));
+            return (
+              <div key={product.id} className="mp-card px-3 pt-3 pb-1">
+                <div className="flex items-baseline gap-2">
+                  <p className="flex-1 min-w-0 text-lg font-black text-[color:var(--nb-ink)] truncate">{product.name}</p>
+                  <span className="text-sm font-bold text-[color:var(--nb-muted)] mp-mono">{prices.length === 1 ? `${symbol}${prices[0]}` : ''}</span>
+                </div>
+                {product.variants.map(variant => {
+                  const liveVariant = products.flatMap(p => p.variants).find(v => v.id === variant.id) ?? variant;
+                  const roadLeft = liveVariant.roadStock ?? liveVariant.currentStock;
+                  const status = getVariantStockStatus(variant);
+                  const label = resolveIdentityLabel(variant) + (prices.length > 1 ? ` · ${symbol}${variant.price}` : '');
+                  return (
+                    <TallyListRow key={variant.id} label={label} roadLeft={roadLeft}
+                      qty={tallyMode ? (sessionSold[variant.id] ?? 0) : (tally.items[variant.id]?.qty ?? 0)}
+                      tallyMode={tallyMode} low={status === 'low' || status === 'empty'}
+                      onPlus={() => tallyMode ? handleInstantSell(variant.id, variant.name, variant.price) : handleAdjust(variant.id, variant.name, variant.price, 1)}
+                      onMinus={() => tallyMode ? handleCardUndo(variant.id, variant.name) : dispatch({ type: 'TALLY_DECREMENT', payload: { variantId: variant.id, variantName: variant.name } })} />
+                  );
+                })}
+              </div>
+            );
+          }
           return (
             <div key={product.id}>
               {/* Product group header */}
