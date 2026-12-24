@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { ArrowRightLeft, ClipboardCheck, PackagePlus } from 'lucide-react';
+import { PackagePlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { Product, ProductVariant } from '../lib/db';
@@ -31,7 +31,8 @@ export default function StockPage() {
   const whName = settings.warehouseName || 'Warehouse';
   const name = (p: StockPlace) => (p === 'road' ? 'Road' : whName);
   const [adding, setAdding] = useState(false);
-  const [sheet, setSheet] = useState<null | 'move' | 'refill' | 'recount'>(null);
+  const [sheet, setSheet] = useState<null | 'refill'>(null);
+  const [open, setOpen] = useState<Product | null>(null);
 
   const rows: Row[] = useMemo(() => products.filter(p => p.status !== 'suspended').flatMap(p =>
     p.variants.map(v => ({ product: p, variant: v, label: p.variants.length > 1 ? `${p.name} · ${v.name}` : p.name }))), [products]);
@@ -64,11 +65,7 @@ export default function StockPage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => setSheet('move')} className="mp-btn-primary h-11 px-4 rounded-lg text-sm font-black flex items-center gap-1.5"><ArrowRightLeft size={15} /> Move stock</button>
-        <button onClick={() => setSheet('refill')} className="mp-step h-11 px-4 rounded-lg text-sm font-bold flex items-center gap-1.5"><PackagePlus size={15} /> Refill the road</button>
-        <button onClick={() => setSheet('recount')} className="mp-step h-11 px-4 rounded-lg text-sm font-bold flex items-center gap-1.5"><ClipboardCheck size={15} /> Recount</button>
-      </div>
+      <button onClick={() => setSheet('refill')} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black flex items-center justify-center gap-2"><PackagePlus size={18} /> Refill the road</button>
 
       <div className="mp-card px-3 py-2 overflow-x-auto">
         <table className="mp-stock-table text-sm">
@@ -78,8 +75,8 @@ export default function StockPage() {
               const road = p.variants.reduce((s, v) => s + placeStock(v, 'road'), 0);
               const wh = p.variants.reduce((s, v) => s + placeStock(v, 'warehouse'), 0);
               return (
-                <tr key={p.id} className={cn(p.status === 'suspended' && 'opacity-50')}>
-                  <td>{p.name}</td>
+                <tr key={p.id} onClick={() => setOpen(p)} className={cn('cursor-pointer', p.status === 'suspended' && 'opacity-50')}>
+                  <td><button type="button" className="font-bold text-left underline decoration-2 underline-offset-4">{p.name}</button></td>
                   <td className={cn(road <= 0 && 'is-low')}>{road}</td>
                   <td>{wh}</td>
                 </tr>
@@ -88,6 +85,7 @@ export default function StockPage() {
             {products.length === 0 && <tr><td colSpan={3} className="text-[color:var(--nb-muted)]">No products yet.</td></tr>}
           </tbody>
         </table>
+        <p className="text-xs text-[color:var(--nb-muted)] pt-2">Tap a product to move or recount it.</p>
       </div>
 
       <div className="mp-card p-3">
@@ -95,52 +93,14 @@ export default function StockPage() {
         <StockHistory names={names} limit={20} />
       </div>
 
-      {sheet === 'move' && <MoveSheet rows={rows} name={name} onClose={() => setSheet(null)} transfer={transferStock} />}
       {sheet === 'refill' && <RefillSheet rows={rows} whName={whName} onClose={() => setSheet(null)} transfer={transferStock} />}
-      {sheet === 'recount' && <RecountSheet rows={rows} name={name} actor={actor} onClose={() => setSheet(null)} adjust={adjustStock} />}
+      {open && <ProductStockSheet product={open} name={name} actor={actor} onClose={() => setOpen(null)} transfer={transferStock} adjust={adjustStock} />}
     </div>
   );
 }
 
 type Transfer = ReturnType<typeof useMerchPad>['transferStock'];
 type Adjust = ReturnType<typeof useMerchPad>['adjustStock'];
-
-function MoveSheet({ rows, name, onClose, transfer }: { rows: Row[]; name: (p: StockPlace) => string; onClose: () => void; transfer: Transfer }) {
-  const [from, setFrom] = useState<StockPlace>('warehouse');
-  const to: StockPlace = from === 'road' ? 'warehouse' : 'road';
-  const [qty, setQty] = useState<Record<string, string>>({});
-  async function save() {
-    let moved = 0;
-    for (const r of rows) {
-      const n = Math.min(parseInt(qty[r.variant.id] || '0', 10), placeStock(r.variant, from));
-      if (n > 0) { await transfer(r.variant.id, r.product.id, r.variant.name, to === 'road' ? 'to_road' : 'to_warehouse', n); moved += n; }
-    }
-    toast[moved ? 'success' : 'message'](moved ? `Moved ${moved} to ${name(to)}` : 'Nothing to move');
-    onClose();
-  }
-  return (
-    <Sheet title="Move stock" onClose={onClose}>
-      <div className="flex gap-2">
-        {(['warehouse', 'road'] as StockPlace[]).map(pl => (
-          <button key={pl} type="button" onClick={() => { setFrom(pl); setQty({}); }} aria-pressed={from === pl}
-            className={cn('mp-chip flex-1 min-h-11 rounded-lg text-sm font-bold', from === pl && 'is-on')}>
-            {name(pl)} → {name(pl === 'road' ? 'warehouse' : 'road')}
-          </button>
-        ))}
-      </div>
-      <ul className="mp-history">
-        {rows.map(r => (
-          <li key={r.variant.id} className="flex items-center gap-3 py-2">
-            <span className="flex-1 text-sm font-semibold text-foreground truncate">{r.label}</span>
-            <span className="text-xs text-[color:var(--nb-muted)]">has {placeStock(r.variant, from)}</span>
-            <QtyInput value={qty[r.variant.id] ?? ''} label={`How many ${r.label} to move`} onChange={v => setQty(q => ({ ...q, [r.variant.id]: v }))} />
-          </li>
-        ))}
-      </ul>
-      <SheetActions onCancel={onClose} onConfirm={save}>Move</SheetActions>
-    </Sheet>
-  );
-}
 
 function RefillSheet({ rows, whName, onClose, transfer }: { rows: Row[]; whName: string; onClose: () => void; transfer: Transfer }) {
   const [target, setTarget] = useState('10');
@@ -199,39 +159,82 @@ function RefillSheet({ rows, whName, onClose, transfer }: { rows: Row[]; whName:
   );
 }
 
-function RecountSheet({ rows, name, actor, onClose, adjust }: { rows: Row[]; name: (p: StockPlace) => string; actor: string; onClose: () => void; adjust: Adjust }) {
-  const [place, setPlace] = useState<StockPlace>('warehouse');
-  const [count, setCount] = useState<Record<string, string>>({});
+/** Everything about one product's stock: move between places, or recount */
+function ProductStockSheet({ product, name, actor, onClose, transfer, adjust }: {
+  product: Product; name: (p: StockPlace) => string; actor: string; onClose: () => void; transfer: Transfer; adjust: Adjust;
+}) {
+  type Mode = 'to_road' | 'to_warehouse' | 'count';
+  const [mode, setMode] = useState<Mode>('to_road');
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const vs = product.variants;
+  const label = (v: ProductVariant) => (vs.length > 1 ? v.name : product.name);
+  const from: StockPlace = mode === 'to_warehouse' ? 'road' : 'warehouse';
+  const n = (v: ProductVariant) => parseInt(qty[v.id] || '0', 10);
+  const moving = mode === 'count' ? 0 : vs.reduce((s, v) => s + Math.min(n(v), placeStock(v, from)), 0);
+  // Recount: one field per place, keyed "<variant>:<place>"
+  const places: StockPlace[] = ['road', 'warehouse'];
+  const counted = vs.flatMap(v => places.map(pl => ({ v, pl, typed: qty[`${v.id}:${pl}`] })))
+    .filter(c => c.typed !== undefined && c.typed !== '' && parseInt(c.typed, 10) !== placeStock(c.v, c.pl));
   async function save() {
-    let changed = 0;
-    for (const r of rows) {
-      const typed = count[r.variant.id];
-      if (typed === undefined || typed === '') continue;
-      const delta = parseInt(typed, 10) - placeStock(r.variant, place);
-      if (delta !== 0) { await adjust(r.variant.id, r.product.id, r.variant.name, delta, 'counting_error', 'Recount', actor, place); changed++; }
+    if (mode === 'count') {
+      for (const c of counted) await adjust(c.v.id, product.id, c.v.name, parseInt(c.typed!, 10) - placeStock(c.v, c.pl), 'counting_error', 'Recount', actor, c.pl);
+      toast.success(counted.length ? `${product.name} recounted` : 'All counts match');
+    } else {
+      for (const v of vs) { const k = Math.min(n(v), placeStock(v, from)); if (k > 0) await transfer(v.id, product.id, v.name, mode, k); }
+      toast.success(`Moved ${moving} to ${name(mode === 'to_road' ? 'road' : 'warehouse')}`);
     }
-    toast.success(changed ? `${changed} count${changed > 1 ? 's' : ''} corrected` : 'All counts match');
     onClose();
   }
+  const modes: [Mode, string][] = [['to_road', `${name('warehouse')} → Road`], ['to_warehouse', `Road → ${name('warehouse')}`], ['count', 'Recount']];
   return (
-    <Sheet title={`Recount ${name(place)}`} onClose={onClose}>
-      <div className="flex gap-2">
-        {(['warehouse', 'road'] as StockPlace[]).map(pl => (
-          <button key={pl} type="button" onClick={() => { setPlace(pl); setCount({}); }} aria-pressed={place === pl}
-            className={cn('mp-chip flex-1 min-h-11 rounded-lg text-sm font-bold', place === pl && 'is-on')}>{name(pl)}</button>
+    <Sheet title={product.name} onClose={onClose}>
+      <div className="grid grid-cols-3 gap-2">
+        {modes.map(([m, t]) => (
+          <button key={m} type="button" onClick={() => { setMode(m); setQty({}); }} aria-pressed={mode === m}
+            className={cn('mp-chip min-h-11 px-1 rounded-lg text-xs font-bold leading-tight', mode === m && 'is-on')}>{t}</button>
         ))}
       </div>
-      <p className="text-sm text-[color:var(--nb-muted)]">Type what you counted. Only what changes is logged, as {actor}.</p>
-      <ul className="mp-history">
-        {rows.map(r => (
-          <li key={r.variant.id} className="flex items-center gap-3 py-2">
-            <span className="flex-1 text-sm font-semibold text-foreground truncate">{r.label}</span>
-            <span className="text-xs text-[color:var(--nb-muted)]">was {placeStock(r.variant, place)}</span>
-            <QtyInput value={count[r.variant.id] ?? String(placeStock(r.variant, place))} label={`Counted ${r.label}`} onChange={v => setCount(c => ({ ...c, [r.variant.id]: v }))} />
+      {mode === 'count' ? (
+        <ul className="mp-history">
+          <li className="grid grid-cols-[minmax(0,1fr)_80px_80px] gap-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
+            <span>{vs.length > 1 ? 'Size' : 'Product'}</span><span className="text-center">Road</span><span className="text-center truncate">{name('warehouse')}</span>
           </li>
-        ))}
-      </ul>
-      <SheetActions onCancel={onClose} onConfirm={save}>Save recount</SheetActions>
+          {vs.map(v => (
+            <li key={v.id} className="grid grid-cols-[minmax(0,1fr)_80px_80px] items-center gap-2 py-2">
+              <span className="text-sm font-bold text-foreground truncate">{label(v)}</span>
+              {places.map(pl => (
+                <QtyInput key={pl} value={qty[`${v.id}:${pl}`] ?? String(placeStock(v, pl))} label={`${label(v)} counted in ${name(pl)}`}
+                  onChange={x => setQty(q => ({ ...q, [`${v.id}:${pl}`]: x }))} />
+              ))}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="mp-history">
+          <li className="grid grid-cols-[minmax(0,1fr)_auto_auto_80px] gap-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
+            <span>{vs.length > 1 ? 'Size' : 'Product'}</span><span className="text-right">Road</span><span className="text-right truncate max-w-[72px]">{name('warehouse')}</span>
+            <span className="text-center">Move</span>
+          </li>
+          {vs.map(v => {
+            const road = placeStock(v, 'road'), wh = placeStock(v, 'warehouse'), k = Math.min(n(v), placeStock(v, from));
+            const roadAfter = mode === 'to_road' ? road + k : road - k, whAfter = mode === 'to_road' ? wh - k : wh + k;
+            return (
+              <li key={v.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto_80px] items-center gap-3 py-2">
+                <span className="text-sm font-bold text-foreground truncate">{label(v)}</span>
+                <span className={cn('text-sm font-black mp-mono text-right', roadAfter <= 0 && 'text-[color:var(--destructive)]')}>{roadAfter}</span>
+                <span className="text-sm font-black mp-mono text-right">{whAfter}</span>
+                {placeStock(v, from) === 0
+                  ? <span className="text-xs text-center text-[color:var(--nb-muted)]">none in {name(from)}</span>
+                  : <QtyInput value={qty[v.id] ?? ''} label={`How many ${label(v)} to move`} onChange={x => setQty(q => ({ ...q, [v.id]: x }))} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {mode === 'count' && <p className="text-xs text-[color:var(--nb-muted)]">Type what you counted. Changes are logged as {actor}.</p>}
+      <SheetActions onCancel={onClose} onConfirm={save} disabled={mode === 'count' ? !counted.length : !moving}>
+        {mode === 'count' ? (counted.length ? 'Save recount' : 'No change') : moving ? `Move ${moving}` : 'Nothing to move'}
+      </SheetActions>
     </Sheet>
   );
 }
