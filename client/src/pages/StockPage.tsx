@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { PackagePlus } from 'lucide-react';
+import { ChevronRight, Minus, PackagePlus, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { Product, ProductVariant } from '../lib/db';
@@ -21,6 +21,21 @@ function QtyInput({ value, onChange, label }: { value: string; onChange: (v: str
       onChange={e => onChange(e.target.value.replace(/\D/g, ''))}
       className="mp-num-field w-20 h-11 rounded-lg text-center text-lg font-black mp-mono outline-none"
       style={{ background: 'var(--background)', border: '2.5px solid var(--nb-line)' }} />
+  );
+}
+
+/** − number + : tap the buttons or type the number */
+function Stepper({ value, onChange, max, label }: { value: string; onChange: (n: number) => void; max?: number; label: string }) {
+  const k = parseInt(value || '0', 10);
+  const set = (x: number) => onChange(Math.max(0, max === undefined ? x : Math.min(max, x)));
+  return (
+    <span className="flex items-center gap-1.5">
+      <button type="button" onClick={() => set(k - 1)} disabled={k === 0} aria-label={`One less ${label}`} className="mp-step w-10 h-11 rounded-lg flex items-center justify-center disabled:opacity-30"><Minus size={18} strokeWidth={3} /></button>
+      <input type="text" inputMode="numeric" enterKeyHint="done" aria-label={label} value={value} placeholder="0"
+        onFocus={e => e.target.select()} onChange={e => set(parseInt(e.target.value.replace(/\D/g, '') || '0', 10))}
+        className="mp-num-field w-12 h-11 rounded-lg text-center text-lg font-black mp-mono outline-none" style={{ background: 'var(--background)', border: '2.5px solid var(--nb-line)' }} />
+      <button type="button" onClick={() => set(k + 1)} disabled={max !== undefined && k >= max} aria-label={`One more ${label}`} className="mp-step w-10 h-11 rounded-lg flex items-center justify-center disabled:opacity-30"><Plus size={18} strokeWidth={3} /></button>
+    </span>
   );
 }
 
@@ -67,26 +82,43 @@ export default function StockPage() {
 
       <button onClick={() => setSheet('refill')} className="mp-btn-primary w-full h-12 rounded-lg text-base font-black flex items-center justify-center gap-2"><PackagePlus size={18} /> Refill the road</button>
 
-      <div className="mp-card px-3 py-2 overflow-x-auto">
-        <table className="mp-stock-table text-sm">
-          <thead><tr><th>Product</th><th>Road</th><th className="truncate max-w-[90px]">{whName}</th></tr></thead>
-          <tbody>
-            {products.map(p => {
-              const road = p.variants.reduce((s, v) => s + placeStock(v, 'road'), 0);
-              const wh = p.variants.reduce((s, v) => s + placeStock(v, 'warehouse'), 0);
-              return (
-                <tr key={p.id} onClick={() => setOpen(p)} className={cn('cursor-pointer', p.status === 'suspended' && 'opacity-50')}>
-                  <td><button type="button" className="font-bold text-left underline decoration-2 underline-offset-4">{p.name}</button></td>
-                  <td className={cn(road <= 0 && 'is-low')}>{road}</td>
-                  <td>{wh}</td>
-                </tr>
-              );
-            })}
-            {products.length === 0 && <tr><td colSpan={3} className="text-[color:var(--nb-muted)]">No products yet.</td></tr>}
-          </tbody>
-        </table>
-        <p className="text-xs text-[color:var(--nb-muted)] pt-2">Tap a product to move or recount it.</p>
-      </div>
+      <section className="space-y-3" aria-label="Products">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">Products · tap one to move or recount</p>
+        {products.length === 0 && <p className="text-sm text-[color:var(--nb-muted)]">No products yet.</p>}
+        {products.map(p => {
+          const road = p.variants.reduce((s, v) => s + placeStock(v, 'road'), 0);
+          const wh = p.variants.reduce((s, v) => s + placeStock(v, 'warehouse'), 0);
+          const all = road + wh;
+          const vName = (v: ProductVariant) => (p.variants.length > 1 ? v.name : '');
+          const out = p.variants.filter(v => placeStock(v, 'road') <= 0);
+          const low = p.variants.filter(v => { const r = placeStock(v, 'road'); return r > 0 && r <= 3; });
+          return (
+            <button key={p.id} type="button" onClick={() => setOpen(p)} aria-label={`${p.name}: ${road} on the road, ${wh} in ${whName}. Open`}
+              className={cn('mp-stock-card w-full text-left rounded-xl p-3 flex items-center gap-3', p.status === 'suspended' && 'opacity-50')}>
+              <span className="flex-1 min-w-0 space-y-2">
+                <span className="flex items-baseline gap-2">
+                  <span className="text-base font-black text-foreground truncate">{p.name}</span>
+                  {p.variants.length > 1 && <span className="text-xs text-[color:var(--nb-muted)] whitespace-nowrap">{p.variants.length} sizes</span>}
+                </span>
+                <span className="mp-stock-bar" aria-hidden>
+                  <span className="mp-stock-bar__road" style={{ width: all ? `${(road / all) * 100}%` : 0 }} />
+                </span>
+                <span className="flex items-center gap-3 text-xs font-bold">
+                  <span className="flex items-center gap-1.5"><span className="mp-stock-key mp-stock-key--road" />Road <b className={cn('mp-mono text-sm', road <= 0 && 'text-[color:var(--destructive)]')}>{road}</b></span>
+                  <span className="flex items-center gap-1.5 min-w-0"><span className="mp-stock-key" /><span className="truncate">{whName}</span> <b className="mp-mono text-sm">{wh}</b></span>
+                </span>
+                {(out.length > 0 || low.length > 0) && (
+                  <span className="flex flex-wrap gap-1.5">
+                    {out.length > 0 && <span className="mp-stock-flag is-out">{p.variants.length > 1 ? `Out: ${out.map(vName).join(', ')}` : 'Out on the road'}</span>}
+                    {low.length > 0 && <span className="mp-stock-flag">{p.variants.length > 1 ? `Low: ${low.map(vName).join(', ')}` : 'Low on the road'}</span>}
+                  </span>
+                )}
+              </span>
+              <span className="mp-stock-open" aria-hidden><ChevronRight size={20} strokeWidth={3} /></span>
+            </button>
+          );
+        })}
+      </section>
 
       <div className="mp-card p-3">
         <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">History</p>
@@ -130,13 +162,13 @@ function RefillSheet({ rows, whName, onClose, transfer }: { rows: Row[]; whName:
         <p className="text-sm text-[color:var(--nb-muted)]">{whName} is empty.</p>
       ) : (
         <ul className="mp-history">
-          <li className="grid grid-cols-[minmax(0,1fr)_auto_80px] gap-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
+          <li className="grid grid-cols-[minmax(0,1fr)_auto_132px] gap-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
             <span>Product</span><span className="text-right">On the road</span><span className="text-center">Bring</span>
           </li>
           {list.map(r => {
             const road = placeStock(r.variant, 'road'), n = qty(r);
             return (
-              <li key={r.variant.id} className="grid grid-cols-[minmax(0,1fr)_auto_80px] items-center gap-3 py-2">
+              <li key={r.variant.id} className="grid grid-cols-[minmax(0,1fr)_auto_132px] items-center gap-3 py-2">
                 <span className="min-w-0">
                   <span className="block text-sm font-bold text-foreground truncate">{r.label}</span>
                   <span className="block text-xs text-[color:var(--nb-muted)]">{placeStock(r.variant, 'warehouse')} in {whName}</span>
@@ -145,8 +177,8 @@ function RefillSheet({ rows, whName, onClose, transfer }: { rows: Row[]; whName:
                   <span className={cn(road <= 0 && 'text-[color:var(--destructive)]')}>{road}</span>
                   {n > 0 && <span> → {road + n}</span>}
                 </span>
-                <QtyInput value={edited[r.variant.id] ?? String(suggested(r))} label={`How many ${r.label} to bring to the road`}
-                  onChange={v => setEdited(e => ({ ...e, [r.variant.id]: v }))} />
+                <Stepper value={edited[r.variant.id] ?? String(suggested(r))} max={placeStock(r.variant, 'warehouse')} label={`How many ${r.label} to bring to the road`}
+                  onChange={v => setEdited(e => ({ ...e, [r.variant.id]: String(v) }))} />
               </li>
             );
           })}
@@ -185,9 +217,9 @@ function ProductStockSheet({ product, name, actor, onClose, transfer, adjust }: 
     }
     onClose();
   }
-  const modes: [Mode, string][] = [['to_road', `${name('warehouse')} → Road`], ['to_warehouse', `Road → ${name('warehouse')}`], ['count', 'Recount']];
+  const modes: [Mode, string][] = [['to_road', 'To the road'], ['to_warehouse', `To ${name('warehouse')}`], ['count', 'Recount']];
   return (
-    <Sheet title={product.name} onClose={onClose}>
+    <Sheet title={product.name} aside={`Road ${vs.reduce((t, v) => t + placeStock(v, 'road'), 0)} · ${name('warehouse')} ${vs.reduce((t, v) => t + placeStock(v, 'warehouse'), 0)}`} onClose={onClose}>
       <div className="grid grid-cols-3 gap-2">
         {modes.map(([m, t]) => (
           <button key={m} type="button" onClick={() => { setMode(m); setQty({}); }} aria-pressed={mode === m}
@@ -196,36 +228,41 @@ function ProductStockSheet({ product, name, actor, onClose, transfer, adjust }: 
       </div>
       {mode === 'count' ? (
         <ul className="mp-history">
-          <li className="grid grid-cols-[minmax(0,1fr)_80px_80px] gap-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
-            <span>{vs.length > 1 ? 'Size' : 'Product'}</span><span className="text-center">Road</span><span className="text-center truncate">{name('warehouse')}</span>
-          </li>
           {vs.map(v => (
-            <li key={v.id} className="grid grid-cols-[minmax(0,1fr)_80px_80px] items-center gap-2 py-2">
-              <span className="text-sm font-bold text-foreground truncate">{label(v)}</span>
-              {places.map(pl => (
-                <QtyInput key={pl} value={qty[`${v.id}:${pl}`] ?? String(placeStock(v, pl))} label={`${label(v)} counted in ${name(pl)}`}
-                  onChange={x => setQty(q => ({ ...q, [`${v.id}:${pl}`]: x }))} />
-              ))}
+            <li key={v.id} className="py-2.5 space-y-2">
+              <span className="block text-base font-black text-foreground truncate">{label(v)}</span>
+              {places.map(pl => {
+                const key = `${v.id}:${pl}`, was = placeStock(v, pl), typed = qty[key];
+                const changed = typed !== undefined && typed !== '' && parseInt(typed, 10) !== was;
+                return (
+                  <span key={pl} className="flex items-center gap-3">
+                    <span className="flex-1 min-w-0 text-sm font-bold truncate">{name(pl)}
+                      {changed && <span className="ml-2 text-xs text-[color:var(--nb-muted)] mp-mono">was {was}</span>}</span>
+                    <Stepper value={typed ?? String(was)} label={`${label(v)} counted in ${name(pl)}`} onChange={x => setQty(q => ({ ...q, [key]: String(x) }))} />
+                  </span>
+                );
+              })}
             </li>
           ))}
         </ul>
       ) : (
         <ul className="mp-history">
-          <li className="grid grid-cols-[minmax(0,1fr)_auto_auto_80px] gap-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--nb-muted)]">
-            <span>{vs.length > 1 ? 'Size' : 'Product'}</span><span className="text-right">Road</span><span className="text-right truncate max-w-[72px]">{name('warehouse')}</span>
-            <span className="text-center">Move</span>
-          </li>
           {vs.map(v => {
-            const road = placeStock(v, 'road'), wh = placeStock(v, 'warehouse'), k = Math.min(n(v), placeStock(v, from));
+            const road = placeStock(v, 'road'), wh = placeStock(v, 'warehouse'), max = placeStock(v, from), k = Math.min(n(v), max);
             const roadAfter = mode === 'to_road' ? road + k : road - k, whAfter = mode === 'to_road' ? wh - k : wh + k;
+            const set = (x: number) => setQty(q => ({ ...q, [v.id]: String(Math.max(0, Math.min(max, x))) }));
             return (
-              <li key={v.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto_80px] items-center gap-3 py-2">
-                <span className="text-sm font-bold text-foreground truncate">{label(v)}</span>
-                <span className={cn('text-sm font-black mp-mono text-right', roadAfter <= 0 && 'text-[color:var(--destructive)]')}>{roadAfter}</span>
-                <span className="text-sm font-black mp-mono text-right">{whAfter}</span>
-                {placeStock(v, from) === 0
-                  ? <span className="text-xs text-center text-[color:var(--nb-muted)]">none in {name(from)}</span>
-                  : <QtyInput value={qty[v.id] ?? ''} label={`How many ${label(v)} to move`} onChange={x => setQty(q => ({ ...q, [v.id]: x }))} />}
+              <li key={v.id} className="flex items-center gap-3 py-2.5">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-base font-black text-foreground truncate">{label(v)}</span>
+                  <span className="block text-xs text-[color:var(--nb-muted)] mp-mono whitespace-nowrap">Road <b className={cn('text-foreground', k > 0 && 'mp-stock-changed')}>{k > 0 ? `${road} → ${roadAfter}` : road}</b></span>
+                  <span className="block text-xs text-[color:var(--nb-muted)] mp-mono whitespace-nowrap truncate">{name('warehouse')} <b className={cn('text-foreground', k > 0 && 'mp-stock-changed')}>{k > 0 ? `${wh} → ${whAfter}` : wh}</b></span>
+                </span>
+                {max === 0 ? (
+                  <span className="text-xs text-[color:var(--nb-muted)] text-right w-[132px]">None in {name(from)}</span>
+                ) : (
+                  <Stepper value={qty[v.id] ?? ''} max={max} label={`How many ${label(v)} to move`} onChange={set} />
+                )}
               </li>
             );
           })}

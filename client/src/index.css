@@ -612,6 +612,20 @@ textarea {
 .mp-stock-table td:first-child { font-weight: 700; }
 .mp-stock-table td.is-low { color: var(--destructive); }
 
+/* Stock page: product cards that open a sheet */
+.mp-stock-card { background: var(--card); border: 2.5px solid var(--nb-line); box-shadow: 4px 4px 0 0 var(--nb-shadow-color, #000); color: var(--nb-ink); }
+.mp-stock-card:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 0 var(--nb-shadow-color, #000); }
+.mp-stock-open { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 2.5px solid var(--nb-line); background: var(--mp-primary-fill, var(--nb-lime)); color: var(--nb-on, #000); }
+.mp-stock-bar { display: block; height: 10px; border-radius: 99px; border: 2px solid var(--nb-line); overflow: hidden;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--nb-ink) 18%, transparent) 0 3px, transparent 3px 6px); }
+.mp-stock-bar__road { display: block; height: 100%; background: var(--mp-primary-fill, var(--nb-lime)); border-right: 2px solid var(--nb-line); }
+.mp-stock-key { width: 10px; height: 10px; border-radius: 3px; border: 2px solid var(--nb-line);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--nb-ink) 30%, transparent) 0 2px, transparent 2px 4px); }
+.mp-stock-key--road { background: var(--mp-primary-fill, var(--nb-lime)); }
+.mp-stock-flag { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; border: 2px solid var(--nb-line); background: var(--mp-warn, #ffb020); color: #000; }
+.mp-stock-flag.is-out { background: var(--destructive); color: #fff; }
+.mp-stock-changed { background: var(--mp-primary-fill, var(--nb-lime)); color: var(--nb-on, #000) !important; padding: 0 4px; border-radius: 4px; }
+
 /* Tally list view: ruled rows, sold (Tally) / basket (Register) counts as small tags */
 .mp-tally-list-row + .mp-tally-list-row { border-top: 2px solid var(--nb-line); }
 .mp-tally-list-sold { background: var(--mp-ok-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }
