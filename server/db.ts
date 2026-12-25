@@ -36,6 +36,16 @@ export interface SyncItem {
   createdAt: string;
 }
 
+/** Reads one row to know that the database answers. */
+export async function databaseIsUp(): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("products").select("id").limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Upsert helpers — each returns the processed item id on success
 // ---------------------------------------------------------------------------
