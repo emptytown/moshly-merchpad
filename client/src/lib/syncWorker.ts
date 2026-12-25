@@ -1,4 +1,6 @@
-import { getPendingSyncItems, markSyncItemDone, SyncQueueItem } from './db';
+import { useSyncExternalStore } from 'react';
+import { accountId } from './account';
+import { countPendingSyncItems, getPendingSyncItems, markSyncItemDone, onSyncQueued, SyncQueueItem } from './db';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -6,76 +8,90 @@ import { getPendingSyncItems, markSyncItemDone, SyncQueueItem } from './db';
 
 const SYNC_BATCH_SIZE = 50;
 const SYNC_INTERVAL_MS = 30_000; // 30 seconds when online
+const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 5;
 const BASE_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 60_000;
 
 // ---------------------------------------------------------------------------
-// State
+// State, shown to the user by SyncNotice
 // ---------------------------------------------------------------------------
 
-let intervalId: ReturnType<typeof setInterval> | null = null;
-let isSyncing = false;
-
-// Callbacks registered by consumers (e.g. MerchPadContext)
-const onSyncCompleteCallbacks = new Set<(pendingCount: number) => void>();
-
-export function onSyncComplete(cb: (pendingCount: number) => void): () => void {
-  onSyncCompleteCallbacks.add(cb);
-  return () => onSyncCompleteCallbacks.delete(cb);
+export type SyncProblem = 'offline' | 'signed-out' | 'server';
+export interface SyncState {
+  /** Changes that are only on this device. */
+  pending: number;
+  /** Why the last try could not save them; null if it could. */
+  problem: SyncProblem | null;
 }
+
+let state: SyncState = { pending: 0, problem: null };
+const listeners = new Set<() => void>();
+
+function setSyncState(next: Partial<SyncState>): void {
+  const merged = { ...state, ...next };
+  if (merged.pending === state.pending && merged.problem === state.problem) return;
+  state = merged;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export const useSyncState = () => useSyncExternalStore(subscribe, () => state);
 
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
-export function startSyncWorker(projectId: string): void {
-  stopSyncWorker();
-
+/** Sends the account's queue, whichever project each change belongs to. Returns the stop function. */
+export function startSyncWorker(): () => void {
   const run = () => {
-    if (navigator.onLine) {
-      flushQueue(projectId).catch(() => {
-        // errors are logged inside flushQueue; swallow here to keep interval alive
-      });
-    }
+    flushQueue().catch((err) => console.error('[SyncWorker] Could not read the queue:', err));
   };
+  const goneOffline = () => setSyncState({ problem: 'offline' });
+  const refreshCount = async () => setSyncState({ pending: await countPendingSyncItems() });
 
   run(); // immediate first attempt
-  intervalId = setInterval(run, SYNC_INTERVAL_MS);
-
+  const intervalId = setInterval(run, SYNC_INTERVAL_MS);
+  const stopCounting = onSyncQueued(() => { refreshCount().catch(() => { /* counted again on the next run */ }); });
   window.addEventListener('online', run);
-}
+  window.addEventListener('offline', goneOffline);
 
-export function stopSyncWorker(): void {
-  if (intervalId !== null) {
+  return () => {
     clearInterval(intervalId);
-    intervalId = null;
-  }
+    stopCounting();
+    window.removeEventListener('online', run);
+    window.removeEventListener('offline', goneOffline);
+  };
 }
 
-export async function flushQueue(projectId: string): Promise<void> {
+let isSyncing = false;
+
+async function flushQueue(): Promise<void> {
   if (isSyncing) return;
   isSyncing = true;
 
   try {
-    const allPending = await getPendingSyncItems(projectId);
-    const eligible = allPending.filter(
-      (item) => item.status !== 'failed' || item.attempts < MAX_ATTEMPTS
-    );
-
-    if (eligible.length === 0) {
-      notifyConsumers(allPending.length);
+    const pending = await getPendingSyncItems();
+    setSyncState({ pending: pending.length });
+    if (!navigator.onLine) {
+      setSyncState({ problem: 'offline' });
       return;
     }
 
-    // Process in batches
-    for (let offset = 0; offset < eligible.length; offset += SYNC_BATCH_SIZE) {
-      const batch = eligible.slice(offset, offset + SYNC_BATCH_SIZE);
-      await sendBatch(projectId, batch);
+    let problem: SyncProblem | null = null;
+    for (let offset = 0; offset < pending.length; offset += SYNC_BATCH_SIZE) {
+      const batchProblem = await sendBatch(pending.slice(offset, offset + SYNC_BATCH_SIZE));
+      problem = batchProblem ?? problem;
+      // Without a server or a session the next batch would fail too
+      if (batchProblem === 'offline' || batchProblem === 'signed-out') break;
     }
-
-    const remaining = await getPendingSyncItems(projectId);
-    notifyConsumers(remaining.length);
+    // Nothing was sent, so nothing says that a session that had ended is back
+    if (pending.length === 0 && state.problem === 'signed-out') return;
+    setSyncState({ pending: await countPendingSyncItems(), problem });
   } finally {
     isSyncing = false;
   }
@@ -85,60 +101,46 @@ export async function flushQueue(projectId: string): Promise<void> {
 // Internal
 // ---------------------------------------------------------------------------
 
-async function sendBatch(projectId: string, items: SyncQueueItem[]): Promise<void> {
-  const payload = items.map((item) => ({
-    id: item.id,
-    projectId,
-    type: item.type,
-    payload: item.payload,
-    createdAt: item.createdAt,
-  }));
+/** Sends one batch, trying again if the server fails. Returns why it was not all saved, or null. */
+async function sendBatch(items: SyncQueueItem[]): Promise<SyncProblem | null> {
+  const body = JSON.stringify({
+    // The server refuses the batch if the browser has since signed in as somebody else
+    userId: accountId(),
+    items: items.map(({ id, projectId, type, payload, createdAt }) => ({ id, projectId, type, payload, createdAt })),
+  });
 
-  let attempt = 0;
-
-  while (attempt < MAX_ATTEMPTS) {
+  for (let attempt = 1; ; attempt++) {
+    let problem: SyncProblem;
     try {
       const res = await fetch('/api/sync/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: payload }),
+        body,
         credentials: 'include', // sends the mp_session cookie
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
-      if (!res.ok) {
-        // 4xx = bad request, not worth retrying
-        if (res.status >= 400 && res.status < 500) {
-          console.warn('[SyncWorker] Batch rejected by server:', res.status);
-          return;
-        }
-        throw new Error(`Server error ${res.status}`);
-      }
-
-      const data = (await res.json()) as { processed: string[]; failed: Array<{ id: string; error: string }> };
-
-      // Mark successfully processed items as done
-      await Promise.all(data.processed.map((id) => markSyncItemDone(id)));
-
-      if (data.failed.length > 0) {
+      if (res.ok) {
+        const data = (await res.json()) as { processed: string[]; failed: Array<{ id: string; error: string }> };
+        await Promise.all(data.processed.map((id) => markSyncItemDone(id)));
+        if (data.failed.length === 0) return null;
         console.warn('[SyncWorker] Some items failed:', data.failed);
+        return 'server';
       }
-
-      return; // success — exit retry loop
-
-    } catch (err) {
-      attempt++;
-      if (attempt >= MAX_ATTEMPTS) {
-        console.error('[SyncWorker] Batch permanently failed after max attempts:', err);
-        return;
+      if (res.status === 401) return 'signed-out';
+      if (res.status < 500) {
+        console.warn('[SyncWorker] Batch rejected by server:', res.status);
+        return 'server';
       }
-      const backoff = Math.min(BASE_BACKOFF_MS * Math.pow(2, attempt - 1), MAX_BACKOFF_MS);
-      await sleep(backoff);
+      problem = 'server';
+    } catch {
+      problem = 'offline'; // no answer: no network, or too weak
     }
-  }
-}
 
-function notifyConsumers(pendingCount: number): void {
-  onSyncCompleteCallbacks.forEach((cb) => cb(pendingCount));
+    setSyncState({ problem });
+    if (attempt >= MAX_ATTEMPTS) return problem;
+    await sleep(Math.min(BASE_BACKOFF_MS * Math.pow(2, attempt - 1), MAX_BACKOFF_MS));
+  }
 }
 
 function sleep(ms: number): Promise<void> {

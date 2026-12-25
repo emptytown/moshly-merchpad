@@ -12,6 +12,8 @@
  * Switching projects reloads the entire app context with the new projectId.
  */
 
+import { accountKey } from './account';
+
 export const MAX_LOCAL_PROJECTS = 3;
 
 export type ProjectSource = 'local' | 'hub';
@@ -23,6 +25,10 @@ export interface MerchPadProject {
   color: string;         // accent color for visual identification
   source: ProjectSource;
   createdAt: string;
+  /** Last change of name, description or colour. */
+  updatedAt?: string;
+  /** Came from the server without its name: `name` is only a placeholder. */
+  unnamed?: boolean;
   // Hub-only fields (populated when source === 'hub')
   hubId?: string;
   hubSyncedAt?: string;
@@ -61,9 +67,11 @@ export const PROJECT_COLORS = [
 const PROJECTS_KEY = 'mp_projects';
 const ACTIVE_PROJECT_KEY = 'mp_active_project_id';
 
+export const hasLocalProjects = () => loadLocalProjects().length > 0;
+
 export function loadLocalProjects(): MerchPadProject[] {
   try {
-    const raw = localStorage.getItem(PROJECTS_KEY);
+    const raw = localStorage.getItem(accountKey(PROJECTS_KEY));
     if (!raw) return [];
     return JSON.parse(raw) as MerchPadProject[];
   } catch {
@@ -72,15 +80,15 @@ export function loadLocalProjects(): MerchPadProject[] {
 }
 
 export function saveLocalProjects(projects: MerchPadProject[]): void {
-  localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+  localStorage.setItem(accountKey(PROJECTS_KEY), JSON.stringify(projects));
 }
 
 export function getActiveProjectId(): string | null {
-  return localStorage.getItem(ACTIVE_PROJECT_KEY);
+  return localStorage.getItem(accountKey(ACTIVE_PROJECT_KEY));
 }
 
 export function setActiveProjectId(id: string): void {
-  localStorage.setItem(ACTIVE_PROJECT_KEY, id);
+  localStorage.setItem(accountKey(ACTIVE_PROJECT_KEY), id);
 }
 
 // ── Default project ────────────────────────────────────────────────────────

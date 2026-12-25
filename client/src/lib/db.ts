@@ -13,6 +13,7 @@
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { v4 as uuidv4 } from 'uuid';
+import { accountDbName, accountKey } from './account';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -208,7 +209,7 @@ let dbInstance: IDBPDatabase<MerchPadDB> | null = null;
 export async function getDB(): Promise<IDBPDatabase<MerchPadDB>> {
   if (dbInstance) return dbInstance;
 
-  dbInstance = await openDB<MerchPadDB>('merchpad', 4, {
+  dbInstance = await openDB<MerchPadDB>(accountDbName(), 4, {
     blocked() {
       console.warn('[MerchPad] DB upgrade blocked by another tab. Please close other tabs and reload.');
     },
@@ -326,11 +327,25 @@ export async function enqueueSync(projectId: string, type: SyncQueueItem['type']
     id: uuidv4(), projectId, type, payload,
     createdAt: new Date().toISOString(), attempts: 0, status: 'pending',
   });
+  syncQueuedCallbacks.forEach((cb) => cb());
 }
 
-export async function getPendingSyncItems(projectId: string): Promise<SyncQueueItem[]> {
+const syncQueuedCallbacks = new Set<() => void>();
+export function onSyncQueued(cb: () => void): () => void {
+  syncQueuedCallbacks.add(cb);
+  return () => syncQueuedCallbacks.delete(cb);
+}
+
+/** Every change waiting to be sent, oldest first: a later edit must not be overwritten by an earlier one. */
+export async function getPendingSyncItems(): Promise<SyncQueueItem[]> {
   const db = await getDB();
-  return db.getAllFromIndex('syncQueue', 'by-project', projectId);
+  const items = await db.getAll('syncQueue'); // in key order, and keys are random
+  return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function countPendingSyncItems(): Promise<number> {
+  const db = await getDB();
+  return db.count('syncQueue');
 }
 
 export async function markSyncItemDone(id: string): Promise<void> {
@@ -545,8 +560,8 @@ export async function resetAndDeleteAll(): Promise<void> {
     db.clear('stockAdjustments'), db.clear('syncQueue'), db.clear('settings'),
     db.clear('teamMembers'),
   ]);
-  localStorage.removeItem('mp_projects');
-  localStorage.removeItem('mp_active_project_id');
+  localStorage.removeItem(accountKey('mp_projects'));
+  localStorage.removeItem(accountKey('mp_active_project_id'));
   localStorage.removeItem('mp_device_id');
 }
 

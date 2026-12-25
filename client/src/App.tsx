@@ -17,7 +17,7 @@ import DetailInfo from "./pages/DetailInfo";
 import Settings from "./pages/Settings";
 import EndSaleScreen from "./pages/EndSaleScreen";
 import AuthCallback from "./pages/AuthCallback";
-import { hubLinkTarget } from "./lib/shell";
+import { hubLinkTarget, signInAgain } from "./lib/shell";
 
 const HUB_URL = import.meta.env.VITE_MOSHLY_HUB_URL ?? "https://moshly.io";
 
@@ -33,7 +33,7 @@ function LoadingScreen() {
   );
 }
 
-function GateScreen() {
+function GateScreen({ unreachable }: { unreachable: boolean }) {
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#0E0F14] px-8">
       <div className="w-full max-w-[340px] flex flex-col items-center gap-6 text-center">
@@ -47,24 +47,26 @@ function GateScreen() {
 
         {/* Message */}
         <div className="flex flex-col gap-1.5">
-          <p className="text-base font-bold text-[#E6E7EB]">No active session found.</p>
-          <p className="text-sm text-[#7B7F93]">Please log in or sign up to continue.</p>
+          <p className="text-base font-bold text-[#E6E7EB]">{unreachable ? "No connection." : "No active session found."}</p>
+          <p className="text-sm text-[#7B7F93]">
+            {unreachable ? "MerchPad needs a connection the first time you open it on this device." : "Please log in or sign up to continue."}
+          </p>
         </div>
 
         {/* CTAs */}
         <div className="w-full flex flex-col gap-3">
-          <a
-            href="https://moshly.io/login" target={hubLinkTarget}
+          <button type="button"
+            onClick={unreachable ? () => window.location.reload() : signInAgain}
             className="w-full py-3 rounded-xl text-sm font-bold text-white text-center"
             style={{ background: "linear-gradient(135deg,#6B5CFF 0%,#C026D3 100%)" }}>
-            Log In
-          </a>
-          <a
+            {unreachable ? "Try again" : "Log In"}
+          </button>
+          {!unreachable && <a
             href="https://moshly.io/join" target={hubLinkTarget}
             className="w-full py-3 rounded-xl text-sm font-bold text-center"
             style={{ border: "1px solid #6B5CFF", color: "#9B8FFF" }}>
             Sign Up
-          </a>
+          </a>}
           <a
             href={HUB_URL} target={hubLinkTarget}
             className="text-xs text-[#7B7F93] hover:text-[#A4A7B5] transition-colors pt-1">
@@ -79,10 +81,15 @@ function GateScreen() {
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useMoshlyAuth();
+  const { user, loading, unreachable } = useMoshlyAuth();
   if (loading) return <LoadingScreen />;
-  if (!user) return <GateScreen />;
-  return <>{children}</>;
+  if (!user) return <GateScreen unreachable={unreachable} />;
+  // Inside the gate: they read the device's data, which belongs to the signed-in account
+  return (
+    <ProjectProvider>
+      <MerchPadProvider>{children}</MerchPadProvider>
+    </ProjectProvider>
+  );
 }
 
 function ThemedToaster() {
@@ -136,14 +143,10 @@ function App() {
     <ErrorBoundary>
       <MoshlyAuthProvider>
         <ThemeProvider>
-          <ProjectProvider>
-            <MerchPadProvider>
-              <TooltipProvider>
-                <ThemedToaster />
-                <Router />
-              </TooltipProvider>
-            </MerchPadProvider>
-          </ProjectProvider>
+          <TooltipProvider>
+            <ThemedToaster />
+            <Router />
+          </TooltipProvider>
         </ThemeProvider>
       </MoshlyAuthProvider>
     </ErrorBoundary>

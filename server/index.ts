@@ -31,6 +31,9 @@ async function startServer() {
     next();
   });
 
+  // Sales made without network arrive together: 50 of them pass the default limit of 100 KB,
+  // and a refused batch would never leave the phone.
+  app.use("/api/sync", express.json({ limit: "5mb" }));
   app.use(express.json());
   app.use(cookieParser(sessionSecret()));
 

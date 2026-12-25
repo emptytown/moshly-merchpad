@@ -8,6 +8,7 @@ import { ShoppingBag, Zap, BarChart3, Settings, ArrowLeft, Warehouse } from 'luc
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { cn } from '../lib/utils';
 import { inShell, goHome } from '../lib/shell';
+import SyncNotice from './SyncNotice';
 import logoUrl from '../../../assets/moshly-merchpad-logo-svg.svg';
 
 const HUB_URL = import.meta.env.VITE_MOSHLY_HUB_URL ?? 'https://moshly.io';
@@ -30,6 +31,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex lg:justify-center">
     <div className="flex flex-col min-h-screen w-full lg:max-w-[430px] lg:relative">
+      <SyncNotice />
       {/* Top bar, outside the Moshly frame only: inside it the Shell's bar is the app's bar. */}
       <header hidden={inShell} aria-hidden={inShell || undefined}
         className={cn('mp-topbar sticky top-0 z-40 flex items-center justify-between px-4 py-3', inShell && '!hidden')}
