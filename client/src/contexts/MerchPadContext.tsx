@@ -7,11 +7,11 @@ import React, { createContext, useContext, useEffect, useReducer, useCallback, u
 import { v4 as uuidv4 } from 'uuid';
 import {
   getDB, getDeviceId, getSetting, setSetting, enqueueSync, addAuditEntry,
-  getPendingSyncItems, markSyncItemDone, migrateStockTiers,
+  migrateStockTiers,
   Product, ProductVariant, Show, SaleSession, TallyBatch, StockAdjustment, AuditEntry,
   calcStockStatus, StockStatus, TeamMember, normalizeProduct,
 } from '../lib/db';
-import { startSyncWorker, stopSyncWorker, onSyncComplete } from '../lib/syncWorker';
+import { startSyncWorker } from '../lib/syncWorker';
 import { restoreProjectFromServer } from '../lib/restoreFromServer';
 import { useProjects } from './ProjectContext';
 
@@ -43,7 +43,6 @@ export interface AppState {
   tally: TallyState;
   syncStatus: SyncStatus;
   isLoading: boolean;
-  pendingSyncCount: number;
   settings: {
     undoEnabled: boolean;
     stockThresholdYellow: number;
@@ -80,7 +79,6 @@ type Action =
   | { type: 'TALLY_REMOVE_VARIANT'; payload: { variantId: string } }
   | { type: 'TALLY_CLEAR' }
   | { type: 'SET_SYNC_STATUS'; payload: SyncStatus }
-  | { type: 'SET_PENDING_SYNC_COUNT'; payload: number }
   | { type: 'SET_SETTINGS'; payload: Partial<AppState['settings']> }
   | { type: 'ADD_PRODUCT'; payload: Product }
   | { type: 'UPDATE_PRODUCT'; payload: Product }
@@ -178,9 +176,6 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'SET_SYNC_STATUS':
       return { ...state, syncStatus: action.payload };
-
-    case 'SET_PENDING_SYNC_COUNT':
-      return { ...state, pendingSyncCount: action.payload };
 
     case 'SET_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.payload } };
@@ -308,7 +303,6 @@ const initialState: AppState = {
   tally: { items: {}, lastAction: null },
   syncStatus: navigator.onLine ? 'online' : 'offline',
   isLoading: true,
-  pendingSyncCount: 0,
   settings: {
     undoEnabled: true,
     stockThresholdYellow: 0.3,
@@ -411,10 +405,6 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: 'SET_ACTIVE_SESSION', payload: projectActiveSessions[0] });
       }
 
-      // Count pending sync items
-      const pending = await getPendingSyncItems(projectId);
-      dispatch({ type: 'SET_PENDING_SYNC_COUNT', payload: pending.length });
-
       dispatch({ type: 'SET_LOADING', payload: false });
       } catch (err) {
         console.error('[MerchPad] Boot error:', err);
@@ -438,23 +428,9 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // ── Sync worker — starts/restarts when active project changes ────────────
+  // ── Sync worker: sends the account's changes, whichever project is open ──
 
-  useEffect(() => {
-    if (!activeProject) return;
-    const projectId = activeProject.id;
-
-    startSyncWorker(projectId);
-
-    const unsubscribe = onSyncComplete((pendingCount) => {
-      dispatch({ type: 'SET_PENDING_SYNC_COUNT', payload: pendingCount });
-    });
-
-    return () => {
-      stopSyncWorker();
-      unsubscribe();
-    };
-  }, [activeProject]);
+  useEffect(() => startSyncWorker(), []);
 
   // ── Actions ──────────────────────────────────────────────────────────────
 
@@ -658,8 +634,6 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     }
 
     await enqueueSync(projectId, 'tally_batch', batch);
-    const pending = await getPendingSyncItems(projectId);
-    dispatch({ type: 'SET_PENDING_SYNC_COUNT', payload: pending.length });
     return batch;
   }, []);
 
@@ -702,8 +676,6 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toISOString(),
     });
     await enqueueSync(projectId, 'tally_batch', voided);
-    const pending = await getPendingSyncItems(projectId);
-    dispatch({ type: 'SET_PENDING_SYNC_COUNT', payload: pending.length });
     return voided;
   }, []);
 
@@ -755,8 +727,6 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toISOString(),
     });
     await enqueueSync(batch.projectId, 'tally_batch', restored);
-    const pending = await getPendingSyncItems(batch.projectId);
-    dispatch({ type: 'SET_PENDING_SYNC_COUNT', payload: pending.length });
     return restored;
   }, []);
 

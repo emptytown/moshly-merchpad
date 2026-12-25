@@ -15,4 +15,11 @@ document.addEventListener("focusin", (e) => {
   el.addEventListener("mouseup", (ev) => ev.preventDefault(), { once: true });
 });
 
+// Keeps a copy of MerchPad on the device, so it opens without network (public/sw.js)
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("[MerchPad] No offline copy:", err));
+  // Ask the browser not to clear unsent sales when it is short of space
+  navigator.storage?.persist?.().catch(() => { /* not supported */ });
+}
+
 createRoot(document.getElementById("root")!).render(<App />);

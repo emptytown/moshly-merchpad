@@ -297,27 +297,68 @@ export async function upsertSettings(
 // Restore — returns all data for a project
 // ---------------------------------------------------------------------------
 
-export async function restoreProject(userId: string, projectId: string) {
-  const [products, shows, sessions, tallyBatches, stockAdjustments, teamMembers, settings] =
-    await Promise.all([
-      supabase.from("products").select("*").eq("user_id", userId).eq("project_id", projectId),
-      supabase.from("shows").select("*").eq("user_id", userId).eq("project_id", projectId),
-      supabase.from("sale_sessions").select("*").eq("user_id", userId).eq("project_id", projectId),
-      supabase.from("tally_batches").select("*").eq("user_id", userId).eq("project_id", projectId),
-      supabase.from("stock_adjustments").select("*").eq("user_id", userId).eq("project_id", projectId),
-      supabase.from("team_members").select("*").eq("user_id", userId).eq("project_id", projectId),
-      supabase.from("settings").select("*").eq("user_id", userId).eq("project_id", projectId),
-    ]);
+const PAGE_SIZE = 1000; // Supabase never answers more rows than this at once
 
-  return {
-    products: products.data ?? [],
-    shows: shows.data ?? [],
-    sessions: sessions.data ?? [],
-    tallyBatches: tallyBatches.data ?? [],
-    stockAdjustments: stockAdjustments.data ?? [],
-    teamMembers: teamMembers.data ?? [],
-    settings: settings.data ?? [],
-  };
+type Rows = Record<string, unknown>[];
+
+/** Every row of a project in a table. Throws rather than return part of them. */
+async function allProjectRows(table: string, key: string, userId: string, projectId: string): Promise<Rows> {
+  const rows: Rows = [];
+  for (;;) {
+    const { data, error } = await supabase.from(table).select("*")
+      .eq("user_id", userId).eq("project_id", projectId)
+      .order(key).range(rows.length, rows.length + PAGE_SIZE - 1);
+    if (error) throw new Error(`could not read ${table}: ${error.message}`);
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
+
+export async function restoreProject(userId: string, projectId: string) {
+  const read = (table: string, key = "id") => allProjectRows(table, key, userId, projectId);
+  const [products, shows, sessions, tallyBatches, stockAdjustments, teamMembers, settings] = await Promise.all([
+    read("products"), read("shows"), read("sale_sessions"), read("tally_batches"),
+    read("stock_adjustments"), read("team_members"), read("settings", "key"),
+  ]);
+  return { products, shows, sessions, tallyBatches, stockAdjustments, teamMembers, settings };
+}
+
+// ---------------------------------------------------------------------------
+// Projects — the list of an account's projects
+// ---------------------------------------------------------------------------
+
+/** The setting that holds a project's name, colour and whether it was deleted. */
+const PROJECT_SETTING = "project";
+
+/**
+ * Projects with products or shows, or that have been named. `info` is null for the ones saved
+ * before names were sent to the server.
+ */
+export async function listProjects(userId: string): Promise<Array<{ id: string; info: unknown }>> {
+  const [products, shows, named] = await Promise.all([
+    supabase.from("products").select("project_id").eq("user_id", userId),
+    supabase.from("shows").select("project_id").eq("user_id", userId),
+    supabase.from("settings").select("project_id, value").eq("user_id", userId).eq("key", PROJECT_SETTING),
+  ]);
+  const error = products.error ?? shows.error ?? named.error;
+  if (error) throw new Error(`listProjects failed: ${error.message}`);
+
+  const infos = new Map<string, unknown>();
+  for (const row of [...products.data!, ...shows.data!]) infos.set(row.project_id, null);
+  for (const row of named.data!) infos.set(row.project_id, row.value);
+  return Array.from(infos, ([id, info]) => ({ id, info }));
+}
+
+/** Of these row ids, how many were saved by this account and how many by others. */
+export async function countOwners(userId: string, ids: string[]): Promise<{ mine: number; others: number }> {
+  let mine = 0;
+  let others = 0;
+  for (const table of ["products", "shows", "sale_sessions"]) {
+    const { data, error } = await supabase.from(table).select("user_id").in("id", ids);
+    if (error) throw new Error(`countOwners could not read ${table}: ${error.message}`);
+    for (const row of data) row.user_id === userId ? mine++ : others++;
+  }
+  return { mine, others };
 }
 
 // ---------------------------------------------------------------------------

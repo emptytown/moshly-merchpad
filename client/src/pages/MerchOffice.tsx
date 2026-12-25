@@ -11,6 +11,7 @@ import { Plus, Minus, Trash2, Edit2, ChevronDown, ChevronUp, Package, Calendar, 
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { useProjects } from '../contexts/ProjectContext';
+import { accountKey } from '../lib/account';
 import { Product, Show, TeamMember, StockAdjustment, getDB } from '../lib/db';
 import { cn } from '../lib/utils';
 import { StockFixSheet, AddPlaceSheet, ProductMenu, StockHistory, placeStock, StockPlace } from '../components/ProductStock';
@@ -412,9 +413,9 @@ export default function MerchOffice() {
   const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€';
 
   // Selected show survives navigation (persisted per project); a running session always wins
-  const showKey = `mp_selected_show_${projectId}`;
+  const showKey = accountKey(`mp_selected_show_${projectId}`);
   const [pickedShowId, setPickedShowId] = useState<string>(() => {
-    try { return localStorage.getItem(`mp_selected_show_${projectId}`) ?? ''; } catch { return ''; }
+    try { return localStorage.getItem(showKey) ?? ''; } catch { return ''; }
   });
   const liveShowId = activeSession && activeSession.showId !== 'oneoff' ? activeSession.showId : undefined;
   const selectedShowId = liveShowId

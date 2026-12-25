@@ -2,9 +2,11 @@ import { Router } from "express";
 import {
   SyncItem,
   cleanupExpiredRows,
+  countOwners,
   deleteProduct,
   deleteShow,
   deleteTeamMember,
+  listProjects,
   restoreProject,
   upsertProduct,
   upsertSession,
@@ -32,7 +34,13 @@ syncRouter.post("/batch", async (req, res) => {
     return;
   }
 
-  const { items } = req.body as { items?: unknown[] };
+  const { items, userId: sender } = req.body as { items?: unknown[]; userId?: unknown };
+  // The page belongs to another account than the session (signed in again in another tab):
+  // its sales must not be saved under this one. Pages opened before this check existed send no userId.
+  if (sender !== undefined && sender !== userId) {
+    res.status(401).json({ error: "other_account" });
+    return;
+  }
   if (!Array.isArray(items) || items.length === 0) {
     res.status(400).json({ error: "items must be a non-empty array" });
     return;
@@ -71,6 +79,51 @@ syncRouter.post("/batch", async (req, res) => {
   }
 
   res.json({ processed, failed });
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/sync/projects
+// The account's projects, so that a new device gets all of them.
+// ---------------------------------------------------------------------------
+
+syncRouter.get("/projects", async (req, res) => {
+  const userId = getUserId(req);
+  if (!userId) {
+    res.status(401).json({ error: "no_session" });
+    return;
+  }
+  try {
+    res.json({ projects: await listProjects(userId) });
+  } catch (err) {
+    console.error("sync projects error", { userId, error: err instanceof Error ? err.message : err });
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/sync/owner { ids }
+// How many of these rows, found on a device, are this account's and how many are not.
+// ---------------------------------------------------------------------------
+
+const MAX_OWNER_IDS = 200;
+
+syncRouter.post("/owner", async (req, res) => {
+  const userId = getUserId(req);
+  if (!userId) {
+    res.status(401).json({ error: "no_session" });
+    return;
+  }
+  const ids = (req.body as { ids?: unknown }).ids;
+  if (!Array.isArray(ids) || ids.length > MAX_OWNER_IDS || ids.some((id) => typeof id !== "string")) {
+    res.status(400).json({ error: `ids must be an array of at most ${MAX_OWNER_IDS} strings` });
+    return;
+  }
+  try {
+    res.json(await countOwners(userId, ids as string[]));
+  } catch (err) {
+    console.error("sync owner error", { userId, error: err instanceof Error ? err.message : err });
+    res.status(500).json({ error: "server_error" });
+  }
 });
 
 // ---------------------------------------------------------------------------

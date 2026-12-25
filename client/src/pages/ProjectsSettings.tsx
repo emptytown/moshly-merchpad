@@ -224,8 +224,8 @@ export default function ProjectsSettings() {
   const [editingProject, setEditingProject] = useState<MerchPadProject | null>(null);
   const [creatingAtSlot, setCreatingAtSlot] = useState<number | null>(null);
 
-  // Fill 3 slots (empty slots = undefined)
-  const slots: (MerchPadProject | undefined)[] = Array.from({ length: MAX_LOCAL_PROJECTS }, (_, i) => localProjects[i]);
+  // At least 3 slots (empty slots = undefined); other devices may have added more
+  const slots: (MerchPadProject | undefined)[] = Array.from({ length: Math.max(MAX_LOCAL_PROJECTS, localProjects.length) }, (_, i) => localProjects[i]);
 
   function handleCreate(name: string, description: string, color: string) {
     const project = createLocalProject(name, description, color);

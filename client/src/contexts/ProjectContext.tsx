@@ -17,6 +17,9 @@ import {
   MAX_LOCAL_PROJECTS,
   PROJECT_COLORS,
 } from '../lib/projects';
+import { publishProject, refreshProjects } from '../lib/projectSync';
+
+const logPublishError = (err: unknown) => console.error('[MerchPad] Could not queue the project:', err);
 
 interface ProjectContextValue {
   localProjects: MerchPadProject[];
@@ -53,6 +56,20 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     ?? localProjects[0]
     ?? null;
 
+  // Projects made on the account's other devices
+  useEffect(() => {
+    refreshProjects()
+      .then((projects) => {
+        if (!projects) return;
+        // An unchanged project stays the same object: a new one would load its data again
+        setLocalProjects((before) => projects.map((project) => {
+          const same = before.find((p) => p.id === project.id);
+          return same && JSON.stringify(same) === JSON.stringify(project) ? same : project;
+        }));
+      })
+      .catch((err) => console.error('[MerchPad] Could not refresh the projects:', err));
+  }, []);
+
   const setActiveProject = useCallback((project: MerchPadProject) => {
     setActiveProjectId(project.id);
     setActiveProjectIdState(project.id);
@@ -74,10 +91,13 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     const updated = [...current, project];
     saveLocalProjects(updated);
     setLocalProjects(updated);
+    publishProject(project).catch(logPublishError);
     return project;
   }, []);
 
-  const updateLocalProject = useCallback((project: MerchPadProject) => {
+  const updateLocalProject = useCallback((edited: MerchPadProject) => {
+    const project = { ...edited, unnamed: undefined, updatedAt: new Date().toISOString() };
+    publishProject(project).catch(logPublishError);
     const updated = localProjects.map(p => p.id === project.id ? project : p);
     saveLocalProjects(updated);
     setLocalProjects(updated);
@@ -87,6 +107,8 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     // Cannot delete the last local project
     if (localProjects.filter(p => p.source === 'local').length <= 1) return;
     const updated = localProjects.filter(p => p.id !== id);
+    const deleted = localProjects.find(p => p.id === id);
+    if (deleted) publishProject({ ...deleted, updatedAt: new Date().toISOString() }, true).catch(logPublishError);
     saveLocalProjects(updated);
     setLocalProjects(updated);
     // If deleted project was active, switch to first available

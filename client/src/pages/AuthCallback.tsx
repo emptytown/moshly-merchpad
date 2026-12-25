@@ -11,6 +11,8 @@ export default function AuthCallback() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
+      // On a weak network, open with the session this device already has
+      signal: AbortSignal.timeout(12_000),
     })
       .then((r) => {
         if (r.ok) {
