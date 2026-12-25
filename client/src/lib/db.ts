@@ -565,9 +565,3 @@ export async function removeMockData(projectId: string): Promise<void> {
     if (MOCK_SHOW_NAMES.includes(s.name)) await db.delete('shows', s.id);
   }
 }
-
-export async function hasProducts(projectId: string): Promise<boolean> {
-  const db = await getDB();
-  const products = await db.getAllFromIndex('products', 'by-project', projectId);
-  return products.length > 0;
-}

@@ -13,7 +13,7 @@
 - 📶 **Offline-First Architecture**: All data is stored locally in IndexedDB. Transactions are queued and synced automatically when connectivity returns.
 - ⚡ **High-Velocity Tally**: Optimized for fast-paced environments with a tactile, high-density tally interface.
 - 📦 **Local Project Slots**: Support for up to 3 isolated local project workspaces.
-- 🔗 **Moshly Hub Integration**: (In Progress) Pull professional projects directly from your Moshly Hub dashboard.
+- 🔗 **Moshly sign-in**: Opens from moshly.io with your Moshly account.
 - 📊 **Real-time Stock Tracking**: Visual stock thresholds (Green/Yellow/Red) based on session snapshots.
 - 📁 **Master Catalogue**: Manage products, variants, and categories across different shows.
 - 📉 **Review & Archive**: End-of-sale summary with session duration, revenue breakdown, and top-performing items.
@@ -25,7 +25,7 @@
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | React 19, Tailwind CSS 4, shadcn/ui, Framer Motion |
+| **Frontend** | React 19, Tailwind CSS 4, shadcn/ui |
 | **Routing** | Wouter |
 | **State Management** | React Context + useReducer |
 | **Local Database** | IndexedDB via `idb` |
@@ -87,7 +87,6 @@ pnpm start
 │   │   └── pages/       # Screen definitions (Tally, Settings, etc.)
 ├── server/              # Express server for serving the static app
 ├── shared/              # Shared types and constants
-├── public/              # Static assets
 └── package.json         # Project dependencies and scripts
 ```
 
@@ -111,15 +110,6 @@ The UI follows the **Neon Ledger** approach:
 - **High Contrast**: Neon accents (Purple/Magenta) highlight primary actions.
 - **Tactile Feedback**: Every interaction provides immediate visual feedback, critical when haptic feedback might be missed in a loud venue.
 - **Information Density**: Numeric data uses `JetBrains Mono` for maximum clarity and alignment.
-
----
-
-## 🛣 Roadmap
-
-- [x] **Phase 1**: Device-scoped offline MVP (Active)
-- [ ] **Phase 2**: Moshly Hub OAuth & Hub Projects Integration
-- [ ] **Phase 3**: Multi-rep session sharing & synchronization
-- [ ] **Phase 4**: Advanced analytics and per-device PIN locks
 
 ---
 
