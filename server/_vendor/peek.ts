@@ -34,6 +34,8 @@ export interface PeekWipe {
   email?: string;
   /** Delete only what was created from this moment (ms) on: older data is not from the peek. */
   dataSince: number;
+  /** The account was deleted: everything goes (`dataSince` is 1), also what other tools share. */
+  accountDeleted?: boolean;
 }
 
 export interface PeekWiperOptions {

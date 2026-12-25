@@ -7,7 +7,7 @@ import { syncRouter } from "./sync.js";
 import { SESSION_COOKIE, issuedForThisApp, readSession, sessionSecret } from "./session.js";
 import { getQuotaOverview } from "./hub.js";
 import { peekEndOf, sessionLengthMs, startPeekWiper } from "./_vendor/peek.js";
-import { wipePeekData } from "./db.js";
+import { databaseIsUp, wipePeekData } from "./db.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,6 +40,12 @@ async function startServer() {
   }
 
   app.use("/api/sync", requireAuth, syncRouter);
+
+  // Is MerchPad up, with its database? Public, no user data. Read by the check in Moshly-Site.
+  app.get("/api/health", async (_req, res) => {
+    const up = await databaseIsUp();
+    res.status(up ? 200 : 503).json({ ok: up, database: up ? "up" : "down" });
+  });
 
   // SSO callback: MerchPad receives token from Hub and validates it server-side
   app.post("/api/auth/moshly-verify", async (req, res) => {
