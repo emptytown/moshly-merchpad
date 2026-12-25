@@ -622,8 +622,8 @@ textarea {
 .mp-stock-key { width: 10px; height: 10px; border-radius: 3px; border: 2px solid var(--nb-line);
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--nb-ink) 30%, transparent) 0 2px, transparent 2px 4px); }
 .mp-stock-key--road { background: var(--mp-primary-fill, var(--nb-lime)); }
-.mp-stock-flag { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; border: 2px solid var(--nb-line); background: var(--mp-warn, #ffb020); color: #000; }
-.mp-stock-flag.is-out { background: var(--destructive); color: #fff; }
+.mp-stock-flag { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; border: 2px solid var(--nb-line); background: #ffd23f; color: #111; }
+.mp-stock-flag.is-out { background: #d62f2f; color: #fff; }
 .mp-stock-changed { background: var(--mp-primary-fill, var(--nb-lime)); color: var(--nb-on, #000) !important; padding: 0 4px; border-radius: 4px; }
 
 /* Tally list view: ruled rows, sold (Tally) / basket (Register) counts as small tags */
