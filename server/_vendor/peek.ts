@@ -47,7 +47,7 @@ export interface PeekWiperOptions {
   intervalMs?: number;
 }
 
-const HOUR_MS = 60 * 60 * 1000;
+const CHECK_EVERY_MS = 2 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 
 /** Asks moshly.io what to wipe, wipes it and confirms each one. Returns how many were wiped. */
@@ -81,8 +81,10 @@ export async function runPeekWipes(options: PeekWiperOptions): Promise<number> {
 }
 
 /**
- * Runs the wipes when the server starts and every hour while it is up (Fly stops
- * idle machines, so the next start catches up). Does nothing without a secret.
+ * Runs the wipes when the server starts and every 2 minutes while it is up. Often, because Fly
+ * stops an idle machine after a few minutes: with a longer wait, a server that was already up
+ * when an account was deleted would stop before checking, and keep the data until the next visit.
+ * Does nothing without a secret.
  */
 export function startPeekWiper(options: PeekWiperOptions): void {
   if (!options.appSecret) return;
@@ -100,6 +102,6 @@ export function startPeekWiper(options: PeekWiperOptions): void {
     }
   };
   void run();
-  const timer = setInterval(run, options.intervalMs ?? HOUR_MS);
+  const timer = setInterval(run, options.intervalMs ?? CHECK_EVERY_MS);
   (timer as { unref?: () => void }).unref?.();
 }
