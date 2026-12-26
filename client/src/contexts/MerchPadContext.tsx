@@ -322,7 +322,10 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       const existingProducts = await db.getAllFromIndex('products', 'by-project', projectId);
       const existingShows = await db.getAllFromIndex('shows', 'by-project', projectId);
       const isEmptyProject = existingProducts.length === 0 && existingShows.length === 0;
-      if (isEmptyProject && navigator.onLine) {
+      // Emptied here a moment ago: the server may still hold what was deleted, and would bring it back
+      const deletionsWaiting = (await db.getAllFromIndex('syncQueue', 'by-project', projectId))
+        .some(i => i.type === 'product_delete' || i.type === 'show_delete');
+      if (isEmptyProject && !deletionsWaiting && navigator.onLine) {
         await restoreProjectFromServer(projectId);
       }
 
