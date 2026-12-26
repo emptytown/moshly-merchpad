@@ -1151,11 +1151,14 @@ export default function TallyCounter() {
 
   // Cumulative session-sold counts — persists across individual sales, resets only at session close
   const [sessionSold, setSessionSold] = useState<Record<string, number>>({});
+  // What those sales added up to, at the price each one was sold for
+  const [sessionTotalRevenue, setSessionTotalRevenue] = useState(0);
 
   // Restore sessionSold from database on mount or session change
   useEffect(() => {
     if (!activeSession) {
       setSessionSold({});
+      setSessionTotalRevenue(0);
       return;
     }
     let cancelled = false;
@@ -1172,6 +1175,7 @@ export default function TallyCounter() {
         });
       });
       setSessionSold(totals);
+      setSessionTotalRevenue(batches.reduce((sum, b) => b.status === 'voided' ? sum : sum + b.totalPrice, 0));
     }
     loadSessionTotals();
     return () => { cancelled = true; };
@@ -1230,11 +1234,6 @@ export default function TallyCounter() {
 
   // Session cumulative totals (Tally mode) — sum across all confirmed sales this session
   const sessionTotalUnits = Object.values(sessionSold).reduce((s, n) => s + n, 0);
-  const sessionTotalRevenue = Object.entries(sessionSold).reduce((sum, [vid, qty]) => {
-    // Search in state.products directly to ensure we find even suspended products that were sold
-    const v = state.products.flatMap(p => p.variants).find(vv => vv.id === vid);
-    return sum + (v ? v.price * qty : 0);
-  }, 0);
 
   // Basket items for modals / preview. Rows show the product above the variant so that
   // e.g. Tee "M" and Hoodie "M" are distinguishable (stored variantName is unchanged).
@@ -1287,6 +1286,7 @@ export default function TallyCounter() {
         snapshot.forEach(item => { next[item.variantId] = (next[item.variantId] ?? 0) + item.qty; });
         return next;
       });
+      setSessionTotalRevenue(total => total + batch.totalPrice);
       dispatch({ type: 'TALLY_CLEAR' });
       const change = moneyIn > 0 ? moneyIn - batch.totalPrice : 0;
       setShowRegisterModal(false);
@@ -1358,6 +1358,7 @@ export default function TallyCounter() {
     };
 
     setSessionSold(prev => ({ ...prev, [variantId]: (prev[variantId] ?? 0) + 1 }));
+    setSessionTotalRevenue(total => total + unitPrice);
 
     const batch = await confirmSale({ tallyOverride: instantTally });
     inFlightDebits.current[variantId] = Math.max(0, (inFlightDebits.current[variantId] ?? 0) - 1);
@@ -1377,6 +1378,7 @@ export default function TallyCounter() {
         }
         return next;
       });
+      setSessionTotalRevenue(total => total - unitPrice);
       toast.error(`Failed to record sale: no active session found.`, { duration: 3000 });
     }
   }, [dispatch, confirmSale, state.products, symbol, pushUndo]);
@@ -1391,6 +1393,7 @@ export default function TallyCounter() {
       });
       return next;
     });
+    setSessionTotalRevenue(total => total + sign * batch.totalPrice);
   }, []);
 
   // "Undone: …" toast with a Redo action that brings the sale back
