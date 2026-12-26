@@ -493,6 +493,12 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
   }, [activeProject]);
 
+  /** An amount for the activity log, in the project's currency. */
+  const money = (amount = 0) => {
+    const { currency } = stateRef.current.settings;
+    return `${currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'}${amount.toFixed(2)}`;
+  };
+
   /** Takes sold items out of road stock (-1), or puts them back (1). */
   const moveRoadStock = useCallback(async (items: TallyBatch['items'], sign: 1 | -1) => {
     for (const p of stateRef.current.products) {
@@ -571,7 +577,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       action: 'tally_confirmed',
       entityType: 'tally_batch',
       entityId: batch.id,
-      description: `Sale confirmed: ${totalItems} items · €${totalPrice.toFixed(2)} by ${repName}`,
+      description: `Sale confirmed: ${totalItems} items · ${money(totalPrice)} by ${repName}`,
       actorName: repName,
       newValue: batch.items,
       timestamp: now,
@@ -586,7 +592,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         action: 'sale_discounted',
         entityType: 'tally_batch',
         entityId: batch.id,
-        description: `Discount applied: €${opts.shortfallAmount?.toFixed(2)} shortfall${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
+        description: `Discount applied: ${money(opts.shortfallAmount)} shortfall${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
         actorName: repName,
         reason: opts.shortfallReason,
         timestamp: now,
@@ -600,7 +606,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         action: 'seller_debt_recorded',
         entityType: 'team_member',
         entityId: opts.shortfallMemberId,
-        description: `Seller debt: €${opts.shortfallAmount?.toFixed(2)} owed by ${member?.name ?? 'Unknown'}${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
+        description: `Seller debt: ${money(opts.shortfallAmount)} owed by ${member?.name ?? 'Unknown'}${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
         actorName: repName,
         reason: opts.shortfallReason,
         timestamp: now,
@@ -634,7 +640,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       action: 'tally_voided',
       entityType: 'tally_batch',
       entityId: last.id,
-      description: `Sale undone: ${last.totalItems} items · €${last.totalPrice.toFixed(2)} by ${repName}`,
+      description: `Sale undone: ${last.totalItems} items · ${money(last.totalPrice)} by ${repName}`,
       actorName: repName,
       oldValue: last.items,
       timestamp: new Date().toISOString(),
@@ -673,7 +679,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       action: 'tally_confirmed',
       entityType: 'tally_batch',
       entityId: batch.id,
-      description: `Sale restored (redo): ${batch.totalItems} items · €${batch.totalPrice.toFixed(2)}`,
+      description: `Sale restored (redo): ${batch.totalItems} items · ${money(batch.totalPrice)}`,
       actorName: repName || activeSession?.repName || 'Unknown',
       newValue: batch.items,
       timestamp: new Date().toISOString(),

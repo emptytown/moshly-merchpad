@@ -557,7 +557,7 @@ export default function DetailInfo() {
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="time" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `€${v}`} />
+                    <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `${formatCurrency(0, currency)[0]}${v}`} />
                     <Tooltip content={<ChartTooltip />} />
                     <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--mp-accent)" strokeWidth={2}
                       fill="url(#revGrad)" dot={false} activeDot={{ r: 4, fill: 'var(--mp-accent)' }} />
