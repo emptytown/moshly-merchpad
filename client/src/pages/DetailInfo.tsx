@@ -292,19 +292,15 @@ export default function DetailInfo() {
     // Time filter
     entries = entries.filter(e => inTimeRange(e.timestamp));
 
-    // Product filter
-    if (filterProduct !== 'all') {
-      entries = entries.filter(e => {
-        const items = e.newValue as Array<{ variantId: string }> | undefined;
-        return items?.some(i => variantProductMap.get(i.variantId)?.productId === filterProduct);
-      });
-    }
-
-    // Tag filter
-    if (filterCategory !== 'all') {
-      entries = entries.filter(e => {
-        const items = e.newValue as Array<{ variantId: string }> | undefined;
-        return items?.some(i => variantProductMap.get(i.variantId)?.tags.includes(filterCategory));
+    // Product and tag filters: keep the matching lines only, a sale can hold other products too
+    if (filterProduct !== 'all' || filterCategory !== 'all') {
+      entries = entries.flatMap(e => {
+        const items = (e.newValue as Array<{ variantId: string }> | undefined)?.filter(i => {
+          const p = variantProductMap.get(i.variantId);
+          return !!p && (filterProduct === 'all' || p.productId === filterProduct)
+            && (filterCategory === 'all' || p.tags.includes(filterCategory));
+        });
+        return items?.length ? [{ ...e, newValue: items }] : [];
       });
     }
 
