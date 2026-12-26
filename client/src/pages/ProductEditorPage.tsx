@@ -267,7 +267,9 @@ export default function ProductEditorPage() {
       if (v.id !== id) return v;
       if (f === 'price') return { ...v, price: parseMoney(raw) };
       if (f === 'unitCost') return { ...v, unitCost: parseCost(raw) };
-      return { ...v, ...stockFields(parseQty(raw)) };
+      // Only the count shown: what the variant holds in the other place stays as it is
+      const n = parseQty(raw);
+      return isWarehouse ? { ...v, initialStock: n, warehouseStock: n } : { ...v, initialStock: n, currentStock: n, roadStock: n };
     }));
   }
 
