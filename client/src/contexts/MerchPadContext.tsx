@@ -13,6 +13,7 @@ import {
 } from '../lib/db';
 import { startSyncWorker } from '../lib/syncWorker';
 import { restoreProjectFromServer } from '../lib/restoreFromServer';
+import { toCents } from '../lib/utils';
 import { useProjects } from './ProjectContext';
 
 // ── Tally State ────────────────────────────────────────────────────────────
@@ -540,7 +541,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     const projectId = activeSession.projectId;
     const now = new Date().toISOString();
     const totalItems = items.reduce((s, i) => s + i.qty, 0);
-    const totalPrice = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+    const totalPrice = toCents(items.reduce((s, i) => s + i.qty * i.unitPrice, 0));
 
     const batch: TallyBatch = {
       id: uuidv4(),
@@ -857,7 +858,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     const items = Object.values(stateRef.current.tally.items);
     return {
       units: items.reduce((s, i) => s + i.qty, 0),
-      revenue: items.reduce((s, i) => s + i.qty * i.unitPrice, 0),
+      revenue: toCents(items.reduce((s, i) => s + i.qty * i.unitPrice, 0)),
     };
   }, []);
 
