@@ -255,8 +255,8 @@ export default function DetailInfo() {
     () => new Set(products.flatMap(p => p.variants.map(v => v.id))),
     [products]);
 
-  // Every confirmed (not undone) sale of this project, unfiltered — shared with the Sessions tab
-  const projectSaleEntries = useMemo(() => {
+  // Every confirmed (not undone) sale, newest first — what the exports hold
+  const confirmedSales = useMemo(() => {
     // A sale can be undone (tally_voided) and redone (tally_confirmed again) — keep each sale
     // once, at its original time, and only if its latest event is a confirm.
     const byBatch = new Map<string, { first: AuditEntry; lastAction: string; lastTs: string }>();
@@ -270,21 +270,20 @@ export default function DetailInfo() {
       if (e.action === 'tally_confirmed' && e.timestamp < cur.first.timestamp) cur.first = e;
       if (e.timestamp >= cur.lastTs) { cur.lastAction = e.action; cur.lastTs = e.timestamp; }
     }
-    let entries = Array.from(byBatch.values())
+    return Array.from(byBatch.values())
       .filter(b => b.lastAction === 'tally_confirmed' && b.first.action === 'tally_confirmed')
-      .map(b => b.first);
+      .map(b => b.first)
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  }, [auditEntries]);
 
-    // Project guard: keep only sale lines for this project's variants
-    entries = entries.flatMap(e => {
-      const items = e.newValue as Array<{ variantId: string }> | undefined;
-      if (!Array.isArray(items)) return [];
-      const own = items.filter(i => projectVariantIds.has(i.variantId));
-      if (own.length === 0) return [];
-      return own.length === items.length ? [e] : [{ ...e, newValue: own }];
-    });
-
-    return entries;
-  }, [auditEntries, projectVariantIds]);
+  // The same, unfiltered but only with lines for this project's variants — shared with the Sessions tab
+  const projectSaleEntries = useMemo(() => confirmedSales.flatMap(e => {
+    const items = e.newValue as Array<{ variantId: string }> | undefined;
+    if (!Array.isArray(items)) return [];
+    const own = items.filter(i => projectVariantIds.has(i.variantId));
+    if (own.length === 0) return [];
+    return own.length === items.length ? [e] : [{ ...e, newValue: own }];
+  }), [confirmedSales, projectVariantIds]);
 
   const filteredSaleEntries = useMemo(() => {
     let entries = projectSaleEntries;
@@ -438,7 +437,7 @@ export default function DetailInfo() {
           </h1>
         </div>
         <div className="mt-1">
-          <ExportButton auditEntries={auditEntries} />
+          <ExportButton auditEntries={confirmedSales} />
         </div>
       </div>
 
