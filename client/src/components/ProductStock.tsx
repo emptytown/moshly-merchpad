@@ -81,12 +81,19 @@ export function Sheet({ title, aside, onClose, children }: { title: string; asid
 
 /** Confirmation row at the foot of a sheet: Cancel 30%, the action 70% */
 export function SheetActions({ onCancel, onConfirm, disabled, children }: {
-  onCancel: () => void; onConfirm: () => void; disabled?: boolean; children: React.ReactNode;
+  onCancel: () => void; onConfirm: () => void | Promise<void>; disabled?: boolean; children: React.ReactNode;
 }) {
+  const working = useRef(false); // a double tap must not move or correct the stock twice
+  async function confirm() {
+    if (working.current) return;
+    working.current = true;
+    try { await onConfirm(); }
+    finally { setTimeout(() => { working.current = false; }, 300); } // once the sheet is off the screen
+  }
   return (
     <div className="grid grid-cols-[3fr_7fr] gap-3">
       <button type="button" onClick={onCancel} className="mp-step h-12 rounded-lg text-base font-bold">Cancel</button>
-      <button type="button" onClick={onConfirm} disabled={disabled}
+      <button type="button" onClick={confirm} disabled={disabled}
         className="mp-btn-primary h-12 rounded-lg text-base font-black disabled:opacity-40">{children}</button>
     </div>
   );

@@ -4,7 +4,7 @@
  * Features: items editor, show selector, stats summary, past registers
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { v4 as uuidv4 } from 'uuid';
 import { Plus, Minus, Trash2, Edit2, ChevronDown, ChevronUp, Package, Calendar, TrendingUp, X, Check, Zap, Store, ArrowRightLeft, Warehouse, Truck, Sliders, Phone, Mail, UserCheck, UserX, ShoppingBag, Clock, DollarSign, Pencil, Download, AlertTriangle } from 'lucide-react';
@@ -476,16 +476,23 @@ export default function MerchOffice() {
     });
   }
 
+  const movingStock = useRef(false); // a double tap must not move the units twice
   async function confirmTransfer(product: typeof products[0]) {
+    if (movingStock.current) return;
     const variantsWithDeltas = product.variants.filter(v => (transferDeltas[v.id] ?? 0) !== 0);
     if (variantsWithDeltas.length === 0) { toast('No units to transfer'); return; }
-    for (const variant of variantsWithDeltas) {
-      const delta = transferDeltas[variant.id];
-      const direction = delta > 0 ? 'to_road' : 'to_warehouse';
-      await transferStock(variant.id, product.id, variant.name, direction, Math.abs(delta));
+    movingStock.current = true;
+    try {
+      for (const variant of variantsWithDeltas) {
+        const delta = transferDeltas[variant.id];
+        const direction = delta > 0 ? 'to_road' : 'to_warehouse';
+        await transferStock(variant.id, product.id, variant.name, direction, Math.abs(delta));
+      }
+      toast.success('Stock transferred');
+      closeTransferPanel();
+    } finally {
+      setTimeout(() => { movingStock.current = false; }, 300); // once the panel is off the screen
     }
-    toast.success('Stock transferred');
-    closeTransferPanel();
   }
 
 
