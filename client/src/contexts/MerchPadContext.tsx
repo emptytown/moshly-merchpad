@@ -316,12 +316,15 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
   // ── Boot ────────────────────────────────────────────────────────────────
 
+  const activeProjectId = activeProject?.id;
   useEffect(() => {
+    let cancelled = false; // another project was opened while this one was loading
     async function boot() {
-      if (!activeProject) return;
+      if (!activeProjectId) return;
+      dispatch({ type: 'SET_LOADING', payload: true });
       try {
       const db = await getDB();
-      const projectId = activeProject.id;
+      const projectId = activeProjectId;
 
       // Restore from server only when this device has NO local data at all for this
       // project (new device / cleared storage). Checking both products AND shows
@@ -361,6 +364,8 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       const warehouseEnabled = warehouseEnabledSetting ?? warehouseHasStock;
 
       const teamMembers = await db.getAllFromIndex('teamMembers', 'by-project', projectId);
+      const activeSessions = await db.getAllFromIndex('sessions', 'by-status', 'active');
+      if (cancelled) return;
       dispatch({ type: 'SET_PRODUCTS', payload: products });
       dispatch({ type: 'SET_SHOWS', payload: shows });
       dispatch({ type: 'SET_TEAM_MEMBERS', payload: teamMembers });
@@ -372,25 +377,25 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         defaultStockLocation: warehouseEnabled || warehouseHasStock ? defaultStockLocation : 'road',
         warehouseEnabled: warehouseEnabled || warehouseHasStock, warehouseName,
       } });
-      // Restore active session if anyy
-      const activeSessions = await db.getAllFromIndex('sessions', 'by-status', 'active');
-      const projectActiveSessions = activeSessions.filter(s => s.projectId === projectId);
-      if (projectActiveSessions.length > 0) {
-        // Pick the most recently started session — IndexedDB index order is by uuid (random),
-        // so [0] could be an old, never-closed session with stale sales.
-        projectActiveSessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-        dispatch({ type: 'SET_ACTIVE_SESSION', payload: projectActiveSessions[0] });
-      }
+      // The project's running session, or none: a session of the project that was open before must
+      // not stay. Pick the most recently started one — IndexedDB index order is by uuid (random),
+      // so [0] could be an old, never-closed session with stale sales.
+      const newest = activeSessions
+        .filter(s => s.projectId === projectId)
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+      dispatch({ type: 'SET_ACTIVE_SESSION', payload: newest ?? null });
 
       dispatch({ type: 'SET_LOADING', payload: false });
       } catch (err) {
         console.error('[MerchPad] Boot error:', err);
+        if (cancelled) return;
         // Still clear loading so the UI renders instead of hanging forever
         dispatch({ type: 'SET_LOADING', payload: false });
       }
     }
     boot();
-  }, [activeProject]);
+    return () => { cancelled = true; };
+  }, [activeProjectId]);
 
   // ── Online/Offline detection ─────────────────────────────────────────────
 
@@ -471,7 +476,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_REP_NAME', payload: repName });
 
     return session;
-  }, []);
+  }, [activeProject]);
 
   const endSession = useCallback(async () => {
     const session = stateRef.current.activeSession;
