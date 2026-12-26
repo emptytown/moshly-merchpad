@@ -68,6 +68,28 @@ export function startSyncWorker(): () => void {
   };
 }
 
+/** The record an item saves: a product, a sale… Starting and ending a session save the same one. */
+function recordOf({ id, projectId, type, payload }: SyncQueueItem): string {
+  const { id: recordId, key } = payload as { id?: string; key?: string };
+  return [type.replace(/_(upsert|update|delete|start|end)$/, ''), projectId, recordId ?? key ?? id].join(':');
+}
+
+/**
+ * Each item holds its whole record, so only the last one of a record counts. The ones before it
+ * must not be sent: if one failed and the last did not, the next try would put the old one back.
+ * The last one takes the place of the first, so a session still goes before its sales.
+ */
+export function latestOfEach(items: SyncQueueItem[]): { latest: SyncQueueItem[]; replaced: SyncQueueItem[] } {
+  const byRecord = new Map<string, SyncQueueItem>();
+  const replaced: SyncQueueItem[] = [];
+  for (const item of items) {
+    const before = byRecord.get(recordOf(item));
+    if (before) replaced.push(before);
+    byRecord.set(recordOf(item), item);
+  }
+  return { latest: Array.from(byRecord.values()), replaced };
+}
+
 let isSyncing = false;
 
 async function flushQueue(): Promise<void> {
@@ -75,7 +97,8 @@ async function flushQueue(): Promise<void> {
   isSyncing = true;
 
   try {
-    const pending = await getPendingSyncItems();
+    const { latest: pending, replaced } = latestOfEach(await getPendingSyncItems());
+    await Promise.all(replaced.map(({ id }) => markSyncItemDone(id)));
     setSyncState({ pending: pending.length });
     if (!navigator.onLine) {
       setSyncState({ problem: 'offline' });

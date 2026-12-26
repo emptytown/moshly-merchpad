@@ -1,5 +1,5 @@
 import { getDB } from './db';
-import type { Product, Show, SaleSession, TallyBatch, StockAdjustment, TeamMember } from './db';
+import type { Product, Show, SaleSession, TallyBatch, StockAdjustment, TeamMember, AuditEntry } from './db';
 
 // ---------------------------------------------------------------------------
 // Types returned by Supabase (snake_case columns)
@@ -83,7 +83,12 @@ export async function restoreProjectFromServer(projectId: string): Promise<boole
     writes.push(db.put('sessions', mapSession(row)));
   }
   for (const row of payload.tallyBatches) {
-    writes.push(db.put('tallyBatches', mapTallyBatch(row)));
+    const sale = mapTallyBatch(row);
+    // Stats read the activity log, which the server does not keep: write each sale back into it
+    if (sale.status !== 'voided' && !(await db.get('tallyBatches', sale.id))) {
+      writes.push(db.put('auditLog', saleEntry(sale)));
+    }
+    writes.push(db.put('tallyBatches', sale));
   }
   for (const row of payload.stockAdjustments) {
     writes.push(db.put('stockAdjustments', mapStockAdjustment(row)));
@@ -172,6 +177,23 @@ function mapTallyBatch(r: DbTallyBatch): TallyBatch {
     shortfallReason: r.shortfall_reason,
     shortfallMemberId: r.shortfall_member_id,
     confirmedAt: r.confirmed_at,
+  };
+}
+
+function saleEntry(sale: TallyBatch): AuditEntry {
+  return {
+    id: `restored:${sale.id}`,
+    projectId: sale.projectId,
+    sessionId: sale.sessionId,
+    showId: sale.showId,
+    deviceId: sale.deviceId,
+    action: 'tally_confirmed',
+    entityType: 'tally_batch',
+    entityId: sale.id,
+    description: `Sale confirmed: ${sale.totalItems} items by ${sale.repName}`,
+    actorName: sale.repName,
+    newValue: sale.items,
+    timestamp: new Date(sale.confirmedAt).toISOString(),
   };
 }
 

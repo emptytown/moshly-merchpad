@@ -255,8 +255,8 @@ export default function DetailInfo() {
     () => new Set(products.flatMap(p => p.variants.map(v => v.id))),
     [products]);
 
-  // Every confirmed (not undone) sale of this project, unfiltered — shared with the Sessions tab
-  const projectSaleEntries = useMemo(() => {
+  // Every confirmed (not undone) sale, newest first — what the exports hold
+  const confirmedSales = useMemo(() => {
     // A sale can be undone (tally_voided) and redone (tally_confirmed again) — keep each sale
     // once, at its original time, and only if its latest event is a confirm.
     const byBatch = new Map<string, { first: AuditEntry; lastAction: string; lastTs: string }>();
@@ -270,21 +270,20 @@ export default function DetailInfo() {
       if (e.action === 'tally_confirmed' && e.timestamp < cur.first.timestamp) cur.first = e;
       if (e.timestamp >= cur.lastTs) { cur.lastAction = e.action; cur.lastTs = e.timestamp; }
     }
-    let entries = Array.from(byBatch.values())
+    return Array.from(byBatch.values())
       .filter(b => b.lastAction === 'tally_confirmed' && b.first.action === 'tally_confirmed')
-      .map(b => b.first);
+      .map(b => b.first)
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  }, [auditEntries]);
 
-    // Project guard: keep only sale lines for this project's variants
-    entries = entries.flatMap(e => {
-      const items = e.newValue as Array<{ variantId: string }> | undefined;
-      if (!Array.isArray(items)) return [];
-      const own = items.filter(i => projectVariantIds.has(i.variantId));
-      if (own.length === 0) return [];
-      return own.length === items.length ? [e] : [{ ...e, newValue: own }];
-    });
-
-    return entries;
-  }, [auditEntries, projectVariantIds]);
+  // The same, unfiltered but only with lines for this project's variants — shared with the Sessions tab
+  const projectSaleEntries = useMemo(() => confirmedSales.flatMap(e => {
+    const items = e.newValue as Array<{ variantId: string }> | undefined;
+    if (!Array.isArray(items)) return [];
+    const own = items.filter(i => projectVariantIds.has(i.variantId));
+    if (own.length === 0) return [];
+    return own.length === items.length ? [e] : [{ ...e, newValue: own }];
+  }), [confirmedSales, projectVariantIds]);
 
   const filteredSaleEntries = useMemo(() => {
     let entries = projectSaleEntries;
@@ -292,19 +291,15 @@ export default function DetailInfo() {
     // Time filter
     entries = entries.filter(e => inTimeRange(e.timestamp));
 
-    // Product filter
-    if (filterProduct !== 'all') {
-      entries = entries.filter(e => {
-        const items = e.newValue as Array<{ variantId: string }> | undefined;
-        return items?.some(i => variantProductMap.get(i.variantId)?.productId === filterProduct);
-      });
-    }
-
-    // Tag filter
-    if (filterCategory !== 'all') {
-      entries = entries.filter(e => {
-        const items = e.newValue as Array<{ variantId: string }> | undefined;
-        return items?.some(i => variantProductMap.get(i.variantId)?.tags.includes(filterCategory));
+    // Product and tag filters: keep the matching lines only, a sale can hold other products too
+    if (filterProduct !== 'all' || filterCategory !== 'all') {
+      entries = entries.flatMap(e => {
+        const items = (e.newValue as Array<{ variantId: string }> | undefined)?.filter(i => {
+          const p = variantProductMap.get(i.variantId);
+          return !!p && (filterProduct === 'all' || p.productId === filterProduct)
+            && (filterCategory === 'all' || p.tags.includes(filterCategory));
+        });
+        return items?.length ? [{ ...e, newValue: items }] : [];
       });
     }
 
@@ -353,7 +348,8 @@ export default function DetailInfo() {
       const items = e.newValue as Array<{ qty: number; unitPrice: number }> | undefined;
       if (items) for (const i of items) { buckets[key].revenue += i.qty * i.unitPrice; buckets[key].units += i.qty; }
     }
-    return Object.values(buckets).sort((a, b) => a.time.localeCompare(b.time));
+    // By moment, not by clock label: a night's sales go past midnight
+    return Object.entries(buckets).sort(([a], [b]) => a.localeCompare(b)).map(([, bucket]) => bucket);
   }, [filteredSaleEntries]);
 
   // ── Revenue by product ─────────────────────────────────────────────────
@@ -442,7 +438,7 @@ export default function DetailInfo() {
           </h1>
         </div>
         <div className="mt-1">
-          <ExportButton auditEntries={auditEntries} />
+          <ExportButton auditEntries={confirmedSales} />
         </div>
       </div>
 
@@ -561,7 +557,7 @@ export default function DetailInfo() {
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="time" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `€${v}`} />
+                    <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `${formatCurrency(0, currency)[0]}${v}`} />
                     <Tooltip content={<ChartTooltip />} />
                     <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--mp-accent)" strokeWidth={2}
                       fill="url(#revGrad)" dot={false} activeDot={{ r: 4, fill: 'var(--mp-accent)' }} />

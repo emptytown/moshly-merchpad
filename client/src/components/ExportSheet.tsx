@@ -116,6 +116,7 @@ function DateRangePicker({ onExport, onBack }: DateRangePickerProps) {
 // ── Main component ─────────────────────────────────────────────────────────
 
 interface ExportSheetProps {
+  /** Confirmed, not undone sales, newest first */
   auditEntries: AuditEntry[];
 }
 
@@ -152,8 +153,9 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
   }
 
   function exportDateRange(from: string, to: string) {
-    const fromDate = new Date(from);
-    const toDate = new Date(to); toDate.setHours(23, 59, 59, 999);
+    // With a time, a date is read in the phone's time zone; without one, as UTC
+    const fromDate = new Date(`${from}T00:00:00`);
+    const toDate = new Date(`${to}T23:59:59.999`);
     const filtered = auditEntries.filter(e => {
       if (e.action !== 'tally_confirmed') return false;
       const d = new Date(e.timestamp);

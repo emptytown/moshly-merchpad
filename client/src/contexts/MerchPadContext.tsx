@@ -7,12 +7,13 @@ import React, { createContext, useContext, useEffect, useReducer, useCallback, u
 import { v4 as uuidv4 } from 'uuid';
 import {
   getDB, getDeviceId, getSetting, setSetting, enqueueSync, addAuditEntry,
-  migrateStockTiers,
+  migrateStockTiers, changeProduct, setSaleVoided, withStockDelta,
   Product, ProductVariant, Show, SaleSession, TallyBatch, StockAdjustment, AuditEntry,
   calcStockStatus, StockStatus, TeamMember, normalizeProduct,
 } from '../lib/db';
 import { startSyncWorker } from '../lib/syncWorker';
 import { restoreProjectFromServer } from '../lib/restoreFromServer';
+import { toCents } from '../lib/utils';
 import { useProjects } from './ProjectContext';
 
 // ── Tally State ────────────────────────────────────────────────────────────
@@ -26,7 +27,8 @@ export interface TallyItem {
 
 export interface TallyState {
   items: Record<string, TallyItem>; // variantId → TallyItem
-  lastAction: { variantId: string; variantName: string; action: '+1' | '-1'; timestamp: string } | null;
+  /** The basket before each tap, oldest first, so that Undo can walk back through all of them. */
+  history: Array<TallyState['items']>;
 }
 
 // ── App State ──────────────────────────────────────────────────────────────
@@ -85,7 +87,6 @@ type Action =
   | { type: 'DELETE_PRODUCT'; payload: string }
   | { type: 'ADD_SHOW'; payload: Show }
   | { type: 'UPDATE_SHOW'; payload: Show }
-  | { type: 'UPDATE_VARIANT_STOCK'; payload: { variantId: string; productId: string; delta: number; stockLocation?: 'road' | 'warehouse' } }
   | { type: 'SET_TEAM_MEMBERS'; payload: TeamMember[] }
   | { type: 'UPSERT_TEAM_MEMBER'; payload: TeamMember }
   | { type: 'DELETE_TEAM_MEMBER'; payload: string }
@@ -106,7 +107,7 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, repName: action.payload };
 
     case 'SET_ACTIVE_SESSION':
-      return { ...state, activeSession: action.payload, tally: { items: {}, lastAction: null } };
+      return { ...state, activeSession: action.payload, tally: { items: {}, history: [] } };
 
     case 'TALLY_INCREMENT': {
       const { variantId, variantName, unitPrice } = action.payload;
@@ -123,13 +124,13 @@ function reducer(state: AppState, action: Action): AppState {
               unitPrice,
             },
           },
-          lastAction: { variantId, variantName, action: '+1', timestamp: new Date().toISOString() },
+          history: [...state.tally.history, state.tally.items],
         },
       };
     }
 
     case 'TALLY_DECREMENT': {
-      const { variantId, variantName } = action.payload;
+      const { variantId } = action.payload;
       const existing = state.tally.items[variantId];
       if (!existing || existing.qty <= 0) return state;
       const newQty = existing.qty - 1;
@@ -143,31 +144,19 @@ function reducer(state: AppState, action: Action): AppState {
         ...state,
         tally: {
           items: newItems,
-          lastAction: { variantId, variantName, action: '-1', timestamp: new Date().toISOString() },
+          history: [...state.tally.history, state.tally.items],
         },
       };
     }
 
     case 'TALLY_UNDO_LAST': {
-      if (!state.tally.lastAction) return state;
-      const { variantId } = state.tally.lastAction;
-      const existing = state.tally.items[variantId];
-      if (!existing) return state;
-      const newQty = existing.qty - 1;
-      const newItems = { ...state.tally.items };
-      if (newQty <= 0) {
-        delete newItems[variantId];
-      } else {
-        newItems[variantId] = { ...existing, qty: newQty };
-      }
-      return {
-        ...state,
-        tally: { items: newItems, lastAction: null },
-      };
+      const before = state.tally.history[state.tally.history.length - 1];
+      if (!before) return state;
+      return { ...state, tally: { items: before, history: state.tally.history.slice(0, -1) } };
     }
 
     case 'TALLY_CLEAR':
-      return { ...state, tally: { items: {}, lastAction: null } };
+      return { ...state, tally: { items: {}, history: [] } };
     case 'TALLY_REMOVE_VARIANT': {
       const newItems = { ...state.tally.items };
       delete newItems[action.payload.variantId];
@@ -219,28 +208,6 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'DELETE_TEAM_MEMBER':
       return { ...state, teamMembers: state.teamMembers.filter(m => m.id !== action.payload) };
-
-    case 'UPDATE_VARIANT_STOCK': {
-      const { variantId, productId, delta, stockLocation = 'road' } = action.payload;
-      return {
-        ...state,
-        products: state.products.map(p => {
-          if (p.id !== productId) return p;
-          return {
-            ...p,
-            variants: p.variants.map(v => {
-              if (v.id !== variantId) return v;
-              if (stockLocation === 'warehouse') {
-                const newWarehouseStock = Math.max(0, (v.warehouseStock ?? 0) + delta);
-                return { ...v, warehouseStock: newWarehouseStock };
-              }
-              const newRoadStock = Math.max(0, (v.roadStock ?? v.currentStock) + delta);
-              return { ...v, currentStock: newRoadStock, roadStock: newRoadStock };
-            }),
-          };
-        }),
-      };
-    }
 
     default:
       return state;
@@ -300,7 +267,7 @@ const initialState: AppState = {
   shows: [],
   teamMembers: [],
   activeSession: null,
-  tally: { items: {}, lastAction: null },
+  tally: { items: {}, history: [] },
   syncStatus: navigator.onLine ? 'online' : 'offline',
   isLoading: true,
   settings: {
@@ -339,12 +306,15 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
   // ── Boot ────────────────────────────────────────────────────────────────
 
+  const activeProjectId = activeProject?.id;
   useEffect(() => {
+    let cancelled = false; // another project was opened while this one was loading
     async function boot() {
-      if (!activeProject) return;
+      if (!activeProjectId) return;
+      dispatch({ type: 'SET_LOADING', payload: true });
       try {
       const db = await getDB();
-      const projectId = activeProject.id;
+      const projectId = activeProjectId;
 
       // Restore from server only when this device has NO local data at all for this
       // project (new device / cleared storage). Checking both products AND shows
@@ -353,7 +323,10 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       const existingProducts = await db.getAllFromIndex('products', 'by-project', projectId);
       const existingShows = await db.getAllFromIndex('shows', 'by-project', projectId);
       const isEmptyProject = existingProducts.length === 0 && existingShows.length === 0;
-      if (isEmptyProject && navigator.onLine) {
+      // Emptied here a moment ago: the server may still hold what was deleted, and would bring it back
+      const deletionsWaiting = (await db.getAllFromIndex('syncQueue', 'by-project', projectId))
+        .some(i => i.type === 'product_delete' || i.type === 'show_delete');
+      if (isEmptyProject && !deletionsWaiting && navigator.onLine) {
         await restoreProjectFromServer(projectId);
       }
 
@@ -384,6 +357,8 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       const warehouseEnabled = warehouseEnabledSetting ?? warehouseHasStock;
 
       const teamMembers = await db.getAllFromIndex('teamMembers', 'by-project', projectId);
+      const activeSessions = await db.getAllFromIndex('sessions', 'by-status', 'active');
+      if (cancelled) return;
       dispatch({ type: 'SET_PRODUCTS', payload: products });
       dispatch({ type: 'SET_SHOWS', payload: shows });
       dispatch({ type: 'SET_TEAM_MEMBERS', payload: teamMembers });
@@ -395,25 +370,25 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         defaultStockLocation: warehouseEnabled || warehouseHasStock ? defaultStockLocation : 'road',
         warehouseEnabled: warehouseEnabled || warehouseHasStock, warehouseName,
       } });
-      // Restore active session if anyy
-      const activeSessions = await db.getAllFromIndex('sessions', 'by-status', 'active');
-      const projectActiveSessions = activeSessions.filter(s => s.projectId === projectId);
-      if (projectActiveSessions.length > 0) {
-        // Pick the most recently started session — IndexedDB index order is by uuid (random),
-        // so [0] could be an old, never-closed session with stale sales.
-        projectActiveSessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-        dispatch({ type: 'SET_ACTIVE_SESSION', payload: projectActiveSessions[0] });
-      }
+      // The project's running session, or none: a session of the project that was open before must
+      // not stay. Pick the most recently started one — IndexedDB index order is by uuid (random),
+      // so [0] could be an old, never-closed session with stale sales.
+      const newest = activeSessions
+        .filter(s => s.projectId === projectId)
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+      dispatch({ type: 'SET_ACTIVE_SESSION', payload: newest ?? null });
 
       dispatch({ type: 'SET_LOADING', payload: false });
       } catch (err) {
         console.error('[MerchPad] Boot error:', err);
+        if (cancelled) return;
         // Still clear loading so the UI renders instead of hanging forever
         dispatch({ type: 'SET_LOADING', payload: false });
       }
     }
     boot();
-  }, [activeProject]);
+    return () => { cancelled = true; };
+  }, [activeProjectId]);
 
   // ── Online/Offline detection ─────────────────────────────────────────────
 
@@ -494,7 +469,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_REP_NAME', payload: repName });
 
     return session;
-  }, []);
+  }, [activeProject]);
 
   const endSession = useCallback(async () => {
     const session = stateRef.current.activeSession;
@@ -519,6 +494,37 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
   }, [activeProject]);
 
+  /** An amount for the activity log, in the project's currency. */
+  const money = (amount = 0) => {
+    const { currency } = stateRef.current.settings;
+    return `${currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€'}${amount.toFixed(2)}`;
+  };
+
+  /** Takes sold items out of road stock (-1), or puts them back (1). */
+  const moveRoadStock = useCallback(async (items: TallyBatch['items'], sign: 1 | -1) => {
+    for (const p of stateRef.current.products) {
+      const own = items.filter(i => p.variants.some(v => v.id === i.variantId));
+      if (own.length === 0) continue;
+      const saved = await changeProduct(p.id, product =>
+        own.reduce((acc, i) => withStockDelta(acc, i.variantId, sign * i.qty), product));
+      if (!saved) continue;
+      dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
+      // The server keeps stock inside the product, so it needs the new counts too
+      await enqueueSync(saved.projectId, 'product_upsert', saved);
+    }
+  }, []);
+
+  /** Adds to what a seller owes; a negative amount takes it off again. */
+  const recordSellerDebt = useCallback(async (memberId: string, amount: number) => {
+    const db = await getDB();
+    const member = await db.get('teamMembers', memberId);
+    if (!member) return;
+    const updated: TeamMember = { ...member, totalDebt: Math.max(0, (member.totalDebt ?? 0) + amount), updatedAt: new Date().toISOString() };
+    await db.put('teamMembers', updated);
+    await enqueueSync(member.projectId, 'team_member_upsert', updated);
+    dispatch({ type: 'UPSERT_TEAM_MEMBER', payload: updated });
+  }, []);
+
   const confirmSale = useCallback(async (opts?: {
     shortfallType?: 'discount' | 'seller_debt';
     shortfallAmount?: number;
@@ -535,7 +541,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     const projectId = activeSession.projectId;
     const now = new Date().toISOString();
     const totalItems = items.reduce((s, i) => s + i.qty, 0);
-    const totalPrice = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+    const totalPrice = toCents(items.reduce((s, i) => s + i.qty * i.unitPrice, 0));
 
     const batch: TallyBatch = {
       id: uuidv4(),
@@ -563,32 +569,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
     await db.put('tallyBatches', batch);
 
-    // Decrement stock using in-memory state (avoids DB read race) then persist to DB
-    const updatedProductsMap = new Map<string, Product>();
-
-    for (const item of items) {
-      for (const p of stateProducts) {
-        const v = p.variants.find(v => v.id === item.variantId);
-        if (v) {
-          const currentProduct = updatedProductsMap.get(p.id) || p;
-          const existingVariant = currentProduct.variants.find(vv => vv.id === v.id);
-          const newRoadStock = Math.max(0, (existingVariant?.roadStock ?? existingVariant?.currentStock ?? v.currentStock) - item.qty);
-
-          const updatedProduct = {
-            ...currentProduct,
-            variants: currentProduct.variants.map(pv =>
-              pv.id === v.id ? { ...pv, currentStock: newRoadStock, roadStock: newRoadStock } : pv
-            ),
-          };
-          updatedProductsMap.set(p.id, updatedProduct);
-          dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId: v.id, productId: p.id, delta: -item.qty } });
-        }
-      }
-    }
-
-    for (const p of Array.from(updatedProductsMap.values())) {
-      await db.put('products', p);
-    }
+    await moveRoadStock(batch.items, -1);
 
     await addAuditEntry(projectId, {
       sessionId: activeSession.id,
@@ -597,7 +578,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       action: 'tally_confirmed',
       entityType: 'tally_batch',
       entityId: batch.id,
-      description: `Sale confirmed: ${totalItems} items · €${totalPrice.toFixed(2)} by ${repName}`,
+      description: `Sale confirmed: ${totalItems} items · ${money(totalPrice)} by ${repName}`,
       actorName: repName,
       newValue: batch.items,
       timestamp: now,
@@ -612,7 +593,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         action: 'sale_discounted',
         entityType: 'tally_batch',
         entityId: batch.id,
-        description: `Discount applied: €${opts.shortfallAmount?.toFixed(2)} shortfall${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
+        description: `Discount applied: ${money(opts.shortfallAmount)} shortfall${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
         actorName: repName,
         reason: opts.shortfallReason,
         timestamp: now,
@@ -626,7 +607,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         action: 'seller_debt_recorded',
         entityType: 'team_member',
         entityId: opts.shortfallMemberId,
-        description: `Seller debt: €${opts.shortfallAmount?.toFixed(2)} owed by ${member?.name ?? 'Unknown'}${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
+        description: `Seller debt: ${money(opts.shortfallAmount)} owed by ${member?.name ?? 'Unknown'}${opts.shortfallReason ? ` — ${opts.shortfallReason}` : ''}`,
         actorName: repName,
         reason: opts.shortfallReason,
         timestamp: now,
@@ -639,29 +620,19 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
   // Void one sale of the active session: mark it voided and put its items back in road stock
   const voidSale = useCallback(async (batchId: string): Promise<TallyBatch | null> => {
-    const { activeSession, repName, products: stateProducts } = stateRef.current;
+    const { activeSession, repName } = stateRef.current;
     if (!activeSession) return null;
     const db = await getDB();
     const last = await db.get('tallyBatches', batchId);
-    if (!last || last.status === 'voided' || last.sessionId !== activeSession.id) return null;
-
-    const voided: TallyBatch = { ...last, status: 'voided' };
-    await db.put('tallyBatches', voided);
+    if (!last || last.sessionId !== activeSession.id) return null;
+    const voided = await setSaleVoided(batchId, true);
+    if (!voided) return null;
 
     const projectId = activeSession.projectId;
-    const updated = new Map<string, Product>();
-    for (const item of last.items) {
-      for (const p of stateProducts) {
-        const v = p.variants.find(pv => pv.id === item.variantId);
-        if (!v) continue;
-        const cur = updated.get(p.id) || p;
-        const ev = cur.variants.find(pv => pv.id === v.id)!;
-        const newRoad = (ev.roadStock ?? ev.currentStock) + item.qty;
-        updated.set(p.id, { ...cur, variants: cur.variants.map(pv => pv.id === v.id ? { ...pv, currentStock: newRoad, roadStock: newRoad } : pv) });
-        dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId: v.id, productId: p.id, delta: item.qty } });
-      }
+    await moveRoadStock(last.items, 1);
+    if (last.shortfallType === 'seller_debt' && last.shortfallMemberId) {
+      await recordSellerDebt(last.shortfallMemberId, -(last.shortfallAmount ?? 0));
     }
-    for (const p of Array.from(updated.values())) await db.put('products', p);
 
     await addAuditEntry(projectId, {
       sessionId: activeSession.id,
@@ -670,7 +641,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       action: 'tally_voided',
       entityType: 'tally_batch',
       entityId: last.id,
-      description: `Sale undone: ${last.totalItems} items · €${last.totalPrice.toFixed(2)} by ${repName}`,
+      description: `Sale undone: ${last.totalItems} items · ${money(last.totalPrice)} by ${repName}`,
       actorName: repName,
       oldValue: last.items,
       timestamp: new Date().toISOString(),
@@ -693,26 +664,14 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
   // Redo: bring a voided sale back (status pending again) and take its items out of road stock again
   const restoreVoidedSale = useCallback(async (batchId: string): Promise<TallyBatch | null> => {
-    const { activeSession, repName, products: stateProducts } = stateRef.current;
-    const db = await getDB();
-    const batch = await db.get('tallyBatches', batchId);
-    if (!batch || batch.status !== 'voided') return null;
-    const restored: TallyBatch = { ...batch, status: 'pending' };
-    await db.put('tallyBatches', restored);
+    const { activeSession, repName } = stateRef.current;
+    const batch = await setSaleVoided(batchId, false);
+    if (!batch) return null;
 
-    const updated = new Map<string, Product>();
-    for (const item of batch.items) {
-      for (const p of stateProducts) {
-        const v = p.variants.find(pv => pv.id === item.variantId);
-        if (!v) continue;
-        const cur = updated.get(p.id) || p;
-        const ev = cur.variants.find(pv => pv.id === v.id)!;
-        const newRoad = Math.max(0, (ev.roadStock ?? ev.currentStock) - item.qty);
-        updated.set(p.id, { ...cur, variants: cur.variants.map(pv => pv.id === v.id ? { ...pv, currentStock: newRoad, roadStock: newRoad } : pv) });
-        dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId: v.id, productId: p.id, delta: -item.qty } });
-      }
+    await moveRoadStock(batch.items, -1);
+    if (batch.shortfallType === 'seller_debt' && batch.shortfallMemberId) {
+      await recordSellerDebt(batch.shortfallMemberId, batch.shortfallAmount ?? 0);
     }
-    for (const p of Array.from(updated.values())) await db.put('products', p);
 
     await addAuditEntry(batch.projectId, {
       sessionId: batch.sessionId,
@@ -721,13 +680,13 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       action: 'tally_confirmed',
       entityType: 'tally_batch',
       entityId: batch.id,
-      description: `Sale restored (redo): ${batch.totalItems} items · €${batch.totalPrice.toFixed(2)}`,
+      description: `Sale restored (redo): ${batch.totalItems} items · ${money(batch.totalPrice)}`,
       actorName: repName || activeSession?.repName || 'Unknown',
       newValue: batch.items,
       timestamp: new Date().toISOString(),
     });
-    await enqueueSync(batch.projectId, 'tally_batch', restored);
-    return restored;
+    await enqueueSync(batch.projectId, 'tally_batch', batch);
+    return batch;
   }, []);
 
   const adjustStock = useCallback(async (
@@ -764,25 +723,11 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     await db.put('stockAdjustments', adjustment);
     await enqueueSync(projectId, 'stock_adjustment', adjustment);
 
-    // Update product stock in IDB and optimistically in state
-    const allProducts = await db.getAllFromIndex('products', 'by-project', projectId);
-    for (const p of allProducts) {
-      if (p.id !== productId) continue;
-      const v = p.variants.find(pv => pv.id === variantId);
-      if (v) {
-        if (stockLocation === 'warehouse') {
-          v.warehouseStock = Math.max(0, (v.warehouseStock ?? 0) + delta);
-        } else {
-          const newRoadStock = Math.max(0, (v.roadStock ?? v.currentStock) + delta);
-          v.currentStock = newRoadStock;
-          v.roadStock = newRoadStock;
-        }
-        p.updatedAt = now;
-        await db.put('products', p);
-        // The server keeps stock inside the product, so it needs the new counts too
-        await enqueueSync(projectId, 'product_upsert', p);
-        dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId, productId, delta, stockLocation } });
-      }
+    const saved = await changeProduct(productId, p => ({ ...withStockDelta(p, variantId, delta, stockLocation), updatedAt: now }));
+    if (saved) {
+      // The server keeps stock inside the product, so it needs the new counts too
+      await enqueueSync(projectId, 'product_upsert', saved);
+      dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
     }
 
     await addAuditEntry(projectId, {
@@ -876,16 +821,6 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     return { shifts, hoursWorked, totalItems, totalRevenue };
   }, [activeProject]);
 
-  const recordSellerDebt = useCallback(async (memberId: string, amount: number) => {
-    if (!activeProject) return;
-    const db = await getDB();
-    const member = await db.get('teamMembers', memberId);
-    if (!member) return;
-    const updated: TeamMember = { ...member, totalDebt: (member.totalDebt ?? 0) + amount, updatedAt: new Date().toISOString() };
-    await db.put('teamMembers', updated);
-    dispatch({ type: 'UPSERT_TEAM_MEMBER', payload: updated });
-  }, [activeProject]);
-
   const saveShow = useCallback(async (show: Show) => {
     if (!activeProject) return;
     const db = await getDB();
@@ -904,7 +839,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
   // reactive `state` so Tally cards re-render with fresh stock after each confirmed sale.
   const getVariantStockStatus = (variant: ProductVariant): StockStatus => {
     const { activeSession, settings, products } = state;
-    // Use the live currentStock from the products array (updated via UPDATE_VARIANT_STOCK dispatch)
+    // Use the live currentStock from the products array (kept up to date by every stock change)
     const liveVariant = products.flatMap(p => p.variants).find(v => v.id === variant.id) ?? variant;
     const initial = activeSession?.stockSnapshot[variant.id] ?? liveVariant.initialStock;
     const current = liveVariant.roadStock ?? liveVariant.currentStock;
@@ -923,7 +858,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     const items = Object.values(stateRef.current.tally.items);
     return {
       units: items.reduce((s, i) => s + i.qty, 0),
-      revenue: items.reduce((s, i) => s + i.qty * i.unitPrice, 0),
+      revenue: toCents(items.reduce((s, i) => s + i.qty * i.unitPrice, 0)),
     };
   }, []);
 
@@ -947,46 +882,28 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     note?: string
   ) => {
     if (!activeProject) return;
-    const db = await getDB();
     const projectId = activeProject.id;
     const { repName } = stateRef.current;
     const now = new Date().toISOString();
 
-    // Find the product and variant in current state
-    // Read from IndexedDB: several moves in a row (Stock page) must each see the previous one
-    const product = (await db.get('products', productId)) ?? stateRef.current.products.find(p => p.id === productId);
-    if (!product) return;
-    const variant = product.variants.find(v => v.id === variantId);
-    if (!variant) return;
-
-    const warehouseStock = variant.warehouseStock ?? 0;
-    const roadStock = variant.roadStock ?? variant.currentStock;
-
-    let newWarehouse = warehouseStock;
-    let newRoad = roadStock;
-
-    if (direction === 'to_road') {
-      const transfer = Math.min(qty, warehouseStock);
-      newWarehouse = warehouseStock - transfer;
-      newRoad = roadStock + transfer;
-    } else {
-      const transfer = Math.min(qty, roadStock);
-      newRoad = roadStock - transfer;
-      newWarehouse = warehouseStock + transfer;
-    }
-
-    // Build updated product
-    const updatedProduct: Product = {
+    // Counts before and after, read inside the transaction: several moves in a row (Stock page),
+    // or a sale in the middle of one, must each see the previous one
+    let warehouseStock = 0, roadStock = 0, newWarehouse = 0, newRoad = 0;
+    const updatedProduct = await changeProduct(productId, product => ({
       ...product,
-      variants: product.variants.map(v =>
-        v.id === variantId
-          ? { ...v, warehouseStock: newWarehouse, roadStock: newRoad, currentStock: newRoad }
-          : v
-      ),
+      variants: product.variants.map(v => {
+        if (v.id !== variantId) return v;
+        warehouseStock = v.warehouseStock ?? 0;
+        roadStock = v.roadStock ?? v.currentStock;
+        const toRoad = direction === 'to_road' ? Math.min(qty, warehouseStock) : -Math.min(qty, roadStock);
+        newWarehouse = warehouseStock - toRoad;
+        newRoad = roadStock + toRoad;
+        return { ...v, warehouseStock: newWarehouse, roadStock: newRoad, currentStock: newRoad };
+      }),
       updatedAt: now,
-    };
+    }));
+    if (!updatedProduct) return;
 
-    await db.put('products', updatedProduct);
     await enqueueSync(projectId, 'product_upsert', updatedProduct);
     dispatch({ type: 'UPDATE_PRODUCT', payload: updatedProduct });
 
