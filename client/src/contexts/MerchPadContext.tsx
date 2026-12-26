@@ -515,6 +515,17 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  /** Adds to what a seller owes; a negative amount takes it off again. */
+  const recordSellerDebt = useCallback(async (memberId: string, amount: number) => {
+    const db = await getDB();
+    const member = await db.get('teamMembers', memberId);
+    if (!member) return;
+    const updated: TeamMember = { ...member, totalDebt: Math.max(0, (member.totalDebt ?? 0) + amount), updatedAt: new Date().toISOString() };
+    await db.put('teamMembers', updated);
+    await enqueueSync(member.projectId, 'team_member_upsert', updated);
+    dispatch({ type: 'UPSERT_TEAM_MEMBER', payload: updated });
+  }, []);
+
   const confirmSale = useCallback(async (opts?: {
     shortfallType?: 'discount' | 'seller_debt';
     shortfallAmount?: number;
@@ -620,6 +631,9 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
     const projectId = activeSession.projectId;
     await moveRoadStock(last.items, 1);
+    if (last.shortfallType === 'seller_debt' && last.shortfallMemberId) {
+      await recordSellerDebt(last.shortfallMemberId, -(last.shortfallAmount ?? 0));
+    }
 
     await addAuditEntry(projectId, {
       sessionId: activeSession.id,
@@ -656,6 +670,9 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     if (!batch) return null;
 
     await moveRoadStock(batch.items, -1);
+    if (batch.shortfallType === 'seller_debt' && batch.shortfallMemberId) {
+      await recordSellerDebt(batch.shortfallMemberId, batch.shortfallAmount ?? 0);
+    }
 
     await addAuditEntry(batch.projectId, {
       sessionId: batch.sessionId,
@@ -803,16 +820,6 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       }
     }
     return { shifts, hoursWorked, totalItems, totalRevenue };
-  }, [activeProject]);
-
-  const recordSellerDebt = useCallback(async (memberId: string, amount: number) => {
-    if (!activeProject) return;
-    const db = await getDB();
-    const member = await db.get('teamMembers', memberId);
-    if (!member) return;
-    const updated: TeamMember = { ...member, totalDebt: (member.totalDebt ?? 0) + amount, updatedAt: new Date().toISOString() };
-    await db.put('teamMembers', updated);
-    dispatch({ type: 'UPSERT_TEAM_MEMBER', payload: updated });
   }, [activeProject]);
 
   const saveShow = useCallback(async (show: Show) => {
