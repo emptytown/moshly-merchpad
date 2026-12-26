@@ -1268,12 +1268,18 @@ export default function TallyCounter() {
     }
   }, [dispatch, basketHasRoom]);
 
+  // A second tap on Complete Sale while the first is being saved must not sell the basket again
+  const savingSale = useRef(false);
   const finishSale = useCallback(async (
     moneyIn: number,
     opts?: Parameters<typeof confirmSale>[0]
-  ) => {
+  ): Promise<TallyBatch | null> => {
+    if (savingSale.current) return null;
+    savingSale.current = true;
+    // Released a moment later: by then the basket is empty on screen and the sheet is closed
+    const release = () => setTimeout(() => { savingSale.current = false; }, 300);
     const snapshot = Object.values(tally.items).filter(i => i.qty > 0);
-    const batch = await confirmSale(opts);
+    const batch = await confirmSale(opts).finally(release);
     if (batch) {
       pushUndo('sale', batch.id);
       setSessionSold(prev => {
@@ -1298,6 +1304,7 @@ export default function TallyCounter() {
       );
       setTimeout(() => setJustConfirmed(false), 2000);
     }
+    return batch;
   }, [confirmSale, tally.items, dispatch, symbol, pushUndo]);
 
   // Register confirm (with cash amount)
@@ -1324,7 +1331,8 @@ export default function TallyCounter() {
 
   const handleShortfallDebt = useCallback(async (memberId: string, memberName: string, reason?: string) => {
     const shortfall = totalRevenue - pendingMoneyIn;
-    await finishSale(pendingMoneyIn, { shortfallType: 'seller_debt', shortfallAmount: shortfall, shortfallReason: reason, shortfallMemberId: memberId });
+    const sale = await finishSale(pendingMoneyIn, { shortfallType: 'seller_debt', shortfallAmount: shortfall, shortfallReason: reason, shortfallMemberId: memberId });
+    if (!sale) return;
     await recordSellerDebt(memberId, shortfall);
     toast(`${memberName} owes ${symbol}${shortfall.toFixed(2)}`, { duration: 3000 });
   }, [finishSale, recordSellerDebt, totalRevenue, pendingMoneyIn, symbol]);
