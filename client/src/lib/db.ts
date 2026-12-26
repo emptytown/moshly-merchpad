@@ -371,6 +371,46 @@ export function calcStockStatus(current: number, initial: number): StockStatus {
   return 'low';
 }
 
+/**
+ * Reads, changes and saves a product in one transaction. Two sales tapped one right after the
+ * other must each see the stock the other one left. Returns the saved product.
+ */
+export async function changeProduct(id: string, change: (product: Product) => Product): Promise<Product | undefined> {
+  const tx = (await getDB()).transaction('products', 'readwrite');
+  const product = await tx.store.get(id);
+  const changed = product && change(product);
+  if (changed) await tx.store.put(changed);
+  await tx.done;
+  return changed;
+}
+
+/**
+ * Voids a sale, or brings a voided one back, in one transaction, so that a double tap moves its
+ * stock once. Returns the saved sale, or undefined if there was nothing to change.
+ */
+export async function setSaleVoided(id: string, voided: boolean): Promise<TallyBatch | undefined> {
+  const tx = (await getDB()).transaction('tallyBatches', 'readwrite');
+  const sale = await tx.store.get(id);
+  const changed = sale && (sale.status === 'voided') !== voided
+    ? { ...sale, status: voided ? 'voided' as const : 'pending' as const } : undefined;
+  if (changed) await tx.store.put(changed);
+  await tx.done;
+  return changed;
+}
+
+/** Adds `delta` units (negative: takes them out) to a variant's stock in one place, never below 0. */
+export function withStockDelta(product: Product, variantId: string, delta: number, place: 'road' | 'warehouse' = 'road'): Product {
+  return {
+    ...product,
+    variants: product.variants.map(v => {
+      if (v.id !== variantId) return v;
+      if (place === 'warehouse') return { ...v, warehouseStock: Math.max(0, (v.warehouseStock ?? 0) + delta) };
+      const road = Math.max(0, (v.roadStock ?? v.currentStock) + delta);
+      return { ...v, currentStock: road, roadStock: road };
+    }),
+  };
+}
+
 /** Migrate existing variants that lack warehouseStock / roadStock fields */
 export async function migrateStockTiers(): Promise<void> {
   const db = await getDB();

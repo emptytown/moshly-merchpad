@@ -7,7 +7,7 @@ import React, { createContext, useContext, useEffect, useReducer, useCallback, u
 import { v4 as uuidv4 } from 'uuid';
 import {
   getDB, getDeviceId, getSetting, setSetting, enqueueSync, addAuditEntry,
-  migrateStockTiers,
+  migrateStockTiers, changeProduct, setSaleVoided, withStockDelta,
   Product, ProductVariant, Show, SaleSession, TallyBatch, StockAdjustment, AuditEntry,
   calcStockStatus, StockStatus, TeamMember, normalizeProduct,
 } from '../lib/db';
@@ -85,7 +85,6 @@ type Action =
   | { type: 'DELETE_PRODUCT'; payload: string }
   | { type: 'ADD_SHOW'; payload: Show }
   | { type: 'UPDATE_SHOW'; payload: Show }
-  | { type: 'UPDATE_VARIANT_STOCK'; payload: { variantId: string; productId: string; delta: number; stockLocation?: 'road' | 'warehouse' } }
   | { type: 'SET_TEAM_MEMBERS'; payload: TeamMember[] }
   | { type: 'UPSERT_TEAM_MEMBER'; payload: TeamMember }
   | { type: 'DELETE_TEAM_MEMBER'; payload: string }
@@ -219,28 +218,6 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'DELETE_TEAM_MEMBER':
       return { ...state, teamMembers: state.teamMembers.filter(m => m.id !== action.payload) };
-
-    case 'UPDATE_VARIANT_STOCK': {
-      const { variantId, productId, delta, stockLocation = 'road' } = action.payload;
-      return {
-        ...state,
-        products: state.products.map(p => {
-          if (p.id !== productId) return p;
-          return {
-            ...p,
-            variants: p.variants.map(v => {
-              if (v.id !== variantId) return v;
-              if (stockLocation === 'warehouse') {
-                const newWarehouseStock = Math.max(0, (v.warehouseStock ?? 0) + delta);
-                return { ...v, warehouseStock: newWarehouseStock };
-              }
-              const newRoadStock = Math.max(0, (v.roadStock ?? v.currentStock) + delta);
-              return { ...v, currentStock: newRoadStock, roadStock: newRoadStock };
-            }),
-          };
-        }),
-      };
-    }
 
     default:
       return state;
@@ -519,6 +496,17 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_ACTIVE_SESSION', payload: null });
   }, [activeProject]);
 
+  /** Takes sold items out of road stock (-1), or puts them back (1). */
+  const moveRoadStock = useCallback(async (items: TallyBatch['items'], sign: 1 | -1) => {
+    for (const p of stateRef.current.products) {
+      const own = items.filter(i => p.variants.some(v => v.id === i.variantId));
+      if (own.length === 0) continue;
+      const saved = await changeProduct(p.id, product =>
+        own.reduce((acc, i) => withStockDelta(acc, i.variantId, sign * i.qty), product));
+      if (saved) dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
+    }
+  }, []);
+
   const confirmSale = useCallback(async (opts?: {
     shortfallType?: 'discount' | 'seller_debt';
     shortfallAmount?: number;
@@ -563,32 +551,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
     await db.put('tallyBatches', batch);
 
-    // Decrement stock using in-memory state (avoids DB read race) then persist to DB
-    const updatedProductsMap = new Map<string, Product>();
-
-    for (const item of items) {
-      for (const p of stateProducts) {
-        const v = p.variants.find(v => v.id === item.variantId);
-        if (v) {
-          const currentProduct = updatedProductsMap.get(p.id) || p;
-          const existingVariant = currentProduct.variants.find(vv => vv.id === v.id);
-          const newRoadStock = Math.max(0, (existingVariant?.roadStock ?? existingVariant?.currentStock ?? v.currentStock) - item.qty);
-
-          const updatedProduct = {
-            ...currentProduct,
-            variants: currentProduct.variants.map(pv =>
-              pv.id === v.id ? { ...pv, currentStock: newRoadStock, roadStock: newRoadStock } : pv
-            ),
-          };
-          updatedProductsMap.set(p.id, updatedProduct);
-          dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId: v.id, productId: p.id, delta: -item.qty } });
-        }
-      }
-    }
-
-    for (const p of Array.from(updatedProductsMap.values())) {
-      await db.put('products', p);
-    }
+    await moveRoadStock(batch.items, -1);
 
     await addAuditEntry(projectId, {
       sessionId: activeSession.id,
@@ -639,29 +602,16 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
   // Void one sale of the active session: mark it voided and put its items back in road stock
   const voidSale = useCallback(async (batchId: string): Promise<TallyBatch | null> => {
-    const { activeSession, repName, products: stateProducts } = stateRef.current;
+    const { activeSession, repName } = stateRef.current;
     if (!activeSession) return null;
     const db = await getDB();
     const last = await db.get('tallyBatches', batchId);
-    if (!last || last.status === 'voided' || last.sessionId !== activeSession.id) return null;
-
-    const voided: TallyBatch = { ...last, status: 'voided' };
-    await db.put('tallyBatches', voided);
+    if (!last || last.sessionId !== activeSession.id) return null;
+    const voided = await setSaleVoided(batchId, true);
+    if (!voided) return null;
 
     const projectId = activeSession.projectId;
-    const updated = new Map<string, Product>();
-    for (const item of last.items) {
-      for (const p of stateProducts) {
-        const v = p.variants.find(pv => pv.id === item.variantId);
-        if (!v) continue;
-        const cur = updated.get(p.id) || p;
-        const ev = cur.variants.find(pv => pv.id === v.id)!;
-        const newRoad = (ev.roadStock ?? ev.currentStock) + item.qty;
-        updated.set(p.id, { ...cur, variants: cur.variants.map(pv => pv.id === v.id ? { ...pv, currentStock: newRoad, roadStock: newRoad } : pv) });
-        dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId: v.id, productId: p.id, delta: item.qty } });
-      }
-    }
-    for (const p of Array.from(updated.values())) await db.put('products', p);
+    await moveRoadStock(last.items, 1);
 
     await addAuditEntry(projectId, {
       sessionId: activeSession.id,
@@ -693,26 +643,11 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
 
   // Redo: bring a voided sale back (status pending again) and take its items out of road stock again
   const restoreVoidedSale = useCallback(async (batchId: string): Promise<TallyBatch | null> => {
-    const { activeSession, repName, products: stateProducts } = stateRef.current;
-    const db = await getDB();
-    const batch = await db.get('tallyBatches', batchId);
-    if (!batch || batch.status !== 'voided') return null;
-    const restored: TallyBatch = { ...batch, status: 'pending' };
-    await db.put('tallyBatches', restored);
+    const { activeSession, repName } = stateRef.current;
+    const batch = await setSaleVoided(batchId, false);
+    if (!batch) return null;
 
-    const updated = new Map<string, Product>();
-    for (const item of batch.items) {
-      for (const p of stateProducts) {
-        const v = p.variants.find(pv => pv.id === item.variantId);
-        if (!v) continue;
-        const cur = updated.get(p.id) || p;
-        const ev = cur.variants.find(pv => pv.id === v.id)!;
-        const newRoad = Math.max(0, (ev.roadStock ?? ev.currentStock) - item.qty);
-        updated.set(p.id, { ...cur, variants: cur.variants.map(pv => pv.id === v.id ? { ...pv, currentStock: newRoad, roadStock: newRoad } : pv) });
-        dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId: v.id, productId: p.id, delta: -item.qty } });
-      }
-    }
-    for (const p of Array.from(updated.values())) await db.put('products', p);
+    await moveRoadStock(batch.items, -1);
 
     await addAuditEntry(batch.projectId, {
       sessionId: batch.sessionId,
@@ -726,8 +661,8 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       newValue: batch.items,
       timestamp: new Date().toISOString(),
     });
-    await enqueueSync(batch.projectId, 'tally_batch', restored);
-    return restored;
+    await enqueueSync(batch.projectId, 'tally_batch', batch);
+    return batch;
   }, []);
 
   const adjustStock = useCallback(async (
@@ -764,25 +699,11 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     await db.put('stockAdjustments', adjustment);
     await enqueueSync(projectId, 'stock_adjustment', adjustment);
 
-    // Update product stock in IDB and optimistically in state
-    const allProducts = await db.getAllFromIndex('products', 'by-project', projectId);
-    for (const p of allProducts) {
-      if (p.id !== productId) continue;
-      const v = p.variants.find(pv => pv.id === variantId);
-      if (v) {
-        if (stockLocation === 'warehouse') {
-          v.warehouseStock = Math.max(0, (v.warehouseStock ?? 0) + delta);
-        } else {
-          const newRoadStock = Math.max(0, (v.roadStock ?? v.currentStock) + delta);
-          v.currentStock = newRoadStock;
-          v.roadStock = newRoadStock;
-        }
-        p.updatedAt = now;
-        await db.put('products', p);
-        // The server keeps stock inside the product, so it needs the new counts too
-        await enqueueSync(projectId, 'product_upsert', p);
-        dispatch({ type: 'UPDATE_VARIANT_STOCK', payload: { variantId, productId, delta, stockLocation } });
-      }
+    const saved = await changeProduct(productId, p => ({ ...withStockDelta(p, variantId, delta, stockLocation), updatedAt: now }));
+    if (saved) {
+      // The server keeps stock inside the product, so it needs the new counts too
+      await enqueueSync(projectId, 'product_upsert', saved);
+      dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
     }
 
     await addAuditEntry(projectId, {
@@ -904,7 +825,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
   // reactive `state` so Tally cards re-render with fresh stock after each confirmed sale.
   const getVariantStockStatus = (variant: ProductVariant): StockStatus => {
     const { activeSession, settings, products } = state;
-    // Use the live currentStock from the products array (updated via UPDATE_VARIANT_STOCK dispatch)
+    // Use the live currentStock from the products array (kept up to date by every stock change)
     const liveVariant = products.flatMap(p => p.variants).find(v => v.id === variant.id) ?? variant;
     const initial = activeSession?.stockSnapshot[variant.id] ?? liveVariant.initialStock;
     const current = liveVariant.roadStock ?? liveVariant.currentStock;
@@ -947,46 +868,28 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     note?: string
   ) => {
     if (!activeProject) return;
-    const db = await getDB();
     const projectId = activeProject.id;
     const { repName } = stateRef.current;
     const now = new Date().toISOString();
 
-    // Find the product and variant in current state
-    // Read from IndexedDB: several moves in a row (Stock page) must each see the previous one
-    const product = (await db.get('products', productId)) ?? stateRef.current.products.find(p => p.id === productId);
-    if (!product) return;
-    const variant = product.variants.find(v => v.id === variantId);
-    if (!variant) return;
-
-    const warehouseStock = variant.warehouseStock ?? 0;
-    const roadStock = variant.roadStock ?? variant.currentStock;
-
-    let newWarehouse = warehouseStock;
-    let newRoad = roadStock;
-
-    if (direction === 'to_road') {
-      const transfer = Math.min(qty, warehouseStock);
-      newWarehouse = warehouseStock - transfer;
-      newRoad = roadStock + transfer;
-    } else {
-      const transfer = Math.min(qty, roadStock);
-      newRoad = roadStock - transfer;
-      newWarehouse = warehouseStock + transfer;
-    }
-
-    // Build updated product
-    const updatedProduct: Product = {
+    // Counts before and after, read inside the transaction: several moves in a row (Stock page),
+    // or a sale in the middle of one, must each see the previous one
+    let warehouseStock = 0, roadStock = 0, newWarehouse = 0, newRoad = 0;
+    const updatedProduct = await changeProduct(productId, product => ({
       ...product,
-      variants: product.variants.map(v =>
-        v.id === variantId
-          ? { ...v, warehouseStock: newWarehouse, roadStock: newRoad, currentStock: newRoad }
-          : v
-      ),
+      variants: product.variants.map(v => {
+        if (v.id !== variantId) return v;
+        warehouseStock = v.warehouseStock ?? 0;
+        roadStock = v.roadStock ?? v.currentStock;
+        const toRoad = direction === 'to_road' ? Math.min(qty, warehouseStock) : -Math.min(qty, roadStock);
+        newWarehouse = warehouseStock - toRoad;
+        newRoad = roadStock + toRoad;
+        return { ...v, warehouseStock: newWarehouse, roadStock: newRoad, currentStock: newRoad };
+      }),
       updatedAt: now,
-    };
+    }));
+    if (!updatedProduct) return;
 
-    await db.put('products', updatedProduct);
     await enqueueSync(projectId, 'product_upsert', updatedProduct);
     dispatch({ type: 'UPDATE_PRODUCT', payload: updatedProduct });
 
