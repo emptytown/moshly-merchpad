@@ -571,6 +571,7 @@ export async function resetAllStock(projectId: string): Promise<void> {
       updatedAt: new Date().toISOString(),
     };
     await db.put('products', updated);
+    await enqueueSync(projectId, 'product_upsert', updated);
   }
 }
 

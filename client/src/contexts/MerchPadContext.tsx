@@ -503,7 +503,10 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       if (own.length === 0) continue;
       const saved = await changeProduct(p.id, product =>
         own.reduce((acc, i) => withStockDelta(acc, i.variantId, sign * i.qty), product));
-      if (saved) dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
+      if (!saved) continue;
+      dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
+      // The server keeps stock inside the product, so it needs the new counts too
+      await enqueueSync(saved.projectId, 'product_upsert', saved);
     }
   }, []);
 
