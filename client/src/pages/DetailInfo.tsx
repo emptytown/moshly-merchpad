@@ -348,7 +348,8 @@ export default function DetailInfo() {
       const items = e.newValue as Array<{ qty: number; unitPrice: number }> | undefined;
       if (items) for (const i of items) { buckets[key].revenue += i.qty * i.unitPrice; buckets[key].units += i.qty; }
     }
-    return Object.values(buckets).sort((a, b) => a.time.localeCompare(b.time));
+    // By moment, not by clock label: a night's sales go past midnight
+    return Object.entries(buckets).sort(([a], [b]) => a.localeCompare(b)).map(([, bucket]) => bucket);
   }, [filteredSaleEntries]);
 
   // ── Revenue by product ─────────────────────────────────────────────────
