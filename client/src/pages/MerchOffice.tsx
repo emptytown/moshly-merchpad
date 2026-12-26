@@ -28,7 +28,8 @@ function formatCurrency(n: number, currency = 'EUR') {
 }
 
 function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  // A date without a time is read as UTC, so it must be written as UTC too
+  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 
