@@ -26,7 +26,8 @@ export interface TallyItem {
 
 export interface TallyState {
   items: Record<string, TallyItem>; // variantId → TallyItem
-  lastAction: { variantId: string; variantName: string; action: '+1' | '-1'; timestamp: string } | null;
+  /** The basket before each tap, oldest first, so that Undo can walk back through all of them. */
+  history: Array<TallyState['items']>;
 }
 
 // ── App State ──────────────────────────────────────────────────────────────
@@ -105,7 +106,7 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, repName: action.payload };
 
     case 'SET_ACTIVE_SESSION':
-      return { ...state, activeSession: action.payload, tally: { items: {}, lastAction: null } };
+      return { ...state, activeSession: action.payload, tally: { items: {}, history: [] } };
 
     case 'TALLY_INCREMENT': {
       const { variantId, variantName, unitPrice } = action.payload;
@@ -122,13 +123,13 @@ function reducer(state: AppState, action: Action): AppState {
               unitPrice,
             },
           },
-          lastAction: { variantId, variantName, action: '+1', timestamp: new Date().toISOString() },
+          history: [...state.tally.history, state.tally.items],
         },
       };
     }
 
     case 'TALLY_DECREMENT': {
-      const { variantId, variantName } = action.payload;
+      const { variantId } = action.payload;
       const existing = state.tally.items[variantId];
       if (!existing || existing.qty <= 0) return state;
       const newQty = existing.qty - 1;
@@ -142,31 +143,19 @@ function reducer(state: AppState, action: Action): AppState {
         ...state,
         tally: {
           items: newItems,
-          lastAction: { variantId, variantName, action: '-1', timestamp: new Date().toISOString() },
+          history: [...state.tally.history, state.tally.items],
         },
       };
     }
 
     case 'TALLY_UNDO_LAST': {
-      if (!state.tally.lastAction) return state;
-      const { variantId } = state.tally.lastAction;
-      const existing = state.tally.items[variantId];
-      if (!existing) return state;
-      const newQty = existing.qty - 1;
-      const newItems = { ...state.tally.items };
-      if (newQty <= 0) {
-        delete newItems[variantId];
-      } else {
-        newItems[variantId] = { ...existing, qty: newQty };
-      }
-      return {
-        ...state,
-        tally: { items: newItems, lastAction: null },
-      };
+      const before = state.tally.history[state.tally.history.length - 1];
+      if (!before) return state;
+      return { ...state, tally: { items: before, history: state.tally.history.slice(0, -1) } };
     }
 
     case 'TALLY_CLEAR':
-      return { ...state, tally: { items: {}, lastAction: null } };
+      return { ...state, tally: { items: {}, history: [] } };
     case 'TALLY_REMOVE_VARIANT': {
       const newItems = { ...state.tally.items };
       delete newItems[action.payload.variantId];
@@ -277,7 +266,7 @@ const initialState: AppState = {
   shows: [],
   teamMembers: [],
   activeSession: null,
-  tally: { items: {}, lastAction: null },
+  tally: { items: {}, history: [] },
   syncStatus: navigator.onLine ? 'online' : 'offline',
   isLoading: true,
   settings: {

@@ -1354,7 +1354,7 @@ export default function TallyCounter() {
 
     const instantTally = {
       items: { [variantId]: { variantId, variantName, qty: 1, unitPrice } },
-      lastAction: null,
+      history: [],
     };
 
     setSessionSold(prev => ({ ...prev, [variantId]: (prev[variantId] ?? 0) + 1 }));
@@ -1447,7 +1447,7 @@ export default function TallyCounter() {
   // sale's status (e.g. changed elsewhere) are skipped. Empty stack: fall back to
   // voiding the session's latest sale (sales made before the stack existed).
   const handleUndo = useCallback(async () => {
-    if (!tallyMode && tally.lastAction && hasItems) {
+    if (!tallyMode && hasItems) {
       dispatch({ type: 'TALLY_UNDO_LAST' });
       return;
     }
@@ -1493,7 +1493,7 @@ export default function TallyCounter() {
     }
     applySoldDelta(voided, -1);
     announceVoided(voided);
-  }, [tallyMode, tally.lastAction, hasItems, dispatch, persistUndoStack, voidSale, restoreVoidedSale,
+  }, [tallyMode, hasItems, dispatch, persistUndoStack, voidSale, restoreVoidedSale,
       voidLastSale, applySoldDelta, announceVoided, saleLabel, symbol, pushUndo]);
 
   // Mid-sale restock: pull units from warehouse into road stock
