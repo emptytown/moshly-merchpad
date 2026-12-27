@@ -5,7 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { syncRouter } from "./sync.js";
 import { SESSION_COOKIE, issuedForThisApp, readSession, sessionSecret } from "./session.js";
-import { getQuotaOverview } from "./hub.js";
+import { getQuotaOverview, moshly } from "./hub.js";
 import { peekEndOf, sessionLengthMs, startPeekWiper } from "./_vendor/peek.js";
 import { databaseIsUp, wipePeekData } from "./db.js";
 
@@ -115,6 +115,17 @@ async function startServer() {
       return;
     }
     res.json(overview);
+  });
+
+  // The signed-in user's Moshly projects and shows, for the window every Moshly tool
+  // loads from (client/src/lib/moshlyLoad.ts). Read only.
+  app.get("/api/library", requireAuth, async (req, res) => {
+    try {
+      res.json(await moshly.library(readSession(req)!.id));
+    } catch (err) {
+      console.error("[library] not loaded", err);
+      res.status(503).json({ error: "library_unavailable", message: moshly.messageFor(err) });
+    }
   });
 
   // Sign out: clear session cookie

@@ -1,27 +1,31 @@
 /**
  * ProjectsSettings — project picker and manager
- * Design: "Neon Ledger" — 3 local slots + Hub Projects placeholder
+ * Design: "Neon Ledger" — 3 local slots + a project loaded from Moshly
  * Accessible from Settings tab
  */
 
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Check, X, ExternalLink, Lock, Layers } from 'lucide-react';
+import { Plus, Pencil, Trash2, Check, X, Layers } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProjects } from '../contexts/ProjectContext';
 import { MerchPadProject, PROJECT_COLORS, MAX_LOCAL_PROJECTS } from '../lib/projects';
 import { cn, tint } from '../lib/utils';
+import { fetchLibrary } from '../lib/library';
+import { openMoshlyLoad } from '../lib/moshlyLoad';
 
 // ── Project Editor ─────────────────────────────────────────────────────────
 
 interface ProjectEditorProps {
   project?: MerchPadProject;
+  /** What a new project starts with. */
+  start?: { name: string; description: string };
   onSave: (name: string, description: string, color: string) => void;
   onClose: () => void;
 }
 
-function ProjectEditor({ project, onSave, onClose }: ProjectEditorProps) {
-  const [name, setName] = useState(project?.name ?? '');
-  const [description, setDescription] = useState(project?.description ?? '');
+function ProjectEditor({ project, start, onSave, onClose }: ProjectEditorProps) {
+  const [name, setName] = useState(project?.name ?? start?.name ?? '');
+  const [description, setDescription] = useState(project?.description ?? start?.description ?? '');
   const [color, setColor] = useState(project?.color ?? PROJECT_COLORS[0]);
 
   return (
@@ -184,34 +188,16 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
 
 // ── Hub Project Card ───────────────────────────────────────────────────────
 
-function HubProjectCard() {
+function HubProjectCard({ onLoad, full }: { onLoad: () => void; full: boolean }) {
   return (
-    <div className="rounded-xl p-4"
+    <div className="rounded-xl p-4 space-y-3"
       style={{ background: 'var(--input)', border: '1px solid var(--border)' }}>
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-          style={{ background: 'rgba(123,127,147,0.1)' }}>
-          <Lock size={16} style={{ color: 'var(--muted-foreground)' }} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold" style={{ color: 'var(--muted-foreground)' }}>Moshly Hub Projects</p>
-          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Requires Moshly account connection</p>
-        </div>
-        <button
-          onClick={() => toast.info('Hub integration coming soon — requires Moshly OAuth')}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-          style={{ border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>
-          <ExternalLink size={11} /> Connect
-        </button>
-      </div>
-      <div className="mt-3 px-3 py-2 rounded-lg"
-        style={{ background: 'color-mix(in srgb, var(--mp-accent) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 15%, transparent)' }}>
-        <p className="text-xs text-[color:var(--mp-accent)] font-semibold mb-0.5">Coming Soon</p>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
-          Connect your Moshly Hub account to pull projects directly from your dashboard.
-          Hub projects are read-only here and sync automatically.
-        </p>
-      </div>
+      <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
+        {full
+          ? `You have ${MAX_LOCAL_PROJECTS} projects here. Delete one to load another.`
+          : 'Start a MerchPad project with the name of one you have in Moshly. Its products and stock stay here.'}
+      </p>
+      <button type="button" onClick={onLoad} disabled={full} className="m-btn w-full">Load from Moshly</button>
     </div>
   );
 }
@@ -219,10 +205,21 @@ function HubProjectCard() {
 // ── Main Screen ────────────────────────────────────────────────────────────
 
 export default function ProjectsSettings() {
-  const { localProjects, activeProject, setActiveProject, createLocalProject, updateLocalProject, deleteLocalProject } = useProjects();
+  const { localProjects, activeProject, setActiveProject, createLocalProject, updateLocalProject, deleteLocalProject, canCreateMore } = useProjects();
 
   const [editingProject, setEditingProject] = useState<MerchPadProject | null>(null);
   const [creatingAtSlot, setCreatingAtSlot] = useState<number | null>(null);
+  /** Name and description of the Moshly project that starts the new one. */
+  const [loaded, setLoaded] = useState<{ name: string; description: string } | undefined>();
+
+  async function loadFromMoshly() {
+    const pick = await openMoshlyLoad({ load: fetchLibrary, projectOnly: true });
+    if (!pick) return;
+    const same = localProjects.find((p) => p.name.trim().toLowerCase() === pick.project.name.trim().toLowerCase());
+    if (same) { toast.info(`"${same.name}" is already in MerchPad`); return; }
+    setLoaded(pick.project);
+    setCreatingAtSlot(localProjects.length);
+  }
 
   // At least 3 slots (empty slots = undefined); other devices may have added more
   const slots: (MerchPadProject | undefined)[] = Array.from({ length: Math.max(MAX_LOCAL_PROJECTS, localProjects.length) }, (_, i) => localProjects[i]);
@@ -288,7 +285,7 @@ export default function ProjectsSettings() {
                 onActivate={() => project && handleSwitch(project)}
                 onEdit={() => project && setEditingProject(project)}
                 onDelete={() => project && handleDelete(project)}
-                onCreate={() => setCreatingAtSlot(i)}
+                onCreate={() => { setLoaded(undefined); setCreatingAtSlot(i); }}
               />
             ))}
           </div>
@@ -297,12 +294,12 @@ export default function ProjectsSettings() {
         {/* Divider */}
         <div className="flex items-center gap-3 py-1">
           <div className="flex-1 h-px bg-[color:var(--nb-line)]" />
-          <span className="text-xs text-[color:var(--nb-muted)] uppercase tracking-wider">Hub</span>
+          <span className="text-xs text-[color:var(--nb-muted)] uppercase tracking-wider">Moshly</span>
           <div className="flex-1 h-px bg-[color:var(--nb-line)]" />
         </div>
 
         {/* Hub projects */}
-        <HubProjectCard />
+        <HubProjectCard onLoad={() => void loadFromMoshly()} full={!canCreateMore} />
 
         {/* Info note */}
         <div className="rounded-xl px-3 py-2.5"
@@ -317,6 +314,7 @@ export default function ProjectsSettings() {
       {/* Modals */}
       {creatingAtSlot !== null && (
         <ProjectEditor
+          start={loaded}
           onSave={handleCreate}
           onClose={() => setCreatingAtSlot(null)}
         />
