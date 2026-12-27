@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import "@emptytown/radial-dial/dock.css";
 import "./index.css";
 
 // Fast edit: tapping a numeric field selects its current value, so typing replaces it
