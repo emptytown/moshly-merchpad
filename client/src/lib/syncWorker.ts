@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { accountId } from './account';
-import { countPendingSyncItems, getPendingSyncItems, markSyncItemDone, onSyncQueued, SyncQueueItem } from './db';
+import { countPendingSyncItems, getPendingSyncItems, markSyncItemDone, onSyncQueued, productOf, SyncQueueItem } from './db';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -8,6 +8,8 @@ import { countPendingSyncItems, getPendingSyncItems, markSyncItemDone, onSyncQue
 
 const SYNC_BATCH_SIZE = 50;
 const SYNC_INTERVAL_MS = 30_000; // 30 seconds when online
+/** After a change, so that the account's other phones see it soon; several taps go together. */
+const SEND_SOON_MS = 1_500;
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 5;
 const BASE_BACKOFF_MS = 1_000;
@@ -46,32 +48,52 @@ export const useSyncState = () => useSyncExternalStore(subscribe, () => state);
 // Public API
 // ---------------------------------------------------------------------------
 
-/** Sends the account's queue, whichever project each change belongs to. Returns the stop function. */
-export function startSyncWorker(): () => void {
+/**
+ * Sends the account's queue, whichever project each change belongs to, and then, while the page is
+ * visible, brings what other phones changed (`pull`). Returns the stop function.
+ */
+export function startSyncWorker(pull: () => Promise<void>): () => void {
+  let soon: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
-    flushQueue().catch((err) => console.error('[SyncWorker] Could not read the queue:', err));
+    clearTimeout(soon);
+    sync().catch((err) => console.error('[SyncWorker] Could not read the queue:', err));
   };
+  const runIfVisible = () => { if (!document.hidden) run(); };
   const goneOffline = () => setSyncState({ problem: 'offline' });
   const refreshCount = async () => setSyncState({ pending: await countPendingSyncItems() });
 
+  pullChanges = pull;
   run(); // immediate first attempt
   const intervalId = setInterval(run, SYNC_INTERVAL_MS);
-  const stopCounting = onSyncQueued(() => { refreshCount().catch(() => { /* counted again on the next run */ }); });
+  const stopCounting = onSyncQueued(() => {
+    refreshCount().catch(() => { /* counted again on the next run */ });
+    clearTimeout(soon);
+    soon = setTimeout(run, SEND_SOON_MS);
+  });
   window.addEventListener('online', run);
   window.addEventListener('offline', goneOffline);
+  document.addEventListener('visibilitychange', runIfVisible);
 
   return () => {
+    if (pullChanges === pull) pullChanges = null;
     clearInterval(intervalId);
+    clearTimeout(soon);
     stopCounting();
     window.removeEventListener('online', run);
     window.removeEventListener('offline', goneOffline);
+    document.removeEventListener('visibilitychange', runIfVisible);
   };
 }
 
-/** The record an item saves: a product, a sale… Starting and ending a session save the same one. */
+/**
+ * The record an item saves: a product, a sale… Starting and ending a session save the same one.
+ * A stock move is a record of its own: every one of them counts.
+ */
 function recordOf({ id, projectId, type, payload }: SyncQueueItem): string {
+  // Holds stock counts that are nowhere else, so a later save, without counts, does not replace it
+  const kind = type === 'product_upsert' ? 'product with counts' : type.replace(/_(upsert|save|update|delete|start|end)$/, '');
   const { id: recordId, key } = payload as { id?: string; key?: string };
-  return [type.replace(/_(upsert|update|delete|start|end)$/, ''), projectId, recordId ?? key ?? id].join(':');
+  return [kind, projectId, recordId ?? key ?? id].join(':');
 }
 
 /**
@@ -86,38 +108,70 @@ export function latestOfEach(items: SyncQueueItem[]): { latest: SyncQueueItem[];
     const before = byRecord.get(recordOf(item));
     if (before) replaced.push(before);
     byRecord.set(recordOf(item), item);
+    if (item.type === 'product_delete') {
+      const withCounts = recordOf({ ...item, type: 'product_upsert' });
+      const old = byRecord.get(withCounts);
+      if (old) { replaced.push(old); byRecord.delete(withCounts); }
+    }
   }
   return { latest: Array.from(byRecord.values()), replaced };
 }
 
 let isSyncing = false;
+let syncAgain = false;
+let pullChanges: (() => Promise<void>) | null = null;
 
-async function flushQueue(): Promise<void> {
-  if (isSyncing) return;
+async function sync(): Promise<void> {
+  // Something changed, or another project was opened, while the last one was under way
+  if (isSyncing) { syncAgain = true; return; }
   isSyncing = true;
-
   try {
-    const { latest: pending, replaced } = latestOfEach(await getPendingSyncItems());
-    await Promise.all(replaced.map(({ id }) => markSyncItemDone(id)));
-    setSyncState({ pending: pending.length });
-    if (!navigator.onLine) {
-      setSyncState({ problem: 'offline' });
-      return;
-    }
-
-    let problem: SyncProblem | null = null;
-    for (let offset = 0; offset < pending.length; offset += SYNC_BATCH_SIZE) {
-      const batchProblem = await sendBatch(pending.slice(offset, offset + SYNC_BATCH_SIZE));
-      problem = batchProblem ?? problem;
-      // Without a server or a session the next batch would fail too
-      if (batchProblem === 'offline' || batchProblem === 'signed-out') break;
-    }
-    // Nothing was sent, so nothing says that a session that had ended is back
-    if (pending.length === 0 && state.problem === 'signed-out') return;
-    setSyncState({ pending: await countPendingSyncItems(), problem });
+    do {
+      syncAgain = false;
+      const reachedServer = await flushQueue();
+      if (reachedServer && !document.hidden) {
+        await pullChanges?.().catch((err) => console.warn('[SyncWorker] Could not get changes from other devices:', err));
+      }
+    } while (syncAgain);
   } finally {
     isSyncing = false;
   }
+}
+
+/** Returns false if there is no server or no session, so nothing else is worth trying. */
+async function flushQueue(): Promise<boolean> {
+  const { latest: pending, replaced } = latestOfEach(await getPendingSyncItems());
+  await Promise.all(replaced.map(({ id }) => markSyncItemDone(id)));
+  setSyncState({ pending: pending.length });
+  if (!navigator.onLine) {
+    setSyncState({ problem: 'offline' });
+    return false;
+  }
+
+  let problem = await sendAll(pending.filter((i) => i.type !== 'stock_move'));
+  if (!stops(problem)) {
+    // The server ignores moves of a product it does not have, so they wait until it is saved
+    const unsaved = new Set((await getPendingSyncItems()).filter((i) => i.type !== 'stock_move').map(productOf));
+    const moves = pending.filter((i) => i.type === 'stock_move' && !unsaved.has(productOf(i)));
+    problem = (await sendAll(moves)) ?? problem;
+  }
+  // Nothing was sent, so nothing says that a session that had ended is back
+  if (pending.length === 0 && state.problem === 'signed-out') return false;
+  setSyncState({ pending: await countPendingSyncItems(), problem });
+  return !stops(problem);
+}
+
+/** Without a server or a session the next request would fail too. */
+const stops = (problem: SyncProblem | null) => problem === 'offline' || problem === 'signed-out';
+
+async function sendAll(items: SyncQueueItem[]): Promise<SyncProblem | null> {
+  let problem: SyncProblem | null = null;
+  for (let offset = 0; offset < items.length; offset += SYNC_BATCH_SIZE) {
+    const batchProblem = await sendBatch(items.slice(offset, offset + SYNC_BATCH_SIZE));
+    problem = batchProblem ?? problem;
+    if (stops(batchProblem)) break;
+  }
+  return problem;
 }
 
 // ---------------------------------------------------------------------------

@@ -211,9 +211,11 @@ export default function ProductEditorPage() {
 
   // Opened by URL / after reload: products load after first render — fill the form once they arrive
   const filledFor = useRef<string | null>(product?.id ?? null);
+  const openedAs = useRef(product);
   useEffect(() => {
     if (!product || filledFor.current === product.id) return;
     filledFor.current = product.id;
+    openedAs.current = product;
     setName(product.name);
     setSubtitle(product.subtitle ?? '');
     setDescription(product.description ?? '');
@@ -354,7 +356,7 @@ export default function ProductEditorPage() {
       status: forcedStatus ?? product?.status ?? 'active',
     };
 
-    await saveProduct(p);
+    await saveProduct(p, openedAs.current);
     toast.success(`${p.name} saved`);
     navigate('/');
   }

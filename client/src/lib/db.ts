@@ -161,8 +161,10 @@ export interface SyncQueueItem {
   id: string;
   projectId: string; // SCOPED
   type: 'tally_batch' | 'stock_adjustment' | 'session_start' | 'session_end'
-      | 'product_upsert' | 'show_upsert' | 'team_member_upsert' | 'settings_update'
-      | 'product_delete' | 'show_delete' | 'team_member_delete';
+      | 'product_save' | 'stock_move' | 'show_upsert' | 'team_member_upsert' | 'settings_update'
+      | 'product_delete' | 'show_delete' | 'team_member_delete'
+      /** A product with its counts, queued before stock moves existed. No longer created. */
+      | 'product_upsert';
   payload: unknown;
   createdAt: string;
   attempts: number;
@@ -323,12 +325,15 @@ export async function setSetting(projectId: string, key: string, value: unknown)
 
 export async function enqueueSync(projectId: string, type: SyncQueueItem['type'], payload: unknown): Promise<void> {
   const db = await getDB();
-  await db.put('syncQueue', {
-    id: uuidv4(), projectId, type, payload,
-    createdAt: new Date().toISOString(), attempts: 0, status: 'pending',
-  });
-  syncQueuedCallbacks.forEach((cb) => cb());
+  await db.put('syncQueue', syncItem(projectId, type, payload));
+  syncQueued();
 }
+
+function syncItem(projectId: string, type: SyncQueueItem['type'], payload: unknown): SyncQueueItem {
+  return { id: uuidv4(), projectId, type, payload, createdAt: new Date().toISOString(), attempts: 0, status: 'pending' };
+}
+
+const syncQueued = () => syncQueuedCallbacks.forEach((cb) => cb());
 
 const syncQueuedCallbacks = new Set<() => void>();
 export function onSyncQueued(cb: () => void): () => void {
@@ -371,15 +376,80 @@ export function calcStockStatus(current: number, initial: number): StockStatus {
   return 'low';
 }
 
+export interface StockMove { variantId: string; place: 'road' | 'warehouse'; delta: number }
+
 /**
- * Reads, changes and saves a product in one transaction. Two sales tapped one right after the
- * other must each see the stock the other one left. Returns the saved product.
+ * Changes a product's counts and queues what moved, in one transaction: two sales tapped one right
+ * after the other each see the stock the other one left, and no count changes without being sent.
+ * The server gets the moves and not the counts, because other phones may be selling the same stock.
  */
-export async function changeProduct(id: string, change: (product: Product) => Product): Promise<Product | undefined> {
-  const tx = (await getDB()).transaction('products', 'readwrite');
-  const product = await tx.store.get(id);
-  const changed = product && change(product);
-  if (changed) await tx.store.put(changed);
+export async function moveStock(productId: string, movesFor: (product: Product) => StockMove[]): Promise<Product | undefined> {
+  const tx = (await getDB()).transaction(['products', 'syncQueue'], 'readwrite');
+  const product = await tx.objectStore('products').get(productId);
+  const moves = product ? movesFor(product).filter(m => m.delta !== 0) : [];
+  const moved = product && withStockMoves(product, moves);
+  if (moved && moves.length > 0) {
+    await tx.objectStore('products').put(moved);
+    await tx.objectStore('syncQueue').put(syncItem(moved.projectId, 'stock_move', { productId, moves }));
+  }
+  await tx.done;
+  syncQueued();
+  return moved;
+}
+
+/**
+ * Saves a product's details. Its counts change only by what was edited since it was opened
+ * (`openedAs`): meanwhile this phone or another one may have sold some.
+ */
+export async function saveProductDetails(product: Product, openedAs?: Product): Promise<Product> {
+  const tx = (await getDB()).transaction(['products', 'syncQueue'], 'readwrite');
+  const current = await tx.objectStore('products').get(product.id);
+  const moves: StockMove[] = [];
+  const variants = product.variants.map(v => {
+    const now = current?.variants.find(c => c.id === v.id);
+    const before = now && (openedAs?.variants.find(o => o.id === v.id) ?? v);
+    moves.push(
+      { variantId: v.id, place: 'road', delta: roadCount(v) - (before ? roadCount(before) : 0) },
+      { variantId: v.id, place: 'warehouse', delta: (v.warehouseStock ?? 0) - (before?.warehouseStock ?? 0) },
+    );
+    const road = now ? roadCount(now) : 0;
+    return { ...v, currentStock: road, roadStock: road, warehouseStock: now?.warehouseStock ?? 0 };
+  });
+  const changed = moves.filter(m => m.delta !== 0);
+  const saved = withStockMoves({ ...product, variants }, changed);
+
+  const queue = tx.objectStore('syncQueue');
+  await tx.objectStore('products').put(saved);
+  await queue.put(syncItem(saved.projectId, 'product_save', saved));
+  if (changed.length > 0) await queue.put(syncItem(saved.projectId, 'stock_move', { productId: saved.id, moves: changed }));
+  await tx.done;
+  syncQueued();
+  return saved;
+}
+
+/** The product a waiting change belongs to, if it is about a product or its stock. */
+export function productOf({ type, payload }: SyncQueueItem): string | undefined {
+  if (type === 'stock_move') return (payload as { productId: string }).productId;
+  return type.startsWith('product_') ? (payload as { id: string }).id : undefined;
+}
+
+/**
+ * Takes the products as the server has them, other phones' sales included. A product with changes
+ * still waiting on this phone is left for the next time: the server does not count them yet.
+ * Returns the products that changed.
+ */
+export async function takeServerProducts(products: Product[]): Promise<Product[]> {
+  const tx = (await getDB()).transaction(['products', 'syncQueue'], 'readwrite');
+  const waiting = new Set((await tx.objectStore('syncQueue').getAll()).map(productOf));
+  const changed: Product[] = [];
+  for (const product of products) {
+    if (waiting.has(product.id)) continue;
+    const local = await tx.objectStore('products').get(product.id);
+    const merged = { ...local, ...product }; // the subtitle stays on the device
+    if (JSON.stringify(merged) === JSON.stringify(local)) continue;
+    await tx.objectStore('products').put(merged);
+    changed.push(merged);
+  }
   await tx.done;
   return changed;
 }
@@ -398,15 +468,17 @@ export async function setSaleVoided(id: string, voided: boolean): Promise<TallyB
   return changed;
 }
 
-/** Adds `delta` units (negative: takes them out) to a variant's stock in one place, never below 0. */
-export function withStockDelta(product: Product, variantId: string, delta: number, place: 'road' | 'warehouse' = 'road'): Product {
+const roadCount = (v: ProductVariant) => v.roadStock ?? v.currentStock;
+
+/** The product after these moves. Counts never go below 0. */
+function withStockMoves(product: Product, moves: StockMove[]): Product {
   return {
     ...product,
     variants: product.variants.map(v => {
-      if (v.id !== variantId) return v;
-      if (place === 'warehouse') return { ...v, warehouseStock: Math.max(0, (v.warehouseStock ?? 0) + delta) };
-      const road = Math.max(0, (v.roadStock ?? v.currentStock) + delta);
-      return { ...v, currentStock: road, roadStock: road };
+      const sum = (place: StockMove['place']) =>
+        moves.filter(m => m.variantId === v.id && m.place === place).reduce((n, m) => n + m.delta, 0);
+      const road = Math.max(0, roadCount(v) + sum('road'));
+      return { ...v, currentStock: road, roadStock: road, warehouseStock: Math.max(0, (v.warehouseStock ?? 0) + sum('warehouse')) };
     }),
   };
 }
@@ -561,24 +633,24 @@ export async function resetAllStock(projectId: string): Promise<void> {
   const db = await getDB();
   const products = await db.getAllFromIndex('products', 'by-project', projectId);
   for (const product of products) {
-    const updated = {
-      ...product,
-      variants: product.variants.map(v => ({
-        ...v,
-        currentStock: v.initialStock,
-        roadStock: v.initialStock,
-      })),
-      updatedAt: new Date().toISOString(),
-    };
-    await db.put('products', updated);
-    await enqueueSync(projectId, 'product_upsert', updated);
+    await moveStock(product.id, p =>
+      p.variants.map(v => ({ variantId: v.id, place: 'road', delta: v.initialStock - roadCount(v) })));
   }
 }
 
 export async function deleteAllProducts(projectId: string): Promise<void> {
   const db = await getDB();
   const products = await db.getAllFromIndex('products', 'by-project', projectId);
-  for (const p of products) await db.delete('products', p.id);
+  for (const p of products) await deleteProductEverywhere(p);
+}
+
+/** Also on the server, which would otherwise bring the product back. */
+export async function deleteProductEverywhere({ id, projectId }: Pick<Product, 'id' | 'projectId'>): Promise<void> {
+  const tx = (await getDB()).transaction(['products', 'syncQueue'], 'readwrite');
+  await tx.objectStore('products').delete(id);
+  await tx.objectStore('syncQueue').put(syncItem(projectId, 'product_delete', { id }));
+  await tx.done;
+  syncQueued();
 }
 
 export async function deleteProjectData(projectId: string): Promise<void> {
@@ -613,7 +685,7 @@ export async function removeMockData(projectId: string): Promise<void> {
 
   const products = await db.getAllFromIndex('products', 'by-project', projectId);
   for (const p of products) {
-    if (MOCK_PRODUCT_NAMES.includes(p.name)) await db.delete('products', p.id);
+    if (MOCK_PRODUCT_NAMES.includes(p.name)) await deleteProductEverywhere(p);
   }
 
   const shows = await db.getAllFromIndex('shows', 'by-project', projectId);

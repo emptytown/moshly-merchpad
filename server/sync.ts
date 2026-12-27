@@ -7,7 +7,10 @@ import {
   deleteShow,
   deleteTeamMember,
   listProjects,
+  moveStock,
+  projectProducts,
   restoreProject,
+  saveProduct,
   upsertProduct,
   upsertSession,
   upsertSettings,
@@ -154,6 +157,25 @@ syncRouter.get("/restore/:projectId", async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// GET /api/sync/products/:projectId
+// The project's products with their counts: what the account's other phones sold is in them.
+// ---------------------------------------------------------------------------
+
+syncRouter.get("/products/:projectId", async (req, res) => {
+  const userId = getUserId(req);
+  if (!userId) {
+    res.status(401).json({ error: "no_session" });
+    return;
+  }
+  try {
+    res.json({ products: await projectProducts(userId, req.params.projectId) });
+  } catch (err) {
+    console.error("sync products error", { userId, error: err instanceof Error ? err.message : err });
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // DELETE /api/sync/cleanup/:projectId
 // Manually trigger cleanup of expired rows for a project.
 // ---------------------------------------------------------------------------
@@ -208,6 +230,8 @@ function validateSyncItem(raw: unknown): SyncItem | null {
     "stock_adjustment",
     "session_start",
     "session_end",
+    "product_save",
+    "stock_move",
     "product_upsert",
     "show_upsert",
     "team_member_upsert",
@@ -231,6 +255,10 @@ async function dispatchSyncItem(userId: string, item: SyncItem): Promise<string>
       return upsertTallyBatch(userId, item);
     case "stock_adjustment":
       return upsertStockAdjustment(userId, item);
+    case "product_save":
+      return saveProduct(userId, item);
+    case "stock_move":
+      return moveStock(userId, item);
     case "product_upsert":
       return upsertProduct(userId, item);
     case "product_delete":
