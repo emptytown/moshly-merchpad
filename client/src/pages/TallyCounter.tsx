@@ -32,7 +32,7 @@ import { useMerchPad } from '../contexts/MerchPadContext';
 import { getDB, getSetting, setSetting, ProductVariant, SaleSession, TeamMember, TallyBatch, projectTags } from '../lib/db';
 import { cn, tint } from '../lib/utils';
 import { SpeedRabbit } from '../components/SpeedRabbit';
-import '../vendor/RadialDial.css';
+import { RadialDial } from '@emptytown/radial-dial';
 
 // ── Undo stack entries (menu Undo) ─────────────────────────────────────────
 interface UndoEntry {
@@ -310,188 +310,6 @@ function TallyCard({
           <span className="text-xs font-bold mp-mono text-[color:var(--nb-line-strong)]">—</span>
         )}
       </div>
-    </div>
-  );
-}
-
-// ── Moshly Radial Menu (mode switch + quick actions, thumb-reachable) ──────
-// Press the orb to fan out options. Either tap an option, or press-drag-release
-// in a single gesture (slide finger onto the option and let go).
-interface RadialItem {
-  key: string;
-  label: string;
-  icon: React.ReactNode;
-  active?: boolean;
-  danger?: boolean;
-  onSelect: () => void;
-}
-
-function MoshlyRadialMenu({ tallyMode, items, quick }: {
-  tallyMode: boolean; items: RadialItem[];
-  /** Small round button sitting on top of the main one while the fan is closed (as in Run) */
-  quick?: { label: string; icon: React.ReactNode; onSelect: () => void; disabled?: boolean };
-}) {
-  const [open, setOpen] = useState(false);
-  const [hover, setHover] = useState<string | null>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const press = useRef<{ x: number; y: number; wasOpen: boolean; moved: boolean } | null>(null);
-
-  // Close on outside tap
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      // composedPath (not target.contains) — the orb's icon is swapped on open, so the
-      // original target may already be detached from the DOM by the time this runs.
-      if (wrapRef.current && !e.composedPath().includes(wrapRef.current)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  }, [open]);
-
-  const buzz = () => { try { navigator.vibrate?.(8); } catch { /* noop */ } };
-
-  const itemAt = (x: number, y: number): string | null => {
-    let best: string | null = null;
-    let bestD = 40; // px hit radius around each option centre
-    for (const it of items) {
-      const el = itemRefs.current[it.key];
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
-      if (d < bestD) { bestD = d; best = it.key; }
-    }
-    return best;
-  };
-
-  const select = (key: string) => {
-    const it = items.find(i => i.key === key);
-    setOpen(false);
-    setHover(null);
-    if (it) { buzz(); it.onSelect(); }
-  };
-
-  // Fan from straight up (90°) round to the left, and below it when there are many options — the orb sits bottom-right.
-  // Same look as the shared Moshly RadialDial (vendor/RadialDial.css): icon-only bubbles with the
-  // label as a chip under each, a disk behind the fan, the button with an icon only.
-  const n = items.length;
-  const radius = n <= 2 ? 100 : n <= 3 ? 128 : n <= 4 ? 150 : 170;
-  // Same radius; the fan opens wider instead (down past the button's left) so that
-  // neighbouring bubbles with their label chips (~105px) never touch. Capped at 112° so the
-  // lowest one (Tally) stays above the screen edge, a little under the button.
-  const gap = 2 * Math.asin(Math.min(1, 105 / (2 * radius))) * 180 / Math.PI;
-  const span = n <= 1 ? 0 : Math.min(112, Math.max(90, gap * (n - 1)));
-  const pos = (i: number) => {
-    const deg = n === 1 ? 135 : 90 + span - (span * i) / (n - 1);
-    const rad = (deg * Math.PI) / 180;
-    return { x: Math.cos(rad) * radius, y: -Math.sin(rad) * radius };
-  };
-  const disk = (radius + 56) * 2;
-  const fill = (it: RadialItem) => it.active ? 'var(--ring-1)' : it.danger ? 'var(--ring-red)' : 'var(--ring-4)';
-
-  return (
-    <div ref={wrapRef} className="radialDial relative flex-shrink-0" data-open={open} style={{ width: 56, height: 56 }}>
-      {/* Disk behind the fan */}
-      <div aria-hidden className="radialDialBackdrop"
-        style={{
-          position: 'absolute', width: disk, height: disk, left: '50%', top: '50%',
-          transform: 'translate(-50%, -50%)', borderRadius: '50%', pointerEvents: 'none', zIndex: 1,
-          background: open ? 'color-mix(in srgb, var(--background) 88%, transparent)' : 'transparent',
-          backdropFilter: open ? 'blur(24px)' : 'none', WebkitBackdropFilter: open ? 'blur(24px)' : 'none',
-          opacity: open ? 1 : 0, transition: 'opacity 260ms ease',
-        }} />
-
-      {/* Fan items: bubble with the icon, label chip under it */}
-      {items.map((it, i) => {
-        const { x, y } = pos(i);
-        const hot = hover === it.key;
-        return (
-          <div key={it.key}
-            style={{
-              position: 'absolute', left: '50%', top: '50%', display: 'flex', zIndex: 2,
-              transform: open ? `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${hot ? 1.12 : 1})` : 'translate(-50%, -50%) scale(0.25)',
-              opacity: open ? 1 : 0,
-              pointerEvents: open ? 'auto' : 'none',
-              transition: `transform 300ms cubic-bezier(0.34,1.56,0.64,1) ${open ? i * 40 : 0}ms, opacity 200ms ease`,
-            }}>
-            <button
-              ref={el => { itemRefs.current[it.key] = el; }}
-              onClick={() => select(it.key)}
-              aria-label={it.label}
-              aria-pressed={it.active || undefined}
-              tabIndex={open ? 0 : -1}
-              className="radialDialItem"
-              style={{
-                ...({ '--ring-fill': fill(it) } as React.CSSProperties),
-                width: 44, height: 44, borderRadius: '50%',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: it.active ? 'var(--mp-primary-fill)' : 'var(--card)',
-                color: it.active ? 'var(--nb-on)' : it.danger ? 'var(--mp-danger)' : 'var(--mp-accent)',
-                border: `1.5px solid ${it.danger ? 'color-mix(in srgb, var(--mp-danger) 45%, transparent)' : 'color-mix(in srgb, var(--mp-accent) 50%, transparent)'}`,
-                boxShadow: '0 4px 16px color-mix(in srgb, var(--mp-accent) 22%, transparent)',
-              }}>
-              {it.icon}
-            </button>
-            <span className="radialDialLabel" onClick={() => select(it.key)}
-              style={{
-                position: 'absolute', top: 'calc(100% + 6px)', left: '50%', transform: 'translateX(-50%)',
-                cursor: 'pointer', whiteSpace: 'nowrap', fontSize: 9, fontWeight: 800,
-                letterSpacing: '0.1em', textTransform: 'uppercase',
-                color: 'var(--foreground)', background: 'var(--card)',
-                padding: '2px 7px', borderRadius: 4, border: '1px solid var(--border)',
-              }}>
-              {it.label}
-            </span>
-          </div>
-        );
-      })}
-
-      {quick && !open && (
-        <button type="button" onClick={() => { buzz(); quick.onSelect(); }} disabled={quick.disabled}
-          aria-label={quick.label} className="mp-dial-quick disabled:opacity-40">
-          <span className="mp-dial-quick__dot" aria-hidden="true">{quick.icon}</span>
-        </button>
-      )}
-
-      {/* Button: the mode's icon, X when open */}
-      <button
-        aria-label={open ? 'Close menu' : `Mode: ${tallyMode ? 'Tally' : 'Register'} — open menu`}
-        aria-expanded={open}
-        onPointerDown={e => {
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          press.current = { x: e.clientX, y: e.clientY, wasOpen: open, moved: false };
-          if (!open) { buzz(); setOpen(true); }
-        }}
-        onPointerMove={e => {
-          const p = press.current;
-          if (!p) return;
-          if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) p.moved = true;
-          if (p.moved) setHover(itemAt(e.clientX, e.clientY));
-        }}
-        onPointerUp={e => {
-          const p = press.current;
-          press.current = null;
-          if (!p) return;
-          if (p.moved) {
-            const k = itemAt(e.clientX, e.clientY);
-            if (k) select(k); else { setOpen(false); setHover(null); }
-          } else if (p.wasOpen) {
-            setOpen(false);
-          }
-        }}
-        onPointerCancel={() => { press.current = null; setHover(null); }}
-        className="radialDialFab relative select-none touch-none"
-        style={{
-          width: 56, height: 56, borderRadius: '50%', border: 'none',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'var(--mp-primary-fill)', color: 'var(--nb-on)',
-          boxShadow: '0 4px 14px color-mix(in srgb, var(--mp-accent) 32%, transparent)',
-          zIndex: 3,
-        }}>
-        <span style={{ display: 'flex', transition: 'transform 280ms cubic-bezier(0.34,1.56,0.64,1)' }}>
-          {open ? <X size={24} /> : tallyMode ? <Zap size={24} /> : <ShoppingBag size={24} />}
-        </span>
-      </button>
     </div>
   );
 }
@@ -1752,7 +1570,7 @@ export default function TallyCounter() {
       {(() => {
         const isSticky = tallyMode ? stickyBarTally : stickyBarRegister;
         return (
-        <div className={isSticky ? 'fixed left-0 right-0 bottom-[var(--mp-nav-h)] z-[55] px-4 pb-2 lg:max-w-[430px] lg:left-1/2 lg:-translate-x-1/2' : 'px-4 pb-4 mt-4'}>
+        <div className={isSticky ? 'mp-tally-dock fixed left-0 right-0 z-[55] px-4 lg:max-w-[430px] lg:left-1/2 lg:-translate-x-1/2' : 'px-4 pb-4 mt-4'}>
         <div className={cn(
           'mp-tally-action-bar rounded-2xl p-3 shadow-2xl transition-all duration-300',
         )}
@@ -1792,33 +1610,29 @@ export default function TallyCounter() {
               </button>
             </div>
             )}
-            <MoshlyRadialMenu
-              tallyMode={tallyMode}
-              // Undo: the small button on top of the main one, one tap, no fan
-              quick={settings.undoEnabled ? { label: 'Undo', icon: <RotateCcw size={15} strokeWidth={2.75} />, onSelect: handleUndo } : undefined}
-              items={[
-                // One switch: offers the other mode (the button already shows the current one)
-                tallyMode
-                  ? { key: 'register', label: 'Register', icon: <ShoppingBag size={17} />,
-                      onSelect: () => switchMode('register') }
-                  : { key: 'tally', label: 'Tally', icon: <Zap size={17} />,
-                      // A Register basket would sit hidden in Tally mode: ask first
-                      onSelect: () => { if (hasItems) setShowSwitchConfirm(true); else switchMode('tally'); } },
-                ...(hasItems ? [{
-                  key: 'clear', label: 'Clear', icon: <Trash2 size={17} />, danger: true,
-                  onSelect: () => dispatch({ type: 'TALLY_CLEAR' }),
-                }] : []),
-                // Always last → sits at the top of the fan, away from the mode switches.
-                // Opens the existing Stop Sale confirmation (no instant end).
-                { key: 'end', label: 'End', icon: <StopCircle size={17} />, danger: true,
-                  onSelect: () => setShowStopConfirm(true) },
-              ]}
-            />
+            <div className="mp-tally-dial-room" aria-hidden="true" />
           </div>
         </div>
       </div>
         );
       })()}
+      {/* Mode switch and quick actions, by the thumb: Moshly's shared Radial Dial */}
+      <RadialDial
+        label={`Mode: ${tallyMode ? 'Tally' : 'Register'} — open menu`}
+        icon={tallyMode ? <Zap /> : <ShoppingBag />}
+        quick={settings.undoEnabled ? { label: 'Undo', icon: <RotateCcw strokeWidth={2.75} />, onClick: handleUndo } : undefined}
+        items={[
+          // One switch: offers the other mode (the button already shows the current one)
+          tallyMode
+            ? { id: 'register', label: 'Register', icon: <ShoppingBag />, color: 'white', onClick: () => switchMode('register') }
+            : { id: 'tally', label: 'Tally', icon: <Zap />, color: 'white',
+                // A Register basket would sit hidden in Tally mode: ask first
+                onClick: () => { if (hasItems) setShowSwitchConfirm(true); else switchMode('tally'); } },
+          ...(hasItems ? [{ id: 'clear', label: 'Clear', icon: <Trash2 />, color: 'red', onClick: () => dispatch({ type: 'TALLY_CLEAR' }) }] : []),
+          // Last, so it is the furthest from the mode switch. Opens the Stop Sale confirmation (no instant end).
+          { id: 'end', label: 'End', icon: <StopCircle />, color: 'red', onClick: () => setShowStopConfirm(true) },
+        ]}
+      />
       {/* Spacer — room for the sticky action bar (single row) above the bottom nav */}
       <div className="h-44" />
 

@@ -110,3 +110,6 @@ temp/
 
 # Manus version file (auto-generated, not part of source)
 client/public/__manus__/version.json
+
+# The shared Moshly packages (moshly-modules, scripts/ship.mjs)
+!vendor/*.tgz

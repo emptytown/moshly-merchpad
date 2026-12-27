@@ -74,6 +74,8 @@
 :root {
   /* Bottom nav height (AppShell); sticky bars above it (Tally) sit on this */
   --mp-nav-h: 64px;
+  /* About this page, for the shared Radial Dial: the bottom nav leaves no room for the phone's home bar */
+  --dial-safe: 0px;
 
   /* MerchPad colour roles on the Moshly tokens. Text-safe: each reads on paper and card. */
   --mp-accent: var(--nb-purple-ink);        /* accent text, links, selected */
@@ -392,7 +394,10 @@ button:not(:disabled):active { transform: scale(.97); }
 /* Same height as before the kit: the safe-area inset inside the Moshly frame on iOS pushed the
    tabs far above the bottom edge. */
 .mp-bottom-nav.m-tabbar { height: var(--mp-nav-h); padding-top: 6px; padding-bottom: 6px; }
-@media (min-width: 1024px) { .mp-bottom-nav.m-tabbar { position: sticky; } }
+@media (min-width: 1024px) {
+  .mp-bottom-nav.m-tabbar { position: sticky; }
+  :root { --dial-column: 430px; } /* the column in AppShell */
+}
 
 /* ── Cards (blocks) ── */
 .mp-card {
@@ -464,6 +469,9 @@ button[style*="--mp-danger-fill"] {
   border-radius: var(--nb-radius-block);
   box-shadow: var(--nb-shadow-lg);
 }
+/* The sale bar sits around the shared Radial Dial: 12px of padding and the border on each side of it */
+.mp-tally-dock { bottom: calc(var(--fab-bottom) - 12px - var(--nb-border-width)); }
+.mp-tally-dial-room { flex: none; width: var(--fab-size); height: var(--fab-size); }
 .mp-tally-action-bar p { color: var(--nb-muted); }
 .mp-tally-action-bar .text-lg { color: var(--nb-ink); }
 .mp-tally-session-bar { background: var(--nb-paper) !important; border-bottom: var(--nb-border) !important; }
@@ -589,10 +597,6 @@ textarea {
 /* Scrollbar */
 ::-webkit-scrollbar-thumb { background: var(--nb-line-strong); border-radius: 4px; }
 
-/* Radial menu (Tally): the shared Moshly RadialDial look; bubbles and button stay round in every skin. */
-.radialDial button.radialDialFab.radialDialFab,
-.radialDial button.radialDialItem.radialDialItem { border-radius: 50% !important; }
-
 /* Product stock: tap-to-correct counts, steppers, chips and the history list (Office + Stock pages). */
 .mp-stock-grid { display: grid; align-items: center; gap: 8px; }
 .mp-stock-row + .mp-stock-row { border-top: 2px solid var(--nb-line); }
@@ -630,17 +634,3 @@ textarea {
 .mp-tally-list-row + .mp-tally-list-row { border-top: 2px solid var(--nb-line); }
 .mp-tally-list-sold { background: var(--mp-ok-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }
 .mp-tally-list-basket { background: var(--mp-primary-fill, var(--nb-lime)); color: var(--nb-on); border: 2px solid var(--nb-line); }
-
-/* Tally: small Undo on top of the radial's main button (same as Run's U-turn) */
-.mp-dial-quick {
-  /* No transform here: Neo Brut's pressed-button nudge replaces it, moving the target mid-tap */
-  position: absolute; left: calc(50% - 22px); bottom: calc(100% + 4px);
-  width: 44px; height: 44px; display: grid; place-items: center; z-index: 4;
-  background: transparent !important; border: 0 !important; box-shadow: none !important; transform: none !important;
-}
-.mp-dial-quick__dot {
-  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  color: var(--nb-ink); background: var(--nb-card); border: 2px solid var(--nb-line);
-  box-shadow: 2px 2px 0 0 var(--nb-shadow-color, #000);
-}
-.mp-dial-quick:active .mp-dial-quick__dot { transform: translate(2px, 2px); box-shadow: none; }
