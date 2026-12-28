@@ -7,12 +7,12 @@ import React, { createContext, useContext, useEffect, useReducer, useCallback, u
 import { v4 as uuidv4 } from 'uuid';
 import {
   getDB, getDeviceId, getSetting, setSetting, enqueueSync, addAuditEntry,
-  migrateStockTiers, changeProduct, setSaleVoided, withStockDelta,
+  migrateStockTiers, moveStock, saveProductDetails, deleteProductEverywhere, setSaleVoided,
   Product, ProductVariant, Show, SaleSession, TallyBatch, StockAdjustment, AuditEntry,
   calcStockStatus, StockStatus, TeamMember, normalizeProduct,
 } from '../lib/db';
 import { startSyncWorker } from '../lib/syncWorker';
-import { restoreProjectFromServer } from '../lib/restoreFromServer';
+import { pullProducts, restoreProjectFromServer } from '../lib/restoreFromServer';
 import { toCents } from '../lib/utils';
 import { useProjects } from './ProjectContext';
 
@@ -82,9 +82,9 @@ type Action =
   | { type: 'TALLY_CLEAR' }
   | { type: 'SET_SYNC_STATUS'; payload: SyncStatus }
   | { type: 'SET_SETTINGS'; payload: Partial<AppState['settings']> }
-  | { type: 'ADD_PRODUCT'; payload: Product }
   | { type: 'UPDATE_PRODUCT'; payload: Product }
   | { type: 'DELETE_PRODUCT'; payload: string }
+  | { type: 'MERGE_PRODUCTS'; payload: Product[] }
   | { type: 'ADD_SHOW'; payload: Show }
   | { type: 'UPDATE_SHOW'; payload: Show }
   | { type: 'SET_TEAM_MEMBERS'; payload: TeamMember[] }
@@ -169,9 +169,6 @@ function reducer(state: AppState, action: Action): AppState {
     case 'SET_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.payload } };
 
-    case 'ADD_PRODUCT':
-      return { ...state, products: [...state.products, normalizeProduct(action.payload)] };
-
     case 'UPDATE_PRODUCT':
       return {
         ...state,
@@ -180,6 +177,18 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'DELETE_PRODUCT':
       return { ...state, products: state.products.filter(p => p.id !== action.payload) };
+
+    case 'MERGE_PRODUCTS': {
+      const incoming = new Map(action.payload.map(p => [p.id, normalizeProduct(p)]));
+      const known = new Set(state.products.map(p => p.id));
+      return {
+        ...state,
+        products: [
+          ...state.products.map(p => incoming.get(p.id) ?? p),
+          ...Array.from(incoming.values()).filter(p => !known.has(p.id)),
+        ],
+      };
+    }
 
     case 'ADD_SHOW':
       return { ...state, shows: [...state.shows, action.payload] };
@@ -235,7 +244,8 @@ interface MerchPadContextValue {
   voidSale: (batchId: string) => Promise<TallyBatch | null>;
   restoreVoidedSale: (batchId: string) => Promise<TallyBatch | null>;
   adjustStock: (variantId: string, productId: string, variantName: string, delta: number, reason: StockAdjustment['reason'], notes?: string, adjusterName?: string, stockLocation?: 'road' | 'warehouse') => Promise<void>;
-  saveProduct: (product: Product) => Promise<void>;
+  /** `openedAs`: the product as it was when the user started editing its counts */
+  saveProduct: (product: Product, openedAs?: Product) => Promise<void>;
   deleteProduct: (productId: string) => Promise<void>;
   saveShow: (show: Show) => Promise<void>;
   deleteShow: (showId: string) => Promise<void>;
@@ -403,9 +413,18 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // ── Sync worker: sends the account's changes, whichever project is open ──
+  // ── Sync worker: sends the account's changes, whichever project is open, and brings what its
+  //    other phones changed in this one ─────────────────────────────────────
 
-  useEffect(() => startSyncWorker(), []);
+  useEffect(() => {
+    if (!activeProjectId || state.isLoading) return; // loading would put back what it read before
+    let stopped = false;
+    const stop = startSyncWorker(async () => {
+      const changed = await pullProducts(activeProjectId);
+      if (!stopped && changed.length > 0) dispatch({ type: 'MERGE_PRODUCTS', payload: changed });
+    });
+    return () => { stopped = true; stop(); };
+  }, [activeProjectId, state.isLoading]);
 
   // ── Actions ──────────────────────────────────────────────────────────────
 
@@ -505,12 +524,9 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     for (const p of stateRef.current.products) {
       const own = items.filter(i => p.variants.some(v => v.id === i.variantId));
       if (own.length === 0) continue;
-      const saved = await changeProduct(p.id, product =>
-        own.reduce((acc, i) => withStockDelta(acc, i.variantId, sign * i.qty), product));
-      if (!saved) continue;
-      dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
-      // The server keeps stock inside the product, so it needs the new counts too
-      await enqueueSync(saved.projectId, 'product_upsert', saved);
+      const saved = await moveStock(p.id, () =>
+        own.map(i => ({ variantId: i.variantId, place: 'road', delta: sign * i.qty })));
+      if (saved) dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
     }
   }, []);
 
@@ -723,12 +739,8 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     await db.put('stockAdjustments', adjustment);
     await enqueueSync(projectId, 'stock_adjustment', adjustment);
 
-    const saved = await changeProduct(productId, p => ({ ...withStockDelta(p, variantId, delta, stockLocation), updatedAt: now }));
-    if (saved) {
-      // The server keeps stock inside the product, so it needs the new counts too
-      await enqueueSync(projectId, 'product_upsert', saved);
-      dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
-    }
+    const saved = await moveStock(productId, () => [{ variantId, place: stockLocation, delta }]);
+    if (saved) dispatch({ type: 'UPDATE_PRODUCT', payload: saved });
 
     await addAuditEntry(projectId, {
       sessionId: activeSession?.id ?? 'no-session',
@@ -744,25 +756,15 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     });
   }, [activeProject]);
 
-  const saveProduct = useCallback(async (product: Product) => {
+  const saveProduct = useCallback(async (product: Product, openedAs?: Product) => {
     if (!activeProject) return;
-    const db = await getDB();
-    const taggedProduct = { ...product, projectId: activeProject.id };
-    await db.put('products', taggedProduct);
-    await enqueueSync(activeProject.id, 'product_upsert', taggedProduct);
-    const existing = stateRef.current.products.find(p => p.id === taggedProduct.id);
-    if (existing) {
-      dispatch({ type: 'UPDATE_PRODUCT', payload: taggedProduct });
-    } else {
-      dispatch({ type: 'ADD_PRODUCT', payload: taggedProduct });
-    }
+    const saved = await saveProductDetails({ ...product, projectId: activeProject.id }, openedAs);
+    dispatch({ type: 'MERGE_PRODUCTS', payload: [saved] });
   }, [activeProject]);
 
   const deleteProduct = useCallback(async (productId: string) => {
     if (!activeProject) return;
-    const db = await getDB();
-    await db.delete('products', productId);
-    await enqueueSync(activeProject.id, 'product_delete', { id: productId });
+    await deleteProductEverywhere({ id: productId, projectId: activeProject.id });
     dispatch({ type: 'DELETE_PRODUCT', payload: productId });
   }, [activeProject]);
 
@@ -889,22 +891,18 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     // Counts before and after, read inside the transaction: several moves in a row (Stock page),
     // or a sale in the middle of one, must each see the previous one
     let warehouseStock = 0, roadStock = 0, newWarehouse = 0, newRoad = 0;
-    const updatedProduct = await changeProduct(productId, product => ({
-      ...product,
-      variants: product.variants.map(v => {
-        if (v.id !== variantId) return v;
-        warehouseStock = v.warehouseStock ?? 0;
-        roadStock = v.roadStock ?? v.currentStock;
-        const toRoad = direction === 'to_road' ? Math.min(qty, warehouseStock) : -Math.min(qty, roadStock);
-        newWarehouse = warehouseStock - toRoad;
-        newRoad = roadStock + toRoad;
-        return { ...v, warehouseStock: newWarehouse, roadStock: newRoad, currentStock: newRoad };
-      }),
-      updatedAt: now,
-    }));
+    const updatedProduct = await moveStock(productId, product => {
+      const v = product.variants.find(v => v.id === variantId);
+      if (!v) return [];
+      warehouseStock = v.warehouseStock ?? 0;
+      roadStock = v.roadStock ?? v.currentStock;
+      const toRoad = direction === 'to_road' ? Math.min(qty, warehouseStock) : -Math.min(qty, roadStock);
+      newWarehouse = warehouseStock - toRoad;
+      newRoad = roadStock + toRoad;
+      return [{ variantId, place: 'road', delta: toRoad }, { variantId, place: 'warehouse', delta: -toRoad }];
+    });
     if (!updatedProduct) return;
 
-    await enqueueSync(projectId, 'product_upsert', updatedProduct);
     dispatch({ type: 'UPDATE_PRODUCT', payload: updatedProduct });
 
     await addAuditEntry(projectId, {

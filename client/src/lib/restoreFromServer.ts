@@ -1,4 +1,4 @@
-import { getDB } from './db';
+import { getDB, takeServerProducts } from './db';
 import type { Product, Show, SaleSession, TallyBatch, StockAdjustment, TeamMember, AuditEntry } from './db';
 
 // ---------------------------------------------------------------------------
@@ -99,6 +99,21 @@ export async function restoreProjectFromServer(projectId: string): Promise<boole
 
   await Promise.all(writes);
   return true;
+}
+
+const PULL_TIMEOUT_MS = 15_000;
+
+/**
+ * Brings what the account's other phones sold, received or edited in a project. Returns the
+ * products that changed. Throws if the server does not answer.
+ */
+export async function pullProducts(projectId: string): Promise<Product[]> {
+  const res = await fetch(`/api/sync/products/${encodeURIComponent(projectId)}`, {
+    cache: 'no-cache', signal: AbortSignal.timeout(PULL_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`server responded ${res.status}`);
+  const { products } = (await res.json()) as { products: DbProduct[] };
+  return takeServerProducts(products.map(mapProduct));
 }
 
 // ---------------------------------------------------------------------------

@@ -190,7 +190,7 @@ export default function DangerZone() {
     {
       id: 'delete-products',
       label: 'Delete All Products',
-      description: 'Permanently removes every product and all their variants from this device.',
+      description: 'Permanently removes every product and all their variants from your account.',
       warning: 'This cannot be undone. All products and variants will be permanently deleted.',
       ctaLabel: 'Delete All Products',
       successMsg: 'All products deleted — reloading…',

@@ -104,6 +104,8 @@ MerchPad is designed to be fully functional without an internet connection:
 6. **Never silent**: `SyncNotice` says when changes are only on the device (no network, signed out, server failing).
 7. **One account, one store**: each Moshly account has its own IndexedDB database and localStorage keys on the device (`lib/account.ts`). A batch names its account and the server refuses it under another session.
 8. **New device**: `GET /api/sync/projects` lists all the account's projects; their names are the setting `project`.
+9. **Stock on several phones**: a phone sends what it moved (`stock_move`), never its counts; Postgres adds the moves up (`move_stock`, `save_product` in `supabase/migrations/`). After sending, and every 30 seconds while visible, each phone brings the products back with `GET /api/sync/products/:projectId`.
+10. **Migrations** in `supabase/migrations/` are applied by hand, before the code that needs them is merged: every push to `main` deploys.
 
 ---
 

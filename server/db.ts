@@ -25,6 +25,8 @@ export interface SyncItem {
     | "stock_adjustment"
     | "session_start"
     | "session_end"
+    | "product_save"
+    | "stock_move"
     | "product_upsert"
     | "show_upsert"
     | "team_member_upsert"
@@ -50,6 +52,23 @@ export async function databaseIsUp(): Promise<boolean> {
 // Upsert helpers — each returns the processed item id on success
 // ---------------------------------------------------------------------------
 
+/** Postgres: a row with this primary key is already there. */
+const UNIQUE_VIOLATION = "23505";
+
+/**
+ * Creates a row of this account, or updates it if it is there. Ids come from the device, so a row
+ * with this id may belong to another account: that one is never changed.
+ */
+async function saveOwnRow(table: string, userId: string, row: { id: string } & Record<string, unknown>): Promise<void> {
+  const inserted = await supabase.from(table).insert({ ...row, user_id: userId });
+  if (!inserted.error) return;
+  if (inserted.error.code !== UNIQUE_VIOLATION) throw new Error(`could not save in ${table}: ${inserted.error.message}`);
+
+  const { data, error } = await supabase.from(table).update(row).eq("id", row.id).eq("user_id", userId).select("id");
+  if (error) throw new Error(`could not save in ${table}: ${error.message}`);
+  if (data.length === 0) throw new Error(`could not save in ${table}: the row belongs to another account`);
+}
+
 export async function upsertSession(
   userId: string,
   item: SyncItem
@@ -58,28 +77,22 @@ export async function upsertSession(
   const retentionDays = await getRetentionDays(userId, item.projectId);
   const expiresAt = computeExpiresAt(item.createdAt, retentionDays);
 
-  const { error } = await supabase.from("sale_sessions").upsert(
-    {
-      // Use the record's own id so later updates (session end, voided sale) update the
-      // same row instead of inserting a duplicate keyed by the sync-queue item id.
-      id: (p.id as string | undefined) ?? item.id,
-      user_id: userId,
-      project_id: item.projectId,
-      show_id: p.showId,
-      device_id: p.deviceId,
-      rep_name: p.repName,
-      stand_name: p.standName ?? null,
-      session_type: p.sessionType ?? "show",
-      status: p.status,
-      stock_snapshot: p.stockSnapshot ?? {},
-      started_at: p.startedAt,
-      ended_at: p.endedAt ?? null,
-      expires_at: expiresAt,
-    },
-    { onConflict: "id" }
-  );
-
-  if (error) throw new Error(`upsertSession failed: ${error.message}`);
+  await saveOwnRow("sale_sessions", userId, {
+    // Use the record's own id so later updates (session end, voided sale) update the
+    // same row instead of inserting a duplicate keyed by the sync-queue item id.
+    id: (p.id as string | undefined) ?? item.id,
+    project_id: item.projectId,
+    show_id: p.showId,
+    device_id: p.deviceId,
+    rep_name: p.repName,
+    stand_name: p.standName ?? null,
+    session_type: p.sessionType ?? "show",
+    status: p.status,
+    stock_snapshot: p.stockSnapshot ?? {},
+    started_at: p.startedAt,
+    ended_at: p.endedAt ?? null,
+    expires_at: expiresAt,
+  });
   return item.id;
 }
 
@@ -91,32 +104,26 @@ export async function upsertTallyBatch(
   const retentionDays = await getRetentionDays(userId, item.projectId);
   const expiresAt = computeExpiresAt(item.createdAt, retentionDays);
 
-  const { error } = await supabase.from("tally_batches").upsert(
-    {
-      // Use the record's own id so later updates (session end, voided sale) update the
-      // same row instead of inserting a duplicate keyed by the sync-queue item id.
-      id: (p.id as string | undefined) ?? item.id,
-      user_id: userId,
-      project_id: item.projectId,
-      session_id: p.sessionId,
-      show_id: p.showId,
-      device_id: p.deviceId,
-      rep_name: p.repName,
-      items: p.items ?? [],
-      total_items: p.totalItems,
-      total_price: p.totalPrice,
-      status: p.status,
-      shortfall_type: p.shortfallType ?? null,
-      shortfall_amount: p.shortfallAmount ?? null,
-      shortfall_reason: p.shortfallReason ?? null,
-      shortfall_member_id: p.shortfallMemberId ?? null,
-      confirmed_at: p.confirmedAt,
-      expires_at: expiresAt,
-    },
-    { onConflict: "id" }
-  );
-
-  if (error) throw new Error(`upsertTallyBatch failed: ${error.message}`);
+  await saveOwnRow("tally_batches", userId, {
+    // Use the record's own id so later updates (session end, voided sale) update the
+    // same row instead of inserting a duplicate keyed by the sync-queue item id.
+    id: (p.id as string | undefined) ?? item.id,
+    project_id: item.projectId,
+    session_id: p.sessionId,
+    show_id: p.showId,
+    device_id: p.deviceId,
+    rep_name: p.repName,
+    items: p.items ?? [],
+    total_items: p.totalItems,
+    total_price: p.totalPrice,
+    status: p.status,
+    shortfall_type: p.shortfallType ?? null,
+    shortfall_amount: p.shortfallAmount ?? null,
+    shortfall_reason: p.shortfallReason ?? null,
+    shortfall_member_id: p.shortfallMemberId ?? null,
+    confirmed_at: p.confirmedAt,
+    expires_at: expiresAt,
+  });
   return item.id;
 }
 
@@ -128,55 +135,72 @@ export async function upsertStockAdjustment(
   const retentionDays = await getRetentionDays(userId, item.projectId);
   const expiresAt = computeExpiresAt(item.createdAt, retentionDays);
 
-  const { error } = await supabase.from("stock_adjustments").upsert(
-    {
-      // Use the record's own id so later updates (session end, voided sale) update the
-      // same row instead of inserting a duplicate keyed by the sync-queue item id.
-      id: (p.id as string | undefined) ?? item.id,
-      user_id: userId,
-      project_id: item.projectId,
-      variant_id: p.variantId,
-      variant_name: p.variantName,
-      session_id: p.sessionId,
-      show_id: p.showId,
-      delta: p.delta,
-      reason: p.reason,
-      notes: p.notes ?? null,
-      adjusted_by: p.adjustedBy,
-      adjusted_at: p.adjustedAt,
-      expires_at: expiresAt,
-    },
-    { onConflict: "id" }
-  );
-
-  if (error) throw new Error(`upsertStockAdjustment failed: ${error.message}`);
+  await saveOwnRow("stock_adjustments", userId, {
+    // Use the record's own id so later updates (session end, voided sale) update the
+    // same row instead of inserting a duplicate keyed by the sync-queue item id.
+    id: (p.id as string | undefined) ?? item.id,
+    project_id: item.projectId,
+    variant_id: p.variantId,
+    variant_name: p.variantName,
+    session_id: p.sessionId,
+    show_id: p.showId,
+    delta: p.delta,
+    reason: p.reason,
+    notes: p.notes ?? null,
+    adjusted_by: p.adjustedBy,
+    adjusted_at: p.adjustedAt,
+    expires_at: expiresAt,
+  });
   return item.id;
 }
 
-export async function upsertProduct(
-  userId: string,
-  item: SyncItem
-): Promise<string> {
-  const p = item.payload;
+function productRow({ projectId, payload: p }: SyncItem) {
+  return {
+    id: p.id as string,
+    project_id: projectId,
+    name: p.name,
+    description: p.description ?? null,
+    // Tags live in the legacy `category` column as a JSON array (no schema change)
+    category: Array.isArray(p.tags) ? JSON.stringify(p.tags) : (p.category ?? null),
+    status: p.status ?? "active",
+    variants: p.variants ?? [],
+    created_at: p.createdAt,
+    updated_at: p.updatedAt,
+  };
+}
 
-  const { error } = await supabase.from("products").upsert(
-    {
-      id: p.id as string,
-      user_id: userId,
-      project_id: item.projectId,
-      name: p.name,
-      description: p.description ?? null,
-      // Tags live in the legacy `category` column as a JSON array (no schema change)
-      category: Array.isArray(p.tags) ? JSON.stringify(p.tags) : (p.category ?? null),
-      status: p.status ?? "active",
-      variants: p.variants ?? [],
-      created_at: p.createdAt,
-      updated_at: p.updatedAt,
-    },
-    { onConflict: "id" }
-  );
+/** Saves a product but not its stock counts, which only change through moveStock. */
+export async function saveProduct(userId: string, item: SyncItem): Promise<string> {
+  const { data: saved, error } = await supabase.rpc("save_product", { p_user: userId, p_product: productRow(item) });
+  if (error) throw new Error(`saveProduct failed: ${error.message}`);
+  if (!saved) throw new Error("could not save in products: the row belongs to another account");
+  return item.id;
+}
 
-  if (error) throw new Error(`upsertProduct failed: ${error.message}`);
+/** Adds what a phone sold, received or moved to the counts. The same item sent twice counts once. */
+export async function moveStock(userId: string, item: SyncItem): Promise<string> {
+  const { productId, moves } = item.payload;
+  if (typeof productId !== "string" || !Array.isArray(moves) || !moves.every(isStockMove)) {
+    throw new Error("invalid stock move");
+  }
+  const { error } = await supabase.rpc("move_stock", {
+    p_user: userId, p_id: item.id, p_project: item.projectId, p_product: productId, p_moves: moves,
+  });
+  if (error) throw new Error(`moveStock failed: ${error.message}`);
+  return item.id;
+}
+
+function isStockMove(move: unknown): boolean {
+  const { variantId, place, delta } = (move ?? {}) as Record<string, unknown>;
+  return typeof variantId === "string" && (place === "road" || place === "warehouse") && Number.isInteger(delta);
+}
+
+/**
+ * A whole product, counts included, as phones sent it before stock moves existed. Still needed for
+ * the changes waiting on a phone when it gets the new version.
+ */
+export async function upsertProduct(userId: string, item: SyncItem): Promise<string> {
+  await saveOwnRow("products", userId, productRow(item));
   return item.id;
 }
 
@@ -200,22 +224,16 @@ export async function upsertShow(
 ): Promise<string> {
   const p = item.payload;
 
-  const { error } = await supabase.from("shows").upsert(
-    {
-      id: p.id as string,
-      user_id: userId,
-      project_id: item.projectId,
-      name: p.name,
-      venue: p.venue,
-      date: p.date,
-      city: p.city ?? null,
-      status: p.status,
-      created_at: p.createdAt,
-    },
-    { onConflict: "id" }
-  );
-
-  if (error) throw new Error(`upsertShow failed: ${error.message}`);
+  await saveOwnRow("shows", userId, {
+    id: p.id as string,
+    project_id: item.projectId,
+    name: p.name,
+    venue: p.venue,
+    date: p.date,
+    city: p.city ?? null,
+    status: p.status,
+    created_at: p.createdAt,
+  });
   return item.id;
 }
 
@@ -239,23 +257,17 @@ export async function upsertTeamMember(
 ): Promise<string> {
   const p = item.payload;
 
-  const { error } = await supabase.from("team_members").upsert(
-    {
-      id: p.id as string,
-      user_id: userId,
-      project_id: item.projectId,
-      name: p.name,
-      phone: p.phone ?? null,
-      email: p.email ?? null,
-      active: p.active ?? true,
-      total_debt: p.totalDebt ?? null,
-      created_at: p.createdAt,
-      updated_at: p.updatedAt,
-    },
-    { onConflict: "id" }
-  );
-
-  if (error) throw new Error(`upsertTeamMember failed: ${error.message}`);
+  await saveOwnRow("team_members", userId, {
+    id: p.id as string,
+    project_id: item.projectId,
+    name: p.name,
+    phone: p.phone ?? null,
+    email: p.email ?? null,
+    active: p.active ?? true,
+    total_debt: p.totalDebt ?? null,
+    created_at: p.createdAt,
+    updated_at: p.updatedAt,
+  });
   return item.id;
 }
 
@@ -314,6 +326,11 @@ async function allProjectRows(table: string, key: string, userId: string, projec
   }
 }
 
+/** A project's products with their counts, for phones that sell the same stock. */
+export function projectProducts(userId: string, projectId: string): Promise<Rows> {
+  return allProjectRows("products", "id", userId, projectId);
+}
+
 export async function restoreProject(userId: string, projectId: string) {
   const read = (table: string, key = "id") => allProjectRows(table, key, userId, projectId);
   const [products, shows, sessions, tallyBatches, stockAdjustments, teamMembers, settings] = await Promise.all([
@@ -370,7 +387,7 @@ export async function cleanupExpiredRows(
   projectId: string
 ): Promise<void> {
   const now = new Date().toISOString();
-  const tables = ["sale_sessions", "tally_batches", "stock_adjustments", "audit_log"] as const;
+  const tables = ["sale_sessions", "tally_batches", "stock_adjustments", "stock_moves", "audit_log"] as const;
 
   await Promise.all(
     tables.map((table) =>
@@ -389,7 +406,7 @@ export async function cleanupExpiredRows(
 // ---------------------------------------------------------------------------
 
 const USER_TABLES = [
-  "products", "shows", "sale_sessions", "tally_batches", "stock_adjustments", "team_members", "audit_log",
+  "products", "shows", "sale_sessions", "tally_batches", "stock_adjustments", "stock_moves", "team_members", "audit_log",
 ] as const;
 
 /**
