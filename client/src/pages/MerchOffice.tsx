@@ -11,11 +11,11 @@ import { Plus, Minus, Trash2, Edit2, ChevronDown, ChevronUp, Package, Calendar, 
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { useProjects } from '../contexts/ProjectContext';
-import { accountKey } from '../lib/account';
 import { Product, Show, TeamMember, StockAdjustment, getDB } from '../lib/db';
 import { cn } from '../lib/utils';
 import { fetchLibrary } from '../lib/library';
 import { openMoshlyLoad } from '../lib/moshlyLoad';
+import { changedInMoshly, keepCopy, saveToMoshly, selectedShowKey } from '../lib/showInMoshly';
 import { StockFixSheet, AddPlaceSheet, ProductMenu, StockHistory, placeStock, StockPlace } from '../components/ProductStock';
 import { SpeedRabbit } from '../components/SpeedRabbit';
 import { RightDrawer } from '../components/RightDrawer';
@@ -127,27 +127,36 @@ function ShowSelector({ shows, selectedShowId, onSelect, onNewShow, onEdit, onDe
 
 // ── New Show Modal ─────────────────────────────────────────────────────────
 
-function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: string; initialShow?: Show; onSave: (s: Show) => void; onClose: () => void }) {
+function NewShowModal({ projectId, initialShow, onSave, onExisting, onClose }: {
+  projectId: string; initialShow?: Show; onSave: (s: Show, message?: string) => void; onExisting: (id: string) => void; onClose: () => void;
+}) {
+  const { activeProject } = useProjects();
+  const [id, setId] = useState(() => initialShow?.id ?? uuidv4());
   const [name, setName] = useState(initialShow?.name ?? '');
   const [venue, setVenue] = useState(initialShow?.venue ?? '');
   const [city, setCity] = useState(initialShow?.city ?? '');
   const [date, setDate] = useState(initialShow?.date ?? new Date().toISOString().split('T')[0]);
 
-  /** Fills the form with a copy; nothing is kept until it is saved. */
+  /** Fills the form with a copy; nothing is kept until it is saved. It keeps the show's id in Moshly. */
   async function loadFromMoshly() {
     const pick = await openMoshlyLoad({ load: fetchLibrary });
     if (!pick) return;
     if (!pick.show) { setName(pick.project.name); return; }
+    const here = await (await getDB()).get('shows', pick.show.id);
+    if (here?.projectId === projectId) { onExisting(here.id); return; }
+    // Already in another MerchPad project: this one is a copy of its own
+    setId(here ? uuidv4() : pick.show.id);
+    if (!here) keepCopy(pick.show);
     setName(pick.show.title);
     setVenue(pick.show.location);
     setCity('');
     setDate(pick.show.date);
   }
 
-  function handleSave() {
-    if (!name.trim() || !venue.trim()) { toast.error('Name and venue required'); return; }
-    const show: Show = {
-      id: initialShow?.id ?? uuidv4(),
+  function readForm(): Show | null {
+    if (!name.trim() || !venue.trim() || !date) { toast.error('Name, venue and date required'); return null; }
+    return {
+      id,
       projectId,
       name: name.trim(),
       venue: venue.trim(),
@@ -156,7 +165,17 @@ function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: 
       status: initialShow?.status ?? 'upcoming',
       createdAt: initialShow?.createdAt ?? new Date().toISOString(),
     };
-    onSave(show);
+  }
+
+  function handleSave() {
+    const show = readForm();
+    if (show) onSave(show);
+  }
+
+  /** So that the other tools can load it. What was typed here is saved too. */
+  async function handleSaveToMoshly() {
+    const show = readForm();
+    if (show && await saveToMoshly(show, activeProject?.name)) onSave(show, 'Show saved to Moshly');
   }
 
   return (
@@ -164,6 +183,9 @@ function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: 
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
         {!initialShow && (
           <button type="button" onClick={() => void loadFromMoshly()} className="m-btn w-full">Load from Moshly</button>
+        )}
+        {initialShow && (
+          <button type="button" onClick={() => void handleSaveToMoshly()} className="m-btn w-full">Save to Moshly</button>
         )}
         {[
           { label: 'Show Name', val: name, set: setName, ph: 'Summer Tour 2026' },
@@ -430,7 +452,7 @@ export default function MerchOffice() {
   const symbol = currency === 'USD' ? '$' : currency === 'GBP' ? '£' : '€';
 
   // Selected show survives navigation (persisted per project); a running session always wins
-  const showKey = accountKey(`mp_selected_show_${projectId}`);
+  const showKey = selectedShowKey(projectId);
   const [pickedShowId, setPickedShowId] = useState<string>(() => {
     try { return localStorage.getItem(showKey) ?? ''; } catch { return ''; }
   });
@@ -444,6 +466,22 @@ export default function MerchOffice() {
     setPickedShowId(id);
     try { if (id) localStorage.setItem(showKey, id); else localStorage.removeItem(showKey); } catch { /* ignore */ }
   }
+  // The picked show may have changed in Moshly since this phone last looked
+  const saveShowRef = useRef(saveShow);
+  saveShowRef.current = saveShow;
+  useEffect(() => {
+    const show = shows.find(s => s.id === selectedShowId);
+    if (isLoading || !show) return;
+    let open = true;
+    changedInMoshly(show, () => open)
+      .then(async (updated) => {
+        if (!updated) return;
+        await saveShowRef.current(updated);
+        toast.success('Show updated');
+      })
+      .catch((err) => console.warn('[MerchPad] Could not check the show in Moshly:', err));
+    return () => { open = false; };
+  }, [selectedShowId, isLoading]);
   const [editingShow, setEditingShow] = useState<Show | 'new' | null>(null);
   const [confirmDeleteShowId, setConfirmDeleteShowId] = useState<string | null>(null);
   const [confirmDeleteProductId, setConfirmDeleteProductId] = useState<string | null>(null);
@@ -999,11 +1037,16 @@ export default function MerchOffice() {
         <NewShowModal
           projectId={projectId}
           initialShow={editingShow !== 'new' ? editingShow : undefined}
-          onSave={async (s) => {
+          onExisting={(id) => {
+            setSelectedShowId(id);
+            setEditingShow(null);
+            toast.info('This show is already in MerchPad');
+          }}
+          onSave={async (s, message) => {
             await saveShow(s);
             if (editingShow === 'new') setSelectedShowId(s.id);
             setEditingShow(null);
-            toast.success(editingShow === 'new' ? 'Show added' : 'Show updated');
+            toast.success(message ?? (editingShow === 'new' ? 'Show added' : 'Show updated'));
           }}
           onClose={() => setEditingShow(null)}
         />

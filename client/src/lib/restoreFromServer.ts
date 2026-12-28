@@ -36,7 +36,7 @@ interface DbProduct {
   created_at: string; updated_at: string;
 }
 
-interface DbShow {
+export interface DbShow {
   id: string; project_id: string; name: string; venue: string; date: string;
   city?: string; status: string; created_at: string;
 }
@@ -105,15 +105,24 @@ const PULL_TIMEOUT_MS = 15_000;
 
 /**
  * Brings what the account's other phones sold, received or edited in a project. Returns the
- * products that changed. Throws if the server does not answer.
+ * products that changed, and the shows it had that were deleted in Moshly. Throws if the server does
+ * not answer. A show being sold at right now (`liveShowId`) goes when the sale ends.
  */
-export async function pullProducts(projectId: string): Promise<Product[]> {
+export async function pullProject(projectId: string, liveShowId?: string): Promise<{ products: Product[]; goneShows: Show[] }> {
   const res = await fetch(`/api/sync/products/${encodeURIComponent(projectId)}`, {
     cache: 'no-cache', signal: AbortSignal.timeout(PULL_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`server responded ${res.status}`);
-  const { products } = (await res.json()) as { products: DbProduct[] };
-  return takeServerProducts(products.map(mapProduct));
+  const { products, deletedShows = [] } = (await res.json()) as { products: DbProduct[]; deletedShows?: string[] };
+  const db = await getDB();
+  const goneShows: Show[] = [];
+  for (const id of deletedShows) {
+    const show = id === liveShowId ? undefined : await db.get('shows', id);
+    if (!show) continue;
+    await db.delete('shows', id);
+    goneShows.push(show);
+  }
+  return { products: await takeServerProducts(products.map(mapProduct)), goneShows };
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +155,7 @@ function mapProduct(r: DbProduct): Product {
   };
 }
 
-function mapShow(r: DbShow): Show {
+export function mapShow(r: DbShow): Show {
   return {
     id: r.id,
     projectId: r.project_id,

@@ -223,6 +223,8 @@ export async function upsertShow(
   item: SyncItem
 ): Promise<string> {
   const p = item.payload;
+  // A phone that didn't know yet must not bring back a show deleted in Moshly
+  if ((await deletedShows(userId, item.projectId)).includes(p.id as string)) return item.id;
 
   await saveOwnRow("shows", userId, {
     id: p.id as string,
@@ -249,6 +251,43 @@ export async function deleteShow(
 
   if (error) throw new Error(`deleteShow failed: ${error.message}`);
   return item.id;
+}
+
+/** The setting with the shows of a project that were deleted in Moshly. Only the server writes it. */
+const DELETED_SHOWS_SETTING = "deleted_shows";
+
+/** So that the account's phones take them off their lists too. */
+export async function deletedShows(userId: string, projectId: string): Promise<string[]> {
+  const { data, error } = await supabase.from("settings").select("value")
+    .eq("user_id", userId).eq("project_id", projectId).eq("key", DELETED_SHOWS_SETTING);
+  if (error) throw new Error(`could not read the deleted shows: ${error.message}`);
+  const ids = (data[0]?.value as { ids?: unknown } | undefined)?.ids;
+  return Array.isArray(ids) ? ids : [];
+}
+
+/** One show of the account, or null. */
+export async function findShow(userId: string, id: string): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase.from("shows").select("*").eq("user_id", userId).eq("id", id);
+  if (error) throw new Error(`could not read the show: ${error.message}`);
+  return data[0] ?? null;
+}
+
+/**
+ * The user deleted the show in Moshly, so it leaves MerchPad as if it were deleted here: what was sold
+ * and the stock stay, because they are the account's sales and what is left to sell.
+ */
+export async function deleteMoshlyShow(userId: string, id: string): Promise<void> {
+  const show = await findShow(userId, id);
+  if (!show) return;
+  const projectId = show.project_id as string;
+  const ids = await deletedShows(userId, projectId);
+  const { error } = await supabase.from("settings").upsert(
+    { key: DELETED_SHOWS_SETTING, user_id: userId, project_id: projectId, value: { ids: [...ids.filter((d) => d !== id), id] } },
+    { onConflict: "key,user_id,project_id" }
+  );
+  if (error) throw new Error(`could not note the deleted show: ${error.message}`);
+  const deleted = await supabase.from("shows").delete().eq("id", id).eq("user_id", userId);
+  if (deleted.error) throw new Error(`could not delete the show: ${deleted.error.message}`);
 }
 
 export async function upsertTeamMember(
@@ -412,9 +451,12 @@ const USER_TABLES = [
 /**
  * Rows older than the peek come from a plan the account had before: they stay,
  * and so do the settings, which have no date.
+ * Returns the ids of the shows that went.
  */
-export async function wipePeekData(userId: string, since: Date): Promise<void> {
+export async function wipePeekData(userId: string, since: Date): Promise<string[]> {
   const from = since.toISOString();
+  const shows = await supabase.from("shows").select("id").eq("user_id", userId).gte("created_at", from);
+  if (shows.error) throw new Error(`wipePeekData could not read the shows: ${shows.error.message}`);
   const older = await Promise.all(USER_TABLES.map(async (table) => {
     const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true })
       .eq("user_id", userId).lt("created_at", from);
@@ -430,6 +472,7 @@ export async function wipePeekData(userId: string, since: Date): Promise<void> {
     const { error } = await supabase.from("settings").delete().eq("user_id", userId);
     if (error) throw new Error(`wipePeekData failed on settings: ${error.message}`);
   }
+  return (shows.data ?? []).map((show) => show.id as string);
 }
 
 // ---------------------------------------------------------------------------

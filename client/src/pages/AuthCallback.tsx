@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { rememberOpen } from "../lib/moshlyShow";
 
 export default function AuthCallback() {
   useEffect(() => {
+    rememberOpen();
     const token = new URLSearchParams(window.location.search).get("token");
     if (!token) {
       window.location.replace("/");
