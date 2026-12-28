@@ -6,6 +6,8 @@ import {
   deleteProduct,
   deleteShow,
   deleteTeamMember,
+  deletedShows,
+  findShow,
   listProjects,
   moveStock,
   projectProducts,
@@ -19,6 +21,7 @@ import {
   upsertTallyBatch,
   upsertTeamMember,
 } from "./db.js";
+import { moshlyShows } from "./hub.js";
 import { readSession } from "./session.js";
 
 const MAX_BATCH_SIZE = 100;
@@ -159,6 +162,7 @@ syncRouter.get("/restore/:projectId", async (req, res) => {
 // ---------------------------------------------------------------------------
 // GET /api/sync/products/:projectId
 // The project's products with their counts: what the account's other phones sold is in them.
+// `deletedShows`: ids of its shows that were deleted in Moshly.
 // ---------------------------------------------------------------------------
 
 syncRouter.get("/products/:projectId", async (req, res) => {
@@ -168,9 +172,33 @@ syncRouter.get("/products/:projectId", async (req, res) => {
     return;
   }
   try {
-    res.json({ products: await projectProducts(userId, req.params.projectId) });
+    const [products, gone] = await Promise.all([
+      projectProducts(userId, req.params.projectId), deletedShows(userId, req.params.projectId),
+    ]);
+    res.json({ products, deletedShows: gone });
   } catch (err) {
     console.error("sync products error", { userId, error: err instanceof Error ? err.message : err });
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/sync/show/:id
+// One show, whichever project it is in: Moshly asked MerchPad to open it.
+// ---------------------------------------------------------------------------
+
+syncRouter.get("/show/:id", async (req, res) => {
+  const userId = getUserId(req);
+  if (!userId) {
+    res.status(401).json({ error: "no_session" });
+    return;
+  }
+  try {
+    const show = await findShow(userId, req.params.id);
+    if (show) res.json({ show });
+    else res.status(404).json({ error: "not_found" });
+  } catch (err) {
+    console.error("sync show error", { userId, error: err instanceof Error ? err.message : err });
     res.status(500).json({ error: "server_error" });
   }
 });
@@ -263,10 +291,17 @@ async function dispatchSyncItem(userId: string, item: SyncItem): Promise<string>
       return upsertProduct(userId, item);
     case "product_delete":
       return deleteProduct(userId, item);
-    case "show_upsert":
-      return upsertShow(userId, item);
-    case "show_delete":
-      return deleteShow(userId, item);
+    case "show_upsert": {
+      const done = await upsertShow(userId, item);
+      const id = item.payload.id as string;
+      void moshlyShows.link(userId, id, id);
+      return done;
+    }
+    case "show_delete": {
+      const done = await deleteShow(userId, item);
+      void moshlyShows.link(userId, item.payload.id as string, null);
+      return done;
+    }
     case "team_member_upsert":
       return upsertTeamMember(userId, item);
     case "team_member_delete":

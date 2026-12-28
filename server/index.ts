@@ -5,9 +5,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { syncRouter } from "./sync.js";
 import { SESSION_COOKIE, issuedForThisApp, readSession, sessionSecret } from "./session.js";
-import { getQuotaOverview, moshly } from "./hub.js";
+import { getQuotaOverview, moshly, moshlyShows } from "./hub.js";
 import { peekEndOf, sessionLengthMs, startPeekWiper } from "./_vendor/peek.js";
-import { databaseIsUp, wipePeekData } from "./db.js";
+import { MoshlyShowsError, startShowCleaner } from "./_vendor/shows.js";
+import { databaseIsUp, deleteMoshlyShow, findShow, wipePeekData } from "./db.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -128,6 +129,31 @@ async function startServer() {
     }
   });
 
+  // "Save show to Moshly", only when the user asks for it. moshly.io checks every field.
+  app.put("/api/library/show", requireAuth, async (req, res) => {
+    const userId = readSession(req)!.id;
+    const { show, create } = req.body ?? {};
+    if (!show || typeof show !== "object") {
+      res.status(400).json({ error: "invalid_request", message: "This show could not be read. Try again." });
+      return;
+    }
+    try {
+      await moshlyShows.save(userId, show, create === true);
+    } catch (err) {
+      const status = err instanceof MoshlyShowsError ? err.status : 0;
+      console.error("[library] show not saved", err);
+      if (status === 404) res.status(404).json({ error: "not_found", message: "This show was deleted in Moshly. Add it again as a new show." });
+      else if (status === 400) res.status(400).json({ error: "invalid_request", message: "Moshly did not accept this show. Check its name, date and project." });
+      else res.status(503).json({ error: "unavailable", message: moshly.messageFor(err) });
+      return;
+    }
+    res.json({ ok: true });
+    // Otherwise it is linked when the phone sends it
+    findShow(userId, show.id)
+      .then((mine) => { if (mine) return moshlyShows.link(userId, show.id, show.id); })
+      .catch((err) => console.warn("[shows] not linked", err));
+  });
+
   // Sign out: clear session cookie
   app.post("/api/auth/logout", (_req, res) => {
     res.clearCookie(SESSION_COOKIE);
@@ -155,7 +181,15 @@ async function startServer() {
       appId: "merchpad",
       appSecret: process.env.MOSHLY_APP_SECRET ?? "",
       hubUrl: process.env.MOSHLY_HUB_URL,
-      wipe: ({ userId, dataSince }) => wipePeekData(userId, new Date(dataSince)),
+      wipe: async ({ userId, dataSince }) => {
+        for (const id of await wipePeekData(userId, new Date(dataSince))) void moshlyShows.link(userId, id, null);
+      },
+    });
+    startShowCleaner({
+      appId: "merchpad",
+      appSecret: process.env.MOSHLY_APP_SECRET ?? "",
+      hubUrl: process.env.MOSHLY_HUB_URL,
+      deleteDetails: ({ userId, id }) => deleteMoshlyShow(userId, id),
     });
   });
 }

@@ -88,7 +88,7 @@ const TEXTS = {
 
 const SEARCH_FROM = 7;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, css: string, text = ""): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, css: string, text = ""): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.className = className;
   node.style.cssText = css;
@@ -207,7 +207,7 @@ export function openMoshlyLoad<P extends MoshlyProject>({ load, lang = "en", pro
 }
 
 /** A click on the backdrop also has the dialog as its target. */
-function inside(dialog: HTMLElement, { clientX, clientY }: MouseEvent): boolean {
+export function inside(dialog: HTMLElement, { clientX, clientY }: MouseEvent): boolean {
   const box = dialog.getBoundingClientRect();
   return clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
 }

@@ -15,11 +15,11 @@ vi.mock("@supabase/supabase-js", () => ({
         eq: (col: keyof Row, v: string) => { filters.push((r) => r[col] === v); return query; },
         lt: (col: keyof Row, v: string) => { filters.push((r) => r[col]! < v); return query; },
         gte: (col: keyof Row, v: string) => { filters.push((r) => r[col]! >= v); return query; },
-        then: (resolve: (answer: { count: number; error: null }) => void) => {
+        then: (resolve: (answer: { data: Row[]; count: number; error: null }) => void) => {
           const rows = store.tables[table] ?? [];
           const hit = rows.filter((r) => filters.every((f) => f(r)));
           if (remove) store.tables[table] = rows.filter((r) => !hit.includes(r));
-          resolve({ count: hit.length, error: null });
+          resolve({ data: hit, count: hit.length, error: null });
         },
       };
       return query;
@@ -47,7 +47,7 @@ describe("Peek slot", () => {
   });
 
   it("deletes everything the account made in the peek, and nobody else's data", async () => {
-    await wipe();
+    expect(await wipe()).toEqual(["s1"]); // moshly.io is told that these shows are gone
     expect(store.tables.products.map((r) => r.id)).toEqual(["p2"]);
     expect(store.tables.shows).toEqual([]);
     expect(store.tables.settings).toEqual([{ user_id: "u2" }]);

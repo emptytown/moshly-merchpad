@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { openAccount, readLastUser, saveLastUser, type KnownUser } from "../lib/account";
 import { loadProjectsOnNewDevice } from "../lib/projectSync";
+import { openAskedShow } from "../lib/showInMoshly";
 
 export type MoshlyUser = KnownUser;
 
@@ -65,6 +66,7 @@ export function MoshlyAuthProvider({ children }: { children: React.ReactNode }) 
         saveLastUser(opened);
         await loadProjectsOnNewDevice();
       }
+      await openAskedShow();
       setUser(opened);
       setLoading(false);
 

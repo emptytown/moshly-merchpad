@@ -12,7 +12,8 @@ import {
   calcStockStatus, StockStatus, TeamMember, normalizeProduct,
 } from '../lib/db';
 import { startSyncWorker } from '../lib/syncWorker';
-import { pullProducts, restoreProjectFromServer } from '../lib/restoreFromServer';
+import { pullProject, restoreProjectFromServer } from '../lib/restoreFromServer';
+import { toast } from 'sonner';
 import { toCents } from '../lib/utils';
 import { useProjects } from './ProjectContext';
 
@@ -420,8 +421,13 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
     if (!activeProjectId || state.isLoading) return; // loading would put back what it read before
     let stopped = false;
     const stop = startSyncWorker(async () => {
-      const changed = await pullProducts(activeProjectId);
-      if (!stopped && changed.length > 0) dispatch({ type: 'MERGE_PRODUCTS', payload: changed });
+      const { products, goneShows } = await pullProject(activeProjectId, stateRef.current.activeSession?.showId);
+      if (stopped) return;
+      if (products.length > 0) dispatch({ type: 'MERGE_PRODUCTS', payload: products });
+      for (const show of goneShows) {
+        dispatch({ type: 'DELETE_SHOW', payload: show.id });
+        toast.info(`${show.name} was deleted in Moshly. Its sales are kept.`);
+      }
     });
     return () => { stopped = true; stop(); };
   }, [activeProjectId, state.isLoading]);
