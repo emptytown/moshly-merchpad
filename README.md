@@ -106,7 +106,7 @@ MerchPad is designed to be fully functional without an internet connection:
 8. **New device**: `GET /api/sync/projects` lists all the account's projects; their names are the setting `project`.
 9. **Stock on several phones**: a phone sends what it moved (`stock_move`), never its counts; Postgres adds the moves up (`move_stock`, `save_product` in `supabase/migrations/`). After sending, and every 30 seconds while visible, each phone brings the products back with `GET /api/sync/products/:projectId`.
 10. **Shows and Moshly**: a show has the same id here and in Moshly (`client/src/lib/showInMoshly.ts`, `server/_vendor/shows.ts`). Loading and saving are always by hand. A show deleted in Moshly leaves MerchPad (setting `deleted_shows` tells the other phones); its sales and the stock stay.
-10. **Migrations** in `supabase/migrations/` are applied by hand, before the code that needs them is merged: every push to `main` deploys.
+11. **Migrations** in `supabase/migrations/` are applied by hand, before the code that needs them is merged: every push to `main` deploys.
 
 ---
 
