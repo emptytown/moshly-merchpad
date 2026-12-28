@@ -14,6 +14,8 @@ import { useProjects } from '../contexts/ProjectContext';
 import { accountKey } from '../lib/account';
 import { Product, Show, TeamMember, StockAdjustment, getDB } from '../lib/db';
 import { cn } from '../lib/utils';
+import { fetchLibrary } from '../lib/library';
+import { openMoshlyLoad } from '../lib/moshlyLoad';
 import { StockFixSheet, AddPlaceSheet, ProductMenu, StockHistory, placeStock, StockPlace } from '../components/ProductStock';
 import { SpeedRabbit } from '../components/SpeedRabbit';
 import { RightDrawer } from '../components/RightDrawer';
@@ -131,6 +133,17 @@ function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: 
   const [city, setCity] = useState(initialShow?.city ?? '');
   const [date, setDate] = useState(initialShow?.date ?? new Date().toISOString().split('T')[0]);
 
+  /** Fills the form with a copy; nothing is kept until it is saved. */
+  async function loadFromMoshly() {
+    const pick = await openMoshlyLoad({ load: fetchLibrary });
+    if (!pick) return;
+    if (!pick.show) { setName(pick.project.name); return; }
+    setName(pick.show.title);
+    setVenue(pick.show.location);
+    setCity('');
+    setDate(pick.show.date);
+  }
+
   function handleSave() {
     if (!name.trim() || !venue.trim()) { toast.error('Name and venue required'); return; }
     const show: Show = {
@@ -149,6 +162,9 @@ function NewShowModal({ projectId, initialShow, onSave, onClose }: { projectId: 
   return (
     <RightDrawer open={true} onClose={onClose} title={initialShow ? "Edit Show" : "New Show"}>
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
+        {!initialShow && (
+          <button type="button" onClick={() => void loadFromMoshly()} className="m-btn w-full">Load from Moshly</button>
+        )}
         {[
           { label: 'Show Name', val: name, set: setName, ph: 'Summer Tour 2026' },
           { label: 'Venue', val: venue, set: setVenue, ph: 'Altice Arena' },

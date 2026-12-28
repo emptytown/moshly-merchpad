@@ -1,5 +1,5 @@
 /**
- * Moshly client for app servers: AI and quotas through moshly.io.
+ * Moshly client for app servers: AI, quotas, projects and shows through moshly.io.
  *
  * Vendored into each app (copy this file, do not edit the copy). Source of
  * truth: emptytown/moshly-modules, modules/MoshlyAI/moshly.ts.
@@ -55,6 +55,14 @@ export interface AIChatResult {
   /** What was spent — pass it to refund() if your own processing of the answer fails. */
   charged: { resource: QuotaResource; amount: number };
   quota: QuotaSnapshot;
+}
+
+/** What the user can load into a tool (see modules/MoshlyLoad). */
+export interface MoshlyLibraryAnswer {
+  /** `website` is "" when the project has none. */
+  projects: { id: string; name: string; type: string; genre: string; location: string; description: string; website: string }[];
+  /** The next ones first, date and time local to the show; null when they can't be read right now. */
+  shows: { id: string; title: string; projectId: string; date: string; time: string; location: string; status: "tentative" | "confirmed" }[] | null;
 }
 
 export type MoshlyErrorCode =
@@ -192,6 +200,12 @@ export function createMoshlyClient(options: MoshlyClientOptions) {
           console.warn("[moshly] refund failed", { userId, ...charged, err: err instanceof Error ? err.message : err });
         }
       },
+    },
+
+    /** The user's projects and shows, to load into the tool (window: modules/MoshlyLoad). Throws MoshlyError. */
+    async library(userId: string): Promise<MoshlyLibraryAnswer> {
+      // moshly.io itself waits up to 8 s for the shows before answering without them
+      return (await request("GET", `/api/internal/library?userId=${encodeURIComponent(userId)}`, undefined, 12_000)) as unknown as MoshlyLibraryAnswer;
     },
 
     /** The message for the end user for any error (MoshlyError or not). */
