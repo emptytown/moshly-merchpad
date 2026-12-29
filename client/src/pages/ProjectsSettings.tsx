@@ -91,14 +91,13 @@ function ProjectEditor({ project, start, onSave, onClose }: ProjectEditorProps) 
 interface SlotCardProps {
   project?: MerchPadProject;
   isActive: boolean;
-  slotIndex: number;
   onActivate: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onCreate: () => void;
 }
 
-function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, onCreate }: SlotCardProps) {
+function SlotCard({ project, isActive, onActivate, onEdit, onDelete, onCreate }: SlotCardProps) {
   if (!project) {
     return (
       <button onClick={onCreate}
@@ -110,9 +109,9 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
         </div>
         <div className="text-left">
           <p className="text-sm font-semibold" style={{ color: 'var(--muted-foreground)' }}>
-            Slot {slotIndex + 1} — Empty
+            Add a project
           </p>
-          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Tap to create a new project</p>
+          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>With its own products, shows and stock</p>
         </div>
       </button>
     );
@@ -157,9 +156,6 @@ function SlotCard({ project, isActive, slotIndex, onActivate, onEdit, onDelete, 
               {project.description}
             </p>
           )}
-          <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-            Slot {slotIndex + 1} · Local
-          </p>
         </div>
 
         <div className="flex items-center gap-1 flex-shrink-0">
@@ -226,7 +222,7 @@ export default function ProjectsSettings() {
 
   function handleCreate(name: string, description: string, color: string) {
     const project = createLocalProject(name, description, color);
-    if (!project) { toast.error('Maximum 3 local projects reached'); return; }
+    if (!project) { toast.error(`You already have ${MAX_LOCAL_PROJECTS} projects here`); return; }
     setActiveProject(project);
     setCreatingAtSlot(null);
     toast.success(`Project "${name}" created and activated`);
@@ -251,7 +247,7 @@ export default function ProjectsSettings() {
 
   function handleSwitch(project: MerchPadProject) {
     setActiveProject(project);
-    toast.success(`Switched to "${project.name}"`, { description: 'Reload the app to apply the project context.' });
+    toast.success(`Switched to "${project.name}"`);
   }
 
   return (
@@ -272,7 +268,7 @@ export default function ProjectsSettings() {
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">
-              Local Slots ({localProjects.length}/{MAX_LOCAL_PROJECTS})
+              {localProjects.length} of {MAX_LOCAL_PROJECTS} projects
             </p>
           </div>
           <div className="space-y-2">
@@ -281,7 +277,6 @@ export default function ProjectsSettings() {
                 key={project?.id ?? `empty-${i}`}
                 project={project}
                 isActive={project?.id === activeProject?.id}
-                slotIndex={i}
                 onActivate={() => project && handleSwitch(project)}
                 onEdit={() => project && setEditingProject(project)}
                 onDelete={() => project && handleDelete(project)}
@@ -305,8 +300,8 @@ export default function ProjectsSettings() {
         <div className="rounded-xl px-3 py-2.5"
           style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line)' }}>
           <p className="text-xs text-[color:var(--nb-muted)] leading-relaxed">
-            <span className="text-[color:var(--nb-muted)] font-semibold">Note:</span> Switching projects takes effect on the next app reload.
-            The active project is shown in the top bar throughout the app.
+            <span className="text-[color:var(--nb-muted)] font-semibold">Note:</span> Switching takes effect at once.
+            The Office page shows the project you are working in.
           </p>
         </div>
       </div>

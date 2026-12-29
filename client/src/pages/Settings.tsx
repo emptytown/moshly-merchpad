@@ -115,7 +115,7 @@ export default function Settings() {
             <p className="text-sm font-bold text-[color:var(--nb-ink)]">Projects</p>
             <p className="text-xs text-[color:var(--nb-muted)]">
               {activeProject
-                ? <><span style={{ color: activeProject.color }}>{activeProject.name}</span> · {localProjects.length}/3 slots used</>
+                ? <><span style={{ color: activeProject.color }}>{activeProject.name}</span> · {localProjects.length} of 3 projects</>
                 : 'No project selected'}
             </p>
           </div>

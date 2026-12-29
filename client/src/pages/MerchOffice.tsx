@@ -487,6 +487,19 @@ export default function MerchOffice() {
   const [confirmDeleteProductId, setConfirmDeleteProductId] = useState<string | null>(null);
   const [confirmSuspendProductId, setConfirmSuspendProductId] = useState<string | null>(null);
   const [showStartSale, setShowStartSale] = useState(false);
+  /** Start Sale was tapped with no shows yet: once one is added, the sale goes on */
+  const startAfterShow = useRef(false);
+  function startSale() {
+    // One is always selected when there are any
+    if (selectedShowId) { setShowStartSale(true); return; }
+    startAfterShow.current = true;
+    setEditingShow('new');
+  }
+  function pickNewShow(id: string) {
+    setSelectedShowId(id);
+    if (startAfterShow.current) setShowStartSale(true);
+    startAfterShow.current = false;
+  }
   const [showOneOff, setShowOneOff] = useState(false);
   const [expandedProduct, setExpandedProduct] = useState<string | null>(null);
   // Inline transfer panel state — one product open at a time
@@ -585,7 +598,7 @@ export default function MerchOffice() {
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background pointer-events-none" />
         <div className="relative z-10">
-          <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1 opacity-80">Merch Office</p>
+          <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1 opacity-80 truncate">Merch Office{activeProject ? ` · ${activeProject.name}` : ''}</p>
           <h1 className="m-title">
             Pre-Show Prep
           </h1>
@@ -614,7 +627,7 @@ export default function MerchOffice() {
         {!activeSession ? (
           <div className="flex gap-2">
             <button
-              onClick={() => { if (!selectedShowId) { toast.error('Select a show first'); return; } setShowStartSale(true); }}
+              onClick={startSale}
               className="flex-1 py-4 rounded-2xl text-base font-black text-[color:var(--nb-on)] mp-btn-primary flex items-center justify-center gap-2"
               style={{ boxShadow: '0 0 24px color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
               <Store size={18} />
@@ -1038,17 +1051,17 @@ export default function MerchOffice() {
           projectId={projectId}
           initialShow={editingShow !== 'new' ? editingShow : undefined}
           onExisting={(id) => {
-            setSelectedShowId(id);
+            pickNewShow(id);
             setEditingShow(null);
             toast.info('This show is already in MerchPad');
           }}
           onSave={async (s, message) => {
             await saveShow(s);
-            if (editingShow === 'new') setSelectedShowId(s.id);
+            if (editingShow === 'new') pickNewShow(s.id);
             setEditingShow(null);
             toast.success(message ?? (editingShow === 'new' ? 'Show added' : 'Show updated'));
           }}
-          onClose={() => setEditingShow(null)}
+          onClose={() => { startAfterShow.current = false; setEditingShow(null); }}
         />
       )}
 
