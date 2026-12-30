@@ -1634,7 +1634,7 @@ export default function TallyCounter() {
         ]}
       />
       {/* Spacer — room for the sticky action bar (single row) above the bottom nav */}
-      <div className="h-44" />
+      <div className="h-52" />
 
       {/* Basket preview sheet (Register mode) */}
       {showBasketPreview && (

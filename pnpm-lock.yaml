@@ -17,8 +17,8 @@ importers:
   .:
     dependencies:
       '@emptytown/radial-dial':
-        specifier: file:vendor/emptytown-radial-dial-1.0.0.tgz
-        version: file:vendor/emptytown-radial-dial-1.0.0.tgz(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
+        specifier: file:vendor/emptytown-radial-dial-1.2.2.tgz
+        version: file:vendor/emptytown-radial-dial-1.2.2.tgz(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
       '@radix-ui/react-slider':
         specifier: ^1.3.6
         version: 1.3.6(@types/react-dom@19.2.1(@types/react@19.2.1))(@types/react@19.2.1)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
@@ -223,9 +223,9 @@ packages:
     peerDependencies:
       vite: ^4.0.0 || ^5.0.0
 
-  '@emptytown/radial-dial@file:vendor/emptytown-radial-dial-1.0.0.tgz':
-    resolution: {integrity: sha512-NgwiOJWJZVY/2mXlTR9joVUxEDiP0gbjWlnPLqERjrvW+mR7RXNcvFrG6mAXJIFG3n5VI+23M1zqbPHZxtWv6g==, tarball: file:vendor/emptytown-radial-dial-1.0.0.tgz}
-    version: 1.0.0
+  '@emptytown/radial-dial@file:vendor/emptytown-radial-dial-1.2.2.tgz':
+    resolution: {integrity: sha512-UJd9KsQ2NIOzoTIkAQiCOitP1hF34XLVYCgLFGZ7kun9p2TuAXuuRTTU6MWEc8NvUtEvT4B5KUf4B/2HgwTlaA==, tarball: file:vendor/emptytown-radial-dial-1.2.2.tgz}
+    version: 1.2.2
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -2223,7 +2223,7 @@ snapshots:
       '@builder.io/jsx-loc-internals': 0.0.1
       vite: 7.1.9(@types/node@24.7.0)(jiti@2.6.1)(lightningcss@1.30.1)(tsx@4.20.6)
 
-  '@emptytown/radial-dial@file:vendor/emptytown-radial-dial-1.0.0.tgz(react-dom@19.2.1(react@19.2.1))(react@19.2.1)':
+  '@emptytown/radial-dial@file:vendor/emptytown-radial-dial-1.2.2.tgz(react-dom@19.2.1(react@19.2.1))(react@19.2.1)':
     dependencies:
       react: 19.2.1
       react-dom: 19.2.1(react@19.2.1)
