@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Users, TrendingUp, Clock, ShoppingBag, DollarSign } from 'lucide-react';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { TeamMember } from '../lib/db';
+import { t } from '../lib/lang';
 
 interface MemberStats {
   shifts: number;
@@ -45,8 +46,8 @@ export default function TeamSection({ onEditMember }: { onEditMember?: (m: TeamM
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-2">
-        <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Team</p>
-        <span className="text-[10px] text-[color:var(--nb-muted)]">· {active.length} active</span>
+        <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{t('Team')}</p>
+        <span className="text-[10px] text-[color:var(--nb-muted)]">{t('· {n} active', { n: active.length })}</span>
       </div>
       <div className="space-y-2">
         {active.map(member => {
@@ -75,7 +76,7 @@ function MemberCard({ member, stats, onEdit, symbol }: { member: TeamMember; sta
           <p className="text-sm font-semibold text-[color:var(--nb-ink)] truncate">{member.name}</p>
           {member.phone && <p className="text-xs text-[color:var(--nb-muted)] truncate">{member.phone}</p>}
         </div>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[color:var(--mp-ok)] bg-[color:var(--mp-ok)]/10">Active</span>
+        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[color:var(--mp-ok)] bg-[color:var(--mp-ok)]/10">{t('Active')}</span>
         {member.totalDebt && member.totalDebt > 0 ? (
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-[color:var(--mp-danger)] bg-[color:var(--mp-danger)]/10">−{symbol}{member.totalDebt.toFixed(0)}</span>
         ) : null}
@@ -86,25 +87,25 @@ function MemberCard({ member, stats, onEdit, symbol }: { member: TeamMember; sta
         <div className="grid grid-cols-4 gap-1.5">
           <StatChip
             icon={<ShoppingBag size={10} />}
-            label="Shifts"
+            label={t('Shifts')}
             value={String(stats.shifts)}
             color="var(--mp-accent)"
           />
           <StatChip
             icon={<Clock size={10} />}
-            label="Hours"
+            label={t('Hours')}
             value={stats.hoursWorked > 0 ? stats.hoursWorked.toFixed(1) : '—'}
             color="var(--mp-cyan)"
           />
           <StatChip
             icon={<TrendingUp size={10} />}
-            label="Items"
+            label={t('Items')}
             value={stats.totalItems > 0 ? String(stats.totalItems) : '—'}
             color="var(--mp-ok)"
           />
           <StatChip
             icon={<DollarSign size={10} />}
-            label="Revenue"
+            label={t('Revenue')}
             value={stats.totalRevenue > 0 ? `${symbol}${stats.totalRevenue % 1 === 0 ? stats.totalRevenue : stats.totalRevenue.toFixed(0)}` : '—'}
             color="var(--mp-warn)"
           />

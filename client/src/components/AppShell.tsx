@@ -10,17 +10,18 @@ import { cn } from '../lib/utils';
 import { inShell, goHome } from '../lib/shell';
 import SyncNotice from './SyncNotice';
 import logoUrl from '../../../assets/moshly-merchpad-logo-svg.svg';
+import { t } from '../lib/lang';
 
 const HUB_URL = import.meta.env.VITE_MOSHLY_HUB_URL ?? 'https://moshly.io';
 
 const NAV_ITEMS = [
   // Left to right as Filipe set it: Tally ends on the right, under the thumb
-  { path: '/settings', label: 'Settings', icon: Settings },
-  { path: '/detail', label: 'Stats', icon: BarChart3 },
+  { path: '/settings', label: t('Settings'), icon: Settings },
+  { path: '/detail', label: t('Stats'), icon: BarChart3 },
   // Only once the user has created a warehouse (or van, shop…)
-  { path: '/stock', label: 'Stock', icon: Warehouse },
-  { path: '/', label: 'Office', icon: ShoppingBag },
-  { path: '/tally', label: 'Tally', icon: Zap },
+  { path: '/stock', label: t('Stock'), icon: Warehouse },
+  { path: '/', label: t('Office'), icon: ShoppingBag },
+  { path: '/tally', label: t('Tally'), icon: Zap },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -61,7 +62,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--nb-muted)] hover:text-foreground transition-colors"
           >
             <ArrowLeft size={13} />
-            Back to Moshly
+            {t('Back to Moshly')}
           </a>
         )}
       </header>

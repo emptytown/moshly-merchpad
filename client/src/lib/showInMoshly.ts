@@ -9,6 +9,7 @@ import { askShowUpdate, copyOfShow, openMoshlySave, showChanged, takeOpen, type 
 import { refreshProjects } from './projectSync';
 import { loadLocalProjects, setActiveProjectId } from './projects';
 import { mapShow, type DbShow } from './restoreFromServer';
+import { lang } from './lang';
 
 const TIMEOUT_MS = 6_000;
 
@@ -30,6 +31,7 @@ export function keepCopy(copy: MoshlyShowCopy): void {
 export async function saveToMoshly(show: Show, projectName?: string): Promise<boolean> {
   const time = copies()[show.id]?.date === show.date ? copies()[show.id].time : ''; // MerchPad has no time
   const saved = await openMoshlySave({
+    lang,
     tool: 'MerchPad',
     show: { title: show.name, date: show.date, time, location: place(show) },
     showId: show.id, newId: show.id, sameId: true, projectName,
@@ -46,7 +48,7 @@ export async function changedInMoshly(show: Show, stillOpen: () => boolean): Pro
   const before = copies()[show.id];
   const mine = { ...copyOfShow(found), title: show.name, date: show.date, location: place(show) };
   const ask = before && showChanged(before, found) && showChanged(mine, found);
-  const use = ask && await askShowUpdate({ tool: 'MerchPad', before, now: found });
+  const use = ask && await askShowUpdate({ lang, tool: 'MerchPad', before, now: found });
   keepCopy(found);
   if (!use) return null;
   // A show needs a venue in MerchPad: the old one stays when Moshly has none

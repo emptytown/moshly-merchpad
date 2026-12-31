@@ -6,19 +6,18 @@
 import { Clock } from 'lucide-react';
 import { AuditEntry } from '../lib/db';
 import { tint } from '../lib/utils';
-
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-}
+import { actorText, lang, savedReason, savedText, t, timeText } from '../lib/lang';
 
 export const ACTION_LABELS: Record<string, { label: string; color: string }> = {
-  tally_confirmed: { label: 'Sale', color: 'var(--mp-ok)' },
-  tally_voided: { label: 'Voided', color: 'var(--mp-danger)' },
-  stock_adjusted: { label: 'Adjustment', color: 'var(--mp-warn)' },
-  stock_transferred: { label: 'Transfer', color: 'var(--mp-cyan)' },
-  session_started: { label: 'Session Start', color: 'var(--mp-accent)' },
-  session_ended: { label: 'Session End', color: 'var(--nb-muted)' },
-  tally_undo: { label: 'Undo', color: 'var(--mp-danger)' },
+  tally_confirmed: { label: t('Sale'), color: 'var(--mp-ok)' },
+  tally_voided: { label: t('Voided'), color: 'var(--mp-danger)' },
+  stock_adjusted: { label: t('Adjustment'), color: 'var(--mp-warn)' },
+  stock_transferred: { label: t('Transfer'), color: 'var(--mp-cyan)' },
+  session_started: { label: t('Session Start'), color: 'var(--mp-accent)' },
+  session_ended: { label: t('Session End'), color: 'var(--nb-muted)' },
+  sale_discounted: { label: t('Discount'), color: 'var(--mp-warn)' },
+  seller_debt_recorded: { label: t('Seller debt'), color: 'var(--mp-danger)' },
+  tally_undo: { label: t('Undo'), color: 'var(--mp-danger)' },
 };
 
 export type AuditItem = { variantId: string; variantName: string; qty: number };
@@ -42,7 +41,7 @@ export function AuditTimeline({ entries, productOf }: { entries: AuditEntry[]; p
   if (entries.length === 0) return (
     <div className="text-center py-8">
       <Clock size={24} className="text-[color:var(--nb-muted)] mx-auto mb-2" />
-      <p className="text-sm text-[color:var(--nb-muted)]">No activity yet</p>
+      <p className="text-sm text-[color:var(--nb-muted)]">{t('No activity yet')}</p>
     </div>
   );
   return (
@@ -63,20 +62,20 @@ export function AuditTimeline({ entries, productOf }: { entries: AuditEntry[]; p
                   {(() => {
                     const items = auditItems(entry);
                     // "by X" is already shown below — drop it from the description
-                    const suffix = ` by ${entry.actorName}`;
+                    const suffix = ' ' + t('by {name}', { name: actorText(entry.actorName) });
                     const desc = entry.description.endsWith(suffix) ? entry.description.slice(0, -suffix.length) : entry.description;
                     return (<>
                       {items.length > 0 && (
                         <p className="text-base font-bold text-foreground leading-snug mt-0.5">{auditItemLabel(items, productOf)}</p>
                       )}
-                      <p className="text-sm text-[color:var(--nb-muted)] leading-snug mt-0.5">{desc}</p>
+                      <p className="text-sm text-[color:var(--nb-muted)] leading-snug mt-0.5">{savedText(desc)}</p>
                     </>);
                   })()}
-                  {entry.reason && <span className="text-xs text-[color:var(--nb-muted)] capitalize">Reason: {entry.reason.replace('_', ' ')}</span>}
+                  {entry.reason && <span className="text-xs text-[color:var(--nb-muted)] capitalize">{t('Reason: {reason}', { reason: lang === 'en' ? entry.reason.replace('_', ' ') : savedReason(entry.reason) })}</span>}
                 </div>
-                <span className="text-xs text-[color:var(--nb-muted)] flex-shrink-0">{formatTime(entry.timestamp)}</span>
+                <span className="text-xs text-[color:var(--nb-muted)] flex-shrink-0">{timeText(entry.timestamp)}</span>
               </div>
-              {entry.actorName && <p className="text-xs text-[color:var(--nb-muted)] mt-0.5">by {entry.actorName}</p>}
+              {entry.actorName && <p className="text-xs text-[color:var(--nb-muted)] mt-0.5">{t('by {name}', { name: actorText(entry.actorName) })}</p>}
             </div>
           </div>
         );

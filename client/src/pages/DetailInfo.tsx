@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { AuditEntry, projectTags } from '../lib/db';
 import { cn } from '../lib/utils';
+import { savedReason, savedText, t, timeText } from '../lib/lang';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -56,11 +57,11 @@ function ChartTooltip({ active, payload, label, currency }: any) {
 type AdjustmentReason = 'damaged' | 'theft' | 'counting_error' | 'restock' | 'other';
 
 const ADJUSTMENT_REASON_LABELS: Record<AdjustmentReason, string> = {
-  damaged:        'Damaged',
-  theft:          'Stolen / Lost',
-  counting_error: 'Recount',
-  restock:        'Restocked',
-  other:          'Other',
+  damaged:        t('Damaged'),
+  theft:          t('Stolen / Lost'),
+  counting_error: t('Recount'),
+  restock:        t('Restocked'),
+  other:          t('Other'),
 };
 
 interface AdjustmentModalProps {
@@ -82,13 +83,13 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
   const newStock = Math.max(0, currentStock + delta);
 
   function handleApply() {
-    if (!qty || parseInt(qty) <= 0) { toast.error('Enter a valid quantity'); return; }
-    if (!adjusterName.trim()) { toast.error('Adjuster name is required for the audit trail'); return; }
+    if (!qty || parseInt(qty) <= 0) { toast.error(t('Enter a valid quantity')); return; }
+    if (!adjusterName.trim()) { toast.error(t('Adjuster name is required for the audit trail')); return; }
     onSave(delta, reason, notes, adjusterName.trim());
   }
 
   return (
-    <RightDrawer open={true} onClose={onClose} title="Stock Adjustment" subtitle={variantName}>
+    <RightDrawer open={true} onClose={onClose} title={t('Stock Adjustment')} subtitle={variantName}>
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
 
         {/* Add / Remove toggle */}
@@ -98,7 +99,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
               className={cn('flex-1 py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-1.5',
                 mode === m ? 'text-foreground' : 'text-muted-foreground')}
               style={mode === m ? { background: m === 'remove' ? 'color-mix(in srgb, var(--mp-danger) 20%, transparent)' : 'color-mix(in srgb, var(--mp-ok) 20%, transparent)' } : { background: 'var(--muted)' }}>
-              {m === 'remove' ? <><TrendingDown size={14} /> Remove</> : <><TrendingUp size={14} /> Add</>}
+              {m === 'remove' ? <><TrendingDown size={14} /> {t('Remove')}</> : <><TrendingUp size={14} /> {t('Add')}</>}
             </button>
           ))}
         </div>
@@ -110,7 +111,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
 
         {/* Current → New preview */}
         <div className="flex items-center justify-between px-3 py-2 rounded-lg" style={{ background: 'var(--muted)' }}>
-          <span className="text-xs text-muted-foreground">Current → New</span>
+          <span className="text-xs text-muted-foreground">{t('Current → New')}</span>
           <span className="text-sm font-bold">
             <span className="text-foreground">{currentStock}</span>
             <span className="text-muted-foreground mx-1">→</span>
@@ -120,7 +121,7 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
 
         {/* Reason grid */}
         <div>
-          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Reason</label>
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{t('Reason')}</label>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(ADJUSTMENT_REASON_LABELS) as AdjustmentReason[]).map(r => (
               <button key={r} onClick={() => setReason(r)}
@@ -137,8 +138,8 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
 
         {/* Notes */}
         <div>
-          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Notes (optional)</label>
-          <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Describe what happened…"
+          <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{t('Notes (optional)')}</label>
+          <input value={notes} onChange={e => setNotes(e.target.value)} placeholder={t('Describe what happened…')}
             className="w-full px-3 py-2 rounded-lg text-sm text-foreground border focus:outline-none placeholder:text-muted-foreground"
             style={{ background: 'var(--input)', borderColor: 'var(--border)' }} />
         </div>
@@ -147,28 +148,28 @@ export function AdjustmentModal({ variantName, currentStock, defaultAdjusterName
         <div>
           <label className="block text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
             <UserCheck size={11} className="text-primary" />
-            Adjusted By <span className="text-destructive ml-0.5">*</span>
+            {t('Adjusted By')} <span className="text-destructive ml-0.5">*</span>
           </label>
           <input
             value={adjusterName}
             onChange={e => setAdjusterName(e.target.value)}
-            placeholder="Your name (required for audit)"
+            placeholder={t('Your name (required for audit)')}
             className={cn(
               'w-full px-3 py-2.5 rounded-lg text-sm text-foreground border focus:outline-none placeholder:text-muted-foreground transition-colors',
               !adjusterName.trim() ? 'border-border focus:border-primary' : 'border-primary/50'
             )}
             style={{ background: 'var(--input)', borderColor: adjusterName.trim() ? 'color-mix(in srgb, var(--mp-accent) 40%, transparent)' : undefined }}
           />
-          <p className="text-[10px] text-muted-foreground/60 mt-1">Logged to the audit trail for accountability</p>
+          <p className="text-[10px] text-muted-foreground/60 mt-1">{t('Logged to the audit trail for accountability')}</p>
         </div>
 
       </div>
       <div className="flex gap-2 p-3 flex-shrink-0" style={{ borderTop: '1px solid var(--border)' }}>
         <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground"
-          style={{ border: '1px solid var(--border)' }}>Cancel</button>
+          style={{ border: '1px solid var(--border)' }}>{t('Cancel')}</button>
         <button onClick={handleApply}
           className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
-          Apply Adjustment
+          {t('Apply Adjustment')}
         </button>
       </div>
     </RightDrawer>
@@ -343,7 +344,7 @@ export default function DetailInfo() {
       const d = new Date(e.timestamp);
       d.setMinutes(Math.floor(d.getMinutes() / 15) * 15, 0, 0);
       const key = d.toISOString();
-      const label = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      const label = timeText(d);
       if (!buckets[key]) buckets[key] = { time: label, revenue: 0, units: 0 };
       const items = e.newValue as Array<{ qty: number; unitPrice: number }> | undefined;
       if (items) for (const i of items) { buckets[key].revenue += i.qty * i.unitPrice; buckets[key].units += i.qty; }
@@ -360,7 +361,7 @@ export default function DetailInfo() {
       const items = e.newValue as Array<{ qty: number; unitPrice: number; variantName?: string; productName?: string }> | undefined;
       if (!items) continue;
       for (const i of items) {
-        const name = i.productName ?? i.variantName ?? 'Unknown';
+        const name = i.productName ?? i.variantName ?? t('Unknown');
         if (!map[name]) map[name] = { name, revenue: 0, units: 0 };
         map[name].revenue += i.qty * i.unitPrice;
         map[name].units += i.qty;
@@ -383,10 +384,10 @@ export default function DetailInfo() {
       }
     }
     return [
-      { name: 'High', value: high, color: 'var(--mp-ok)' },
-      { name: 'Medium', value: medium, color: 'var(--mp-warn)' },
-      { name: 'Low', value: low, color: 'var(--mp-danger)' },
-      { name: 'Empty', value: empty, color: 'var(--nb-muted)' },
+      { name: t('High'), value: high, color: 'var(--mp-ok)' },
+      { name: t('Medium'), value: medium, color: 'var(--mp-warn)' },
+      { name: t('Low'), value: low, color: 'var(--mp-danger)' },
+      { name: t('Empty'), value: empty, color: 'var(--nb-muted)' },
     ].filter(d => d.value > 0);
   }, [activeProducts, getVariantStockStatus]);
 
@@ -401,15 +402,15 @@ export default function DetailInfo() {
     if (!adjustingVariant) return;
     await adjustStock(adjustingVariant.variantId, adjustingVariant.productId, adjustingVariant.variantName, delta, reason, notes, adjusterName);
     setAdjustingVariant(null);
-    toast.success('Stock adjusted');
+    toast.success(t('Stock adjusted'));
     const all = await getAuditLog();
     setAuditEntries([...all].sort((a, b) => b.timestamp.localeCompare(a.timestamp)));
   }, [adjustingVariant, adjustStock, getAuditLog]);
 
   function exportCSV() {
     const rows = [
-      ['Timestamp', 'Action', 'Items', 'Description', 'Actor', 'Reason'],
-      ...auditEntries.map(e => [e.timestamp, e.action, auditItemLabel(auditItems(e), productOf), e.description, e.actorName, e.reason ?? '']),
+      [t('Timestamp'), t('Action'), t('Items'), t('Description'), t('Actor'), t('Reason')],
+      ...auditEntries.map(e => [e.timestamp, e.action, auditItemLabel(auditItems(e), productOf), savedText(e.description), e.actorName, e.reason ? savedReason(e.reason) : '']),
     ];
     const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -417,7 +418,7 @@ export default function DetailInfo() {
     const a = document.createElement('a'); a.href = url;
     a.download = `merchpad-audit-${new Date().toISOString().split('T')[0]}.csv`;
     a.click(); URL.revokeObjectURL(url);
-    toast.success('CSV exported');
+    toast.success(t('CSV exported'));
   }
 
   const activeFiltersCount = (timeRange !== 'all' ? 1 : 0) + (filterCategory !== 'all' ? 1 : 0) + (filterProduct !== 'all' ? 1 : 0);
@@ -432,9 +433,9 @@ export default function DetailInfo() {
       {/* Header */}
       <div className="px-4 pt-4 pb-3 flex items-start justify-between">
         <div>
-          <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">Stats</p>
+          <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">{t('Stats')}</p>
           <h1 className="m-title">
-            Analytics
+            {t('Analytics')}
           </h1>
         </div>
         <div className="mt-1">
@@ -446,12 +447,12 @@ export default function DetailInfo() {
       <div className="px-4 mb-3">
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
           {/* Time range pills */}
-          {(['session', 'all', 'range'] as TimeRange[]).map(t => (
-            <button key={t} onClick={() => setTimeRange(t)}
+          {(['session', 'all', 'range'] as TimeRange[]).map(range => (
+            <button key={range} onClick={() => setTimeRange(range)}
               className={cn('flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all capitalize',
-                timeRange === t ? 'text-[color:var(--nb-on)]' : 'text-[var(--pill-text)] hover:text-[color:var(--nb-muted)]')}
-              style={pillStyle(timeRange === t)}>
-              {t === 'session' ? 'Session' : t === 'range' ? 'Range' : 'All Time'}
+                timeRange === range ? 'text-[color:var(--nb-on)]' : 'text-[var(--pill-text)] hover:text-[color:var(--nb-muted)]')}
+              style={pillStyle(timeRange === range)}>
+              {range === 'session' ? t('Session') : range === 'range' ? t('Range') : t('All Time')}
             </button>
           ))}
 
@@ -462,7 +463,7 @@ export default function DetailInfo() {
           {categories.length > 0 && (
             <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}
               className="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pill-text)] bg-[var(--pill-bg)] border border-[var(--pill-border)] focus:outline-none appearance-none cursor-pointer">
-              <option value="all">Tags</option>
+              <option value="all">{t('Tags')}</option>
               {categories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
@@ -470,7 +471,7 @@ export default function DetailInfo() {
           {/* Product filter */}
           <select value={filterProduct} onChange={e => setFilterProduct(e.target.value)}
             className="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pill-text)] bg-[var(--pill-bg)] border border-[var(--pill-border)] focus:outline-none appearance-none cursor-pointer">
-            <option value="all">All Products</option>
+            <option value="all">{t('All Products')}</option>
             {activeProducts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           </>)}
@@ -479,7 +480,7 @@ export default function DetailInfo() {
             <button onClick={() => { setTimeRange('all'); setFilterCategory('all'); setFilterProduct('all'); }}
               className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-[color:var(--mp-danger)]"
               style={{ background: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-              <X size={10} /> Clear
+              <X size={10} /> {t('Clear')}
             </button>
           )}
         </div>
@@ -487,7 +488,7 @@ export default function DetailInfo() {
           <div className="flex items-center gap-2 mt-2 animate-fade-in">
             <input type="date" value={rangeFrom} max={rangeTo} onChange={e => setRangeFrom(e.target.value || todayISO())}
               className="flex-1 min-w-0 h-11 px-3 rounded-xl text-sm font-semibold text-foreground bg-[var(--pill-bg)] border border-[var(--pill-border)] focus:outline-none" />
-            <span className="text-xs text-[color:var(--nb-muted)] flex-shrink-0">to</span>
+            <span className="text-xs text-[color:var(--nb-muted)] flex-shrink-0">{t('to')}</span>
             <input type="date" value={rangeTo} min={rangeFrom} onChange={e => setRangeTo(e.target.value || todayISO())}
               className="flex-1 min-w-0 h-11 px-3 rounded-xl text-sm font-semibold text-foreground bg-[var(--pill-bg)] border border-[var(--pill-border)] focus:outline-none" />
           </div>
@@ -498,15 +499,15 @@ export default function DetailInfo() {
       {activeTab !== 'sessions' && (
       <div className="px-4 grid grid-cols-2 gap-2 mb-4">
         {[
-          { label: 'Revenue', value: formatCurrency(totalRevenue), sub: `${totalUnitsSold} units`, color: 'var(--mp-ok)', trend: null },
-          { label: 'Avg Batch', value: formatCurrency(avgBatchValue), sub: `${totalBatches} batches`, color: 'var(--mp-accent)', trend: null },
-          { label: 'Units Sold', value: totalUnitsSold.toString(), sub: 'items sold', color: 'var(--mp-cyan)', trend: null },
-          { label: 'Stock Alerts', value: lowStockVariants.length.toString(), sub: 'variants low/empty', color: lowStockVariants.length > 0 ? 'var(--mp-danger)' : 'var(--mp-ok)', trend: null },
-          { label: 'Total Cost', value: formatCurrency(totalCost),
-            sub: unitsWithoutCost > 0 ? `${unitsWithoutCost} unit${unitsWithoutCost !== 1 ? 's' : ''} without cost` : 'unit cost × sold',
+          { label: t('Revenue'), value: formatCurrency(totalRevenue), sub: t(totalUnitsSold === 1 ? '1 unit' : '{n} units', { n: totalUnitsSold }), color: 'var(--mp-ok)', trend: null },
+          { label: t('Avg Batch'), value: formatCurrency(avgBatchValue), sub: t(totalBatches === 1 ? '1 batch' : '{n} batches', { n: totalBatches }), color: 'var(--mp-accent)', trend: null },
+          { label: t('Units Sold'), value: totalUnitsSold.toString(), sub: t('items sold'), color: 'var(--mp-cyan)', trend: null },
+          { label: t('Stock Alerts'), value: lowStockVariants.length.toString(), sub: t('variants low/empty'), color: lowStockVariants.length > 0 ? 'var(--mp-danger)' : 'var(--mp-ok)', trend: null },
+          { label: t('Total Cost'), value: formatCurrency(totalCost),
+            sub: unitsWithoutCost > 0 ? t(unitsWithoutCost === 1 ? '1 unit without cost' : '{n} units without cost', { n: unitsWithoutCost }) : t('unit cost × sold'),
             subWarn: unitsWithoutCost > 0, color: 'var(--mp-warn)', trend: null },
-          { label: 'Total Profit', value: formatCurrency(totalProfit),
-            sub: totalRevenue > 0 ? `${Math.round((totalProfit / totalRevenue) * 100)}% margin` : 'revenue − cost',
+          { label: t('Total Profit'), value: formatCurrency(totalProfit),
+            sub: totalRevenue > 0 ? t('{n}% margin', { n: Math.round((totalProfit / totalRevenue) * 100) }) : t('revenue − cost'),
             color: totalProfit < 0 ? 'var(--mp-danger)' : 'var(--mp-magenta)', trend: null },
         ].map(({ label, value, sub, color, subWarn }: { label: string; value: string; sub: string; color: string; subWarn?: boolean }) => (
           <div key={label} className="mp-card p-3.5 relative overflow-hidden">
@@ -524,9 +525,9 @@ export default function DetailInfo() {
       <div className="px-4 mb-4">
         <div className="flex rounded-xl overflow-hidden" style={{ border: '1px solid var(--pill-border)', background: 'var(--pill-bg)' }}>
           {([
-            { id: 'analytics', label: 'Charts', icon: BarChart2 },
-            { id: 'stock', label: 'Stock', icon: Package },
-            { id: 'sessions', label: 'Sessions', icon: History },
+            { id: 'analytics', label: t('Charts'), icon: BarChart2 },
+            { id: 'stock', label: t('Stock'), icon: Package },
+            { id: 'sessions', label: t('Sessions'), icon: History },
           ] as { id: Tab; label: string; icon: any }[]).map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setActiveTab(id)}
               className={cn('flex-1 py-2.5 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5',
@@ -546,7 +547,7 @@ export default function DetailInfo() {
 
             {/* Sales over time */}
             <div className="mp-card p-4">
-              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Revenue Over Time</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">{t('Revenue Over Time')}</p>
               {salesOverTime.length > 0 ? (
                 <ResponsiveContainer width="100%" height={160}>
                   <AreaChart data={salesOverTime} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -559,13 +560,13 @@ export default function DetailInfo() {
                     <XAxis dataKey="time" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `${formatCurrency(0, currency)[0]}${v}`} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--mp-accent)" strokeWidth={2}
+                    <Area type="monotone" dataKey="revenue" name={t('Revenue')} stroke="var(--mp-accent)" strokeWidth={2}
                       fill="url(#revGrad)" dot={false} activeDot={{ r: 4, fill: 'var(--mp-accent)' }} />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
                 <div className="h-40 flex items-center justify-center">
-                  <p className="text-sm text-[color:var(--nb-muted)]">No sales data for this period</p>
+                  <p className="text-sm text-[color:var(--nb-muted)]">{t('No sales data for this period')}</p>
                 </div>
               )}
             </div>
@@ -573,13 +574,13 @@ export default function DetailInfo() {
             {/* Units sold over time */}
             {salesOverTime.length > 0 && (
               <div className="mp-card p-4">
-                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Units Sold Over Time</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">{t('Units Sold Over Time')}</p>
                 <ResponsiveContainer width="100%" height={130}>
                   <BarChart data={salesOverTime} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
                     <XAxis dataKey="time" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTooltip currency={currency} />} />
-                    <Bar dataKey="units" name="Units" radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="units" name={t('Units')} radius={[4, 4, 0, 0]}>
                       {salesOverTime.map((_, i) => (
                         <Cell key={i} fill={`rgba(192,38,211,${0.5 + (i / salesOverTime.length) * 0.5})`} />
                       ))}
@@ -592,7 +593,7 @@ export default function DetailInfo() {
             {/* Revenue by product */}
             {revenueByProduct.length > 0 && (
               <div className="mp-card p-4">
-                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Revenue by Product</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">{t('Revenue by Product')}</p>
                 <ResponsiveContainer width="100%" height={Math.max(120, revenueByProduct.length * 36)}>
                   <BarChart data={revenueByProduct} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }}>
                     <XAxis type="number" tick={{ fill: 'var(--nb-muted)', fontSize: 10 }} axisLine={false} tickLine={false}
@@ -600,7 +601,7 @@ export default function DetailInfo() {
                     <YAxis type="category" dataKey="name" tick={{ fill: 'var(--nb-muted)', fontSize: 11 }} axisLine={false}
                       tickLine={false} width={80} />
                     <Tooltip content={<ChartTooltip currency={currency} />} />
-                    <Bar dataKey="revenue" name="Revenue" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="revenue" name={t('Revenue')} radius={[0, 4, 4, 0]}>
                       {revenueByProduct.map((_, i) => (
                         <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                       ))}
@@ -613,7 +614,7 @@ export default function DetailInfo() {
             {/* Stock health donut */}
             {stockHealth.length > 0 && (
               <div className="mp-card p-4">
-                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">Stock Health</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-3">{t('Stock Health')}</p>
                 <div className="flex items-center gap-4">
                   <ResponsiveContainer width={120} height={120}>
                     <PieChart>
@@ -643,8 +644,8 @@ export default function DetailInfo() {
             {revenueByProduct.length > 0 && (
               <div className="mp-card mp-top-items overflow-hidden">
                 <div className="px-3 py-2.5 border-b border-[color:var(--nb-line)] flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Top Items</p>
-                  <p className="text-xs text-[color:var(--nb-muted)]">Revenue · Units</p>
+                  <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{t('Top Items')}</p>
+                  <p className="text-xs text-[color:var(--nb-muted)]">{t('Revenue · Units')}</p>
                 </div>
                 {revenueByProduct.map((item, i) => (
                   <div key={item.name} className="flex items-center gap-3 px-3 py-2.5 border-b border-[color:var(--nb-card)] last:border-0">
@@ -669,8 +670,8 @@ export default function DetailInfo() {
             {filteredSaleEntries.length === 0 && (
               <div className="text-center py-12">
                 <BarChart2 size={32} className="text-[color:var(--nb-muted)] mx-auto mb-3" />
-                <p className="text-sm font-semibold text-[color:var(--nb-muted)]">No sales data</p>
-                <p className="text-xs text-[color:var(--nb-muted)] mt-1">Start a sale session to see analytics here</p>
+                <p className="text-sm font-semibold text-[color:var(--nb-muted)]">{t('No sales data')}</p>
+                <p className="text-xs text-[color:var(--nb-muted)] mt-1">{t('Start a sale session to see analytics here')}</p>
               </div>
             )}
           </div>
@@ -684,9 +685,7 @@ export default function DetailInfo() {
                 style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', background: 'color-mix(in srgb, var(--mp-danger) 5%, transparent)' }}>
                 <div className="flex items-center gap-2 px-3 py-2 border-b border-[color:color-mix(in_srgb,_var(--mp-danger)_20%,_transparent)]">
                   <AlertTriangle size={14} className="text-[color:var(--mp-danger)]" />
-                  <span className="text-xs font-bold text-[color:var(--mp-danger)] uppercase tracking-wider">
-                    {lowStockVariants.length} Low / Empty
-                  </span>
+                  <span className="text-xs font-bold text-[color:var(--mp-danger)] uppercase tracking-wider">{t('{n} Low / Empty', { n: lowStockVariants.length })}</span>
                 </div>
                 {lowStockVariants.map(({ variant, productName, productId }) => {
                   const status = getVariantStockStatus(variant);
@@ -703,7 +702,7 @@ export default function DetailInfo() {
                         <button onClick={() => setAdjustingVariant({ variantId: variant.id, productId, variantName: variant.name, currentStock: variant.currentStock })}
                           className="px-2 py-1 rounded-lg text-xs font-semibold text-[color:var(--mp-accent)]"
                           style={{ background: 'color-mix(in srgb, var(--mp-accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
-                          Adjust
+                          {t('Adjust')}
                         </button>
                       </div>
                     </div>
@@ -720,7 +719,7 @@ export default function DetailInfo() {
                     <Package size={15} className="text-[color:var(--mp-accent)]" />
                     <div className="text-left">
                       <p className="text-sm font-semibold text-[color:var(--nb-ink)]">{product.name}</p>
-                      <p className="text-xs text-[color:var(--nb-muted)]">{product.variants.length} variants</p>
+                      <p className="text-xs text-[color:var(--nb-muted)]">{t(product.variants.length === 1 ? '1 variant' : '{n} variants', { n: product.variants.length })}</p>
                     </div>
                   </div>
                   {expandedProduct === product.id ? <ChevronUp size={14} className="text-[color:var(--nb-muted)]" /> : <ChevronDown size={14} className="text-[color:var(--nb-muted)]" />}
@@ -741,7 +740,7 @@ export default function DetailInfo() {
                             <div className="flex items-center gap-3">
                               <div className="text-right">
                                 <p className="text-sm font-bold" style={{ color: stockColor }}>{v.currentStock}</p>
-                                <p className="text-xs text-[color:var(--nb-muted)]">of {v.initialStock}</p>
+                                <p className="text-xs text-[color:var(--nb-muted)]">{t('of {initialStock}', { initialStock: v.initialStock })}</p>
                               </div>
                               <button onClick={() => setAdjustingVariant({ variantId: v.id, productId: product.id, variantName: v.name, currentStock: v.currentStock })}
                                 className="p-1.5 rounded-lg text-[color:var(--nb-muted)] hover:text-[color:var(--nb-ink)]"
@@ -791,16 +790,14 @@ export default function DetailInfo() {
           <div className="px-4 pb-6">
             <div className="flex items-center gap-2 mb-3">
               <Clock size={14} className="text-[color:var(--nb-muted)]" />
-              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Activity</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{t('Activity')}</p>
               <span className="text-xs text-[color:var(--nb-muted)]">· {visible.length}</span>
             </div>
             <AuditTimeline entries={visible.slice(0, auditLimit)} productOf={productOf} />
             {visible.length > auditLimit && (
               <button onClick={() => setAuditLimit(n => n + 30)}
                 className="w-full mt-1 py-3 rounded-xl text-sm font-semibold text-[var(--pill-text)]"
-                style={{ border: '1px solid var(--pill-border)', background: 'var(--pill-bg)' }}>
-                Show more ({visible.length - auditLimit})
-              </button>
+                style={{ border: '1px solid var(--pill-border)', background: 'var(--pill-bg)' }}>{t('Show more ({n})', { n: visible.length - auditLimit })}</button>
             )}
           </div>
         );

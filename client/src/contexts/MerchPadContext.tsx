@@ -16,6 +16,7 @@ import { pullProject, restoreProjectFromServer } from '../lib/restoreFromServer'
 import { toast } from 'sonner';
 import { toCents } from '../lib/utils';
 import { useProjects } from './ProjectContext';
+import { t } from '../lib/lang';
 
 // ── Tally State ────────────────────────────────────────────────────────────
 
@@ -297,7 +298,7 @@ const initialState: AppState = {
     requireTransferNote: false,
     registerResetBigNumbers: false,
     warehouseEnabled: false,
-    warehouseName: 'Warehouse',
+    warehouseName: t('Warehouse'),
   },
 };
 
@@ -360,7 +361,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
         getSetting<boolean>(projectId, 'requireTransferNote', false),
         getSetting<boolean>(projectId, 'registerResetBigNumbers', false),
         getSetting<boolean | null>(projectId, 'warehouseEnabled', null),
-        getSetting<string>(projectId, 'warehouseName', 'Warehouse'),
+        getSetting<string>(projectId, 'warehouseName', t('Warehouse')),
       ]);
       // Settings stay on this device, so a warehouse that holds stock always counts as created
       // (e.g. after a restore on a new phone); before the setting existed every account had one.
@@ -426,7 +427,7 @@ export function MerchPadProvider({ children }: { children: React.ReactNode }) {
       if (products.length > 0) dispatch({ type: 'MERGE_PRODUCTS', payload: products });
       for (const show of goneShows) {
         dispatch({ type: 'DELETE_SHOW', payload: show.id });
-        toast.info(`${show.name} was deleted in Moshly. Its sales are kept.`);
+        toast.info(t('{name} was deleted in Moshly. Its sales are kept.', { name: show.name }));
       }
     });
     return () => { stopped = true; stop(); };

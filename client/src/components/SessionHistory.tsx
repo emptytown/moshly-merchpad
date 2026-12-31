@@ -14,6 +14,7 @@ import { RightDrawer } from './RightDrawer';
 import { AuditTimeline } from './AuditTimeline';
 import { SpeedRabbit } from './SpeedRabbit';
 import { cn } from '../lib/utils';
+import { dateText, t, timeText } from '../lib/lang';
 
 type SaleItem = { variantId: string; variantName: string; qty: number; unitPrice: number; unitCost?: number };
 type TypeFilter = 'all' | 'show' | 'oneoff';
@@ -32,11 +33,10 @@ function money(n: number, currency: string) {
   return `${symbol}${Number.isInteger(n) ? n : n.toFixed(2)}`;
 }
 const dayLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-const timeLabel = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  dateText(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+const timeLabel = timeText;
 const monthLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  dateText(iso, { month: 'long', year: 'numeric' });
 
 function duration(s: SaleSession) {
   const ms = new Date(s.endedAt ?? Date.now()).getTime() - new Date(s.startedAt).getTime();
@@ -111,7 +111,7 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
   const isLive = (s: SaleSession) => s.status === 'active' && s.id === activeSession?.id;
   const isOneOff = (s: SaleSession) => s.sessionType === 'oneoff' || s.showId === 'oneoff';
   const showOf = (s: SaleSession) => shows.find(sh => sh.id === s.showId);
-  const titleOf = (s: SaleSession) => isOneOff(s) ? 'OneOff Sale' : (showOf(s)?.name ?? 'Show');
+  const titleOf = (s: SaleSession) => isOneOff(s) ? t('OneOff Sale') : (showOf(s)?.name ?? t('Show'));
 
   const inRange = useMemo(() => sessions.filter(s => isLive(s) || inTimeRange(s.startedAt)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,8 +134,8 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
     return (
       <div className="text-center py-12">
         <Clock size={24} className="text-[color:var(--nb-muted)] mx-auto mb-2" />
-        <p className="text-sm text-[color:var(--nb-muted)]">No sessions yet</p>
-        <p className="text-xs text-[color:var(--nb-muted)] mt-1">Start a sale from the Office to see it here</p>
+        <p className="text-sm text-[color:var(--nb-muted)]">{t('No sessions yet')}</p>
+        <p className="text-xs text-[color:var(--nb-muted)] mt-1">{t('Start a sale from the Office to see it here')}</p>
       </div>
     );
   }
@@ -154,19 +154,19 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
             <span className="truncate">{titleOf(s)}</span>
             {liveNow && (
               <span className="text-[9px] font-black tracking-wider px-1.5 py-0.5 rounded-md flex-shrink-0"
-                style={{ background: 'color-mix(in srgb, var(--mp-ok) 15%, transparent)', color: 'var(--mp-ok)' }}>LIVE</span>
+                style={{ background: 'color-mix(in srgb, var(--mp-ok) 15%, transparent)', color: 'var(--mp-ok)' }}>{t('LIVE')}</span>
             )}
           </p>
           <p className="text-xs text-[color:var(--nb-muted)] truncate mt-0.5">
-            {liveNow ? `Since ${timeLabel(s.startedAt)}` : `${dayLabel(s.startedAt)} · ${timeLabel(s.startedAt)}`} · {s.repName}
+            {liveNow ? t('Since {time}', { time: timeLabel(s.startedAt) }) : `${dayLabel(s.startedAt)} · ${timeLabel(s.startedAt)}`} · {s.repName}
           </p>
         </div>
         <div className="text-right flex-shrink-0">
           {st ? (<>
             <p className="text-[15px] font-black text-[color:var(--mp-ok)]" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(st.revenue, currency)}</p>
-            <p className="text-[11px] text-[color:var(--nb-muted)]">{st.units} {st.units === 1 ? 'unit' : 'units'}</p>
+            <p className="text-[11px] text-[color:var(--nb-muted)]">{t(st.units === 1 ? '1 unit' : '{n} units', { n: st.units })}</p>
           </>) : (
-            <p className="text-xs text-[color:var(--nb-muted)]">No sales</p>
+            <p className="text-xs text-[color:var(--nb-muted)]">{t('No sales')}</p>
           )}
         </div>
       </button>
@@ -182,9 +182,9 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
       {hasBothTypes && (
         <div className="flex gap-2 mb-3">
           {([
-            ['all', `All · ${pool.length}`],
-            ['show', `Shows · ${pool.length - oneOffCount}`],
-            ['oneoff', `OneOff · ${oneOffCount}`],
+            ['all', t('All · {n}', { n: pool.length })],
+            ['show', t('Shows · {n}', { n: pool.length - oneOffCount })],
+            ['oneoff', t('OneOff · {n}', { n: oneOffCount })],
           ] as [TypeFilter, string][]).map(([id, label]) => (
             <button key={id} onClick={() => { setTypeFilter(id); setLimit(PAGE); }}
               className={cn('px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5',
@@ -214,21 +214,19 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
       </div>
 
       {!live && shown.length === 0 && (
-        <p className="text-sm text-[color:var(--nb-muted)] text-center py-8">No sessions in this period</p>
+        <p className="text-sm text-[color:var(--nb-muted)] text-center py-8">{t('No sessions in this period')}</p>
       )}
 
       {past.length > limit && (
         <button onClick={() => setLimit(n => n + PAGE)}
           className="w-full mt-3 py-3 rounded-xl text-sm font-semibold text-[var(--pill-text)]"
-          style={{ border: '1px solid var(--pill-border)', background: 'var(--pill-bg)' }}>
-          Show more ({past.length - limit})
-        </button>
+          style={{ border: '1px solid var(--pill-border)', background: 'var(--pill-bg)' }}>{t('Show more ({n})', { n: past.length - limit })}</button>
       )}
 
       {emptyCount > 0 && (
         <button onClick={() => setShowEmpty(v => !v)}
           className="w-full mt-3 text-xs text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] transition-colors">
-          {showEmpty ? 'Hide sessions without sales' : `${emptyCount} session${emptyCount > 1 ? 's' : ''} without sales hidden · show`}
+          {showEmpty ? t('Hide sessions without sales') : t(emptyCount === 1 ? '1 session without sales hidden · show' : '{n} sessions without sales hidden · show', { n: emptyCount })}
         </button>
       )}
 
@@ -236,7 +234,7 @@ export function SessionHistory({ saleEntries, auditEntries, inTimeRange, current
         <SessionDrawer
           session={opened}
           title={titleOf(opened)}
-          subtitle={isOneOff(opened) ? 'No show' : [showOf(opened)?.venue, showOf(opened)?.city].filter(Boolean).join(' · ') || undefined}
+          subtitle={isOneOff(opened) ? t('No show') : [showOf(opened)?.venue, showOf(opened)?.city].filter(Boolean).join(' · ') || undefined}
           oneoff={isOneOff(opened)}
           live={isLive(opened)}
           stats={stats.get(opened.id)}
@@ -284,7 +282,7 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
             <p className="text-sm font-semibold text-[color:var(--nb-ink)]">
               {dayLabel(session.startedAt)} · {timeLabel(session.startedAt)}
               {session.endedAt ? ` → ${timeLabel(session.endedAt)}` : ''}
-              <span className="text-[color:var(--nb-muted)] font-normal"> · {live ? `live for ${duration(session)}` : duration(session)}</span>
+              <span className="text-[color:var(--nb-muted)] font-normal"> · {live ? t('live for {time}', { time: duration(session) }) : duration(session)}</span>
             </p>
             <p className="text-xs text-[color:var(--nb-muted)] truncate">
               {session.repName}{session.standName ? ` · ${session.standName}` : ''}
@@ -295,9 +293,9 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
         {/* Numbers */}
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Revenue', value: money(stats?.revenue ?? 0, currency), color: 'var(--mp-ok)' },
-            { label: 'Units', value: String(stats?.units ?? 0), color: 'var(--mp-cyan)' },
-            { label: 'Profit', value: money(profit, currency), color: profit < 0 ? 'var(--mp-danger)' : 'var(--mp-magenta)' },
+            { label: t('Revenue'), value: money(stats?.revenue ?? 0, currency), color: 'var(--mp-ok)' },
+            { label: t('Units'), value: String(stats?.units ?? 0), color: 'var(--mp-cyan)' },
+            { label: t('Profit'), value: money(profit, currency), color: profit < 0 ? 'var(--mp-danger)' : 'var(--mp-magenta)' },
           ].map(k => (
             <div key={k.label} className="mp-card p-2.5">
               <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{k.label}</p>
@@ -309,7 +307,7 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
         {/* What sold */}
         {items.length > 0 ? (
           <div>
-            <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-2">Sold</p>
+            <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-2">{t('Sold')}</p>
             <div className="mp-card px-3 py-1">
               {visibleItems.map((i, idx) => {
                 const product = productOf(i.variantId);
@@ -326,12 +324,12 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
             </div>
             {items.length > TOP_ITEMS && (
               <button onClick={() => setAllItems(v => !v)} className="w-full mt-2 text-xs font-semibold text-[color:var(--mp-accent)]">
-                {allItems ? 'Show less' : `Show all ${items.length}`}
+                {allItems ? t('Show less') : t('Show all {n}', { n: items.length })}
               </button>
             )}
           </div>
         ) : (
-          <p className="text-sm text-[color:var(--nb-muted)] text-center py-4">No sales in this session</p>
+          <p className="text-sm text-[color:var(--nb-muted)] text-center py-4">{t('No sales in this session')}</p>
         )}
 
         {/* Activity — collapsed by default */}
@@ -339,7 +337,7 @@ function SessionDrawer({ session, title, subtitle, oneoff, live, stats, activity
           <div>
             <button onClick={() => setShowActivity(v => !v)}
               className="w-full flex items-center justify-between py-2 text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">
-              <span className="flex items-center gap-2"><Clock size={13} /> Activity · {timeline.length}</span>
+              <span className="flex items-center gap-2"><Clock size={13} /> {t('Activity ·')} {timeline.length}</span>
               {showActivity ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
             {showActivity && <div className="mt-2"><AuditTimeline entries={timeline} productOf={productOf} /></div>}

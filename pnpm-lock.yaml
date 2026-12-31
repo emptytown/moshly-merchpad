@@ -16,6 +16,9 @@ importers:
 
   .:
     dependencies:
+      '@emptytown/moshly-lang':
+        specifier: file:vendor/emptytown-moshly-lang-1.0.0.tgz
+        version: file:vendor/emptytown-moshly-lang-1.0.0.tgz
       '@emptytown/radial-dial':
         specifier: file:vendor/emptytown-radial-dial-1.2.2.tgz
         version: file:vendor/emptytown-radial-dial-1.2.2.tgz(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
@@ -222,6 +225,10 @@ packages:
     resolution: {integrity: sha512-iAHFkaLBDJBC+EkGO1hF7hnIW2+oKKYVOl8NFAQH//3xeNEzvGdS9tOALRPR+JjR/M5NLyj+FG0VV7WFb1aJmw==}
     peerDependencies:
       vite: ^4.0.0 || ^5.0.0
+
+  '@emptytown/moshly-lang@file:vendor/emptytown-moshly-lang-1.0.0.tgz':
+    resolution: {integrity: sha512-jBMCWxcC1MQAyOECkuRq9pIqu5zxLtsfRUrsE9DlwApZPksqKb1BGByR5XDyN1zM5PwEk+1NIGQ3qNpW2qW5nA==, tarball: file:vendor/emptytown-moshly-lang-1.0.0.tgz}
+    version: 1.0.0
 
   '@emptytown/radial-dial@file:vendor/emptytown-radial-dial-1.2.2.tgz':
     resolution: {integrity: sha512-UJd9KsQ2NIOzoTIkAQiCOitP1hF34XLVYCgLFGZ7kun9p2TuAXuuRTTU6MWEc8NvUtEvT4B5KUf4B/2HgwTlaA==, tarball: file:vendor/emptytown-radial-dial-1.2.2.tgz}
@@ -2222,6 +2229,8 @@ snapshots:
     dependencies:
       '@builder.io/jsx-loc-internals': 0.0.1
       vite: 7.1.9(@types/node@24.7.0)(jiti@2.6.1)(lightningcss@1.30.1)(tsx@4.20.6)
+
+  '@emptytown/moshly-lang@file:vendor/emptytown-moshly-lang-1.0.0.tgz': {}
 
   '@emptytown/radial-dial@file:vendor/emptytown-radial-dial-1.2.2.tgz(react-dom@19.2.1(react@19.2.1))(react@19.2.1)':
     dependencies:

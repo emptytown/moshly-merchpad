@@ -12,6 +12,7 @@ import { useMerchPad } from '../contexts/MerchPadContext';
 import { useProjects } from '../contexts/ProjectContext';
 import { Product, ProductVariant, cleanTags, normalizeProduct, projectTags } from '../lib/db';
 import { cn } from '../lib/utils';
+import { t } from '../lib/lang';
 
 // ── Tag Picker ─────────────────────────────────────────────────────────────
 
@@ -78,7 +79,7 @@ function TagPicker({ value, onChange, projectTags }: TagPickerProps) {
                 if (e.key === 'Enter') confirmAdd();
                 if (e.key === 'Escape') { setIsAdding(false); setInput(''); }
               }}
-              placeholder="New tag…"
+              placeholder={t('New tag…')}
               className="h-9 px-3 rounded-full text-sm text-foreground bg-background border border-primary focus:outline-none w-36"
             />
             <button
@@ -87,14 +88,14 @@ function TagPicker({ value, onChange, projectTags }: TagPickerProps) {
               className="h-9 px-3 rounded-full text-sm font-bold text-[color:var(--nb-on)]"
               style={{ background: 'var(--primary)' }}
             >
-              Add
+              {t('Add')}
             </button>
             <button
               type="button"
               onClick={() => { setIsAdding(false); setInput(''); }}
               className="h-9 px-2.5 rounded-full text-sm text-muted-foreground hover:text-foreground"
               style={{ border: '1px solid var(--border)' }}
-              aria-label="Cancel"
+              aria-label={t('Cancel')}
             >
               <X size={11} />
             </button>
@@ -106,7 +107,7 @@ function TagPicker({ value, onChange, projectTags }: TagPickerProps) {
             className="h-9 px-3.5 rounded-full text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
             style={{ border: '1px dashed color-mix(in srgb, var(--mp-accent) 40%, transparent)', background: 'color-mix(in srgb, var(--mp-accent) 5%, transparent)' }}
           >
-            + Add Tag
+            {t('+ Add Tag')}
           </button>
         )}
       </div>
@@ -167,7 +168,7 @@ function Margin({ price, cost, symbol }: { price: number; cost?: number; symbol:
   const pct = Math.round((m / price) * 100);
   return (
     <p className={cn('text-xs mt-1.5', m >= 0 ? 'text-[color:var(--mp-ok)]' : 'text-[color:var(--mp-danger)]')}>
-      Margin {m < 0 ? '−' : ''}{symbol}{Math.abs(m).toFixed(2)} ({pct}%)
+      {t('Margin')} {m < 0 ? '−' : ''}{symbol}{Math.abs(m).toFixed(2)} ({pct}%)
     </p>
   );
 }
@@ -288,7 +289,7 @@ export default function ProductEditorPage() {
 
   function toggleVariants(on: boolean) {
     if (!on && variants.length > 1) {
-      toast.error('Remove the extra variants first');
+      toast.error(t('Remove the extra variants first'));
       return;
     }
     if (on && variants.length === 1 && !variants[0].name) {
@@ -306,7 +307,7 @@ export default function ProductEditorPage() {
 
   function bulkGenerate() {
     const vals = bulkValues.split(',').map(v => v.trim()).filter(Boolean);
-    if (vals.length === 0) { toast.error('Enter the values, separated by commas'); return; }
+    if (vals.length === 0) { toast.error(t('Enter the values, separated by commas')); return; }
     const attr = bulkAttr.trim().toLowerCase() || 'option';
     const base = name.trim();
     const created = vals.map(val => newVariant({
@@ -319,7 +320,7 @@ export default function ProductEditorPage() {
     setVariants(prev => [...prev, ...created]);
     setBulkAttr(''); setBulkValues(''); setBulkPrice(''); setBulkCost(''); setBulkStock('');
     setIsBulkOpen(false);
-    toast.success(`Added ${created.length} variants`);
+    toast.success(t(created.length === 1 ? 'Added 1 variant' : 'Added {n} variants', { n: created.length }));
   }
 
   function removeVariant(id: string) {
@@ -327,7 +328,7 @@ export default function ProductEditorPage() {
   }
 
   function handleSave() {
-    if (!name.trim()) { toast.error('Product name required'); return; }
+    if (!name.trim()) { toast.error(t('Product name required')); return; }
     if (product?.status === 'suspended' && !showSuspensionConfirm) {
       setShowSuspensionConfirm(true);
       return;
@@ -357,11 +358,11 @@ export default function ProductEditorPage() {
     };
 
     await saveProduct(p, openedAs.current);
-    toast.success(`${p.name} saved`);
+    toast.success(t('{name} saved', { name: p.name }));
     navigate('/');
   }
 
-  const stockLabel = `Stock · ${isWarehouse ? 'WH' : 'Road'}`;
+  const stockLabel = `${t('Stock')} · ${isWarehouse ? t('WH') : t('Road')}`;
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -372,12 +373,12 @@ export default function ProductEditorPage() {
         style={{ background: 'var(--background)' }}
       >
         <h1 className="text-lg font-bold text-foreground">
-          {product ? 'Edit Product' : 'New Product'}
+          {product ? t('Edit Product') : t('New Product')}
         </h1>
         <button
           onClick={() => navigate('/')}
           className="p-2 -mr-1 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Close"
+          aria-label={t('Close')}
         >
           <X size={20} />
         </button>
@@ -387,37 +388,37 @@ export default function ProductEditorPage() {
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3">
 
         {/* 1 · Product */}
-        <Section title="Product">
+        <Section title={t('Product')}>
           <div className="space-y-3">
             <div>
-              <FieldLabel>Name</FieldLabel>
-              <input value={name} onChange={e => setName(e.target.value)} placeholder="T-Shirt" className={inputCls} />
+              <FieldLabel>{t('Name')}</FieldLabel>
+              <input value={name} onChange={e => setName(e.target.value)} placeholder={t('T-Shirt')} className={inputCls} />
             </div>
             <div>
-              <FieldLabel>Subtitle <span className="text-muted-foreground/60">(optional · shown on Tally)</span></FieldLabel>
-              <input value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder="e.g. Acoustic Edition" className={inputCls} />
+              <FieldLabel>{t('Subtitle')} <span className="text-muted-foreground/60">{t('(optional · shown on Tally)')}</span></FieldLabel>
+              <input value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder={t('e.g. Acoustic Edition')} className={inputCls} />
             </div>
             {showDescription ? (
               <div>
-                <FieldLabel>Description</FieldLabel>
+                <FieldLabel>{t('Description')}</FieldLabel>
                 <textarea
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  placeholder="Product details…"
+                  placeholder={t('Product details…')}
                   rows={2}
                   className="w-full px-3 py-2.5 rounded-xl text-[15px] text-foreground bg-background border border-border focus:border-primary focus:outline-none resize-none"
                 />
               </div>
             ) : (
               <button type="button" onClick={() => setShowDescription(true)} className="text-sm font-semibold text-primary">
-                + Description
+                {t('+ Description')}
               </button>
             )}
           </div>
         </Section>
 
         {/* 2 · Price & stock */}
-        <Section title="Price & stock">
+        <Section title={t('Price & stock')}>
           <button
             type="button"
             role="switch"
@@ -426,8 +427,8 @@ export default function ProductEditorPage() {
             className="w-full flex items-center justify-between gap-3 text-left"
           >
             <span>
-              <span className="block text-[15px] font-semibold text-foreground">Has variants</span>
-              <span className="block text-xs text-muted-foreground mt-0.5">Sizes, colours, formats…</span>
+              <span className="block text-[15px] font-semibold text-foreground">{t('Has variants')}</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">{t('Sizes, colours, formats…')}</span>
             </span>
             <span
               className="relative w-12 h-7 rounded-full flex-shrink-0 transition-colors"
@@ -439,10 +440,10 @@ export default function ProductEditorPage() {
 
           {!hasVariants && (
             <div className="mt-3">
-              <div className="grid grid-cols-3 gap-2">
-                <NumBox label="Price" prefix={symbol} placeholder="0.00"
+              <div className="grid grid-cols-3 gap-2 items-end">
+                <NumBox label={t('Price')} prefix={symbol} placeholder="0.00"
                   value={simple ? fieldValue(simple, 'price') : ''} onChange={v => setSimpleField('price', v)} />
-                <NumBox label="Cost" prefix={symbol} placeholder="—"
+                <NumBox label={t('Cost')} prefix={symbol} placeholder="—"
                   value={simple ? fieldValue(simple, 'unitCost') : ''} onChange={v => setSimpleField('unitCost', v)} />
                 <NumBox label={stockLabel} decimal={false}
                   value={simple ? fieldValue(simple, 'stock') : ''} onChange={v => setSimpleField('stock', v)} />
@@ -454,7 +455,7 @@ export default function ProductEditorPage() {
 
         {/* 3 · Variants */}
         {hasVariants && (
-          <Section title={`Variants (${variants.length})`}>
+          <Section title={t('Variants ({n})', { n: variants.length })}>
             <div className="space-y-2">
               {variants.map(v => (
                 <div key={v.id} className="rounded-xl p-2.5" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
@@ -462,23 +463,23 @@ export default function ProductEditorPage() {
                     <input
                       value={v.name}
                       onChange={e => setVariants(prev => prev.map(x => x.id === v.id ? { ...x, name: e.target.value } : x))}
-                      placeholder="Variant name"
+                      placeholder={t('Variant name')}
                       className="flex-1 min-w-0 h-9 px-1 bg-transparent text-[15px] font-semibold text-foreground focus:outline-none"
                     />
-                    <button onClick={() => removeVariant(v.id)} className="p-2 text-muted-foreground hover:text-[color:var(--mp-danger)]" aria-label="Remove variant">
+                    <button onClick={() => removeVariant(v.id)} className="p-2 text-muted-foreground hover:text-[color:var(--mp-danger)]" aria-label={t('Remove variant')}>
                       <Trash2 size={16} />
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <NumBox label="Price" prefix={symbol} placeholder="0.00" value={fieldValue(v, 'price')} onChange={x => setField(v.id, 'price', x)} />
-                    <NumBox label="Cost" prefix={symbol} placeholder="—" value={fieldValue(v, 'unitCost')} onChange={x => setField(v.id, 'unitCost', x)} />
+                  <div className="grid grid-cols-3 gap-2 items-end">
+                    <NumBox label={t('Price')} prefix={symbol} placeholder="0.00" value={fieldValue(v, 'price')} onChange={x => setField(v.id, 'price', x)} />
+                    <NumBox label={t('Cost')} prefix={symbol} placeholder="—" value={fieldValue(v, 'unitCost')} onChange={x => setField(v.id, 'unitCost', x)} />
                     <NumBox label={stockLabel} decimal={false} value={fieldValue(v, 'stock')} onChange={x => setField(v.id, 'stock', x)} />
                   </div>
                   <Margin price={v.price} cost={v.unitCost} symbol={symbol} />
                 </div>
               ))}
               {variants.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-3">No variants yet.</p>
+                <p className="text-sm text-muted-foreground text-center py-3">{t('No variants yet.')}</p>
               )}
             </div>
 
@@ -486,12 +487,12 @@ export default function ProductEditorPage() {
               <button type="button" onClick={addVariant}
                 className="h-11 rounded-xl text-sm font-semibold text-primary flex items-center justify-center gap-1.5"
                 style={{ border: '1px dashed color-mix(in srgb, var(--mp-accent) 50%, transparent)' }}>
-                <Plus size={15} /> Variant
+                <Plus size={15} /> {t('Variant')}
               </button>
               <button type="button" onClick={() => setIsBulkOpen(o => !o)}
                 className="h-11 rounded-xl text-sm font-semibold text-primary flex items-center justify-center gap-1.5"
                 style={{ border: '1px dashed color-mix(in srgb, var(--mp-accent) 50%, transparent)', background: isBulkOpen ? 'color-mix(in srgb, var(--mp-accent) 10%, transparent)' : undefined }}>
-                <Zap size={15} /> Generate several
+                <Zap size={15} /> {t('Generate several')}
               </button>
             </div>
 
@@ -499,21 +500,21 @@ export default function ProductEditorPage() {
               <div className="mt-3 rounded-xl p-3 space-y-3" style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <FieldLabel>Attribute</FieldLabel>
-                    <input value={bulkAttr} onChange={e => setBulkAttr(e.target.value)} placeholder="Size" className={inputCls} />
+                    <FieldLabel>{t('Attribute')}</FieldLabel>
+                    <input value={bulkAttr} onChange={e => setBulkAttr(e.target.value)} placeholder={t('Size')} className={inputCls} />
                   </div>
                   <div>
-                    <FieldLabel>Values (comma)</FieldLabel>
+                    <FieldLabel>{t('Values (comma)')}</FieldLabel>
                     <input value={bulkValues} onChange={e => setBulkValues(e.target.value)} placeholder="S, M, L, XL" className={inputCls} />
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <NumBox label="Price" prefix={symbol} placeholder="0.00" value={bulkPrice} onChange={setBulkPrice} />
-                  <NumBox label="Cost" prefix={symbol} placeholder="—" value={bulkCost} onChange={setBulkCost} />
+                <div className="grid grid-cols-3 gap-2 items-end">
+                  <NumBox label={t('Price')} prefix={symbol} placeholder="0.00" value={bulkPrice} onChange={setBulkPrice} />
+                  <NumBox label={t('Cost')} prefix={symbol} placeholder="—" value={bulkCost} onChange={setBulkCost} />
                   <NumBox label={stockLabel} decimal={false} value={bulkStock} onChange={setBulkStock} />
                 </div>
                 <button type="button" onClick={bulkGenerate} className="w-full h-11 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
-                  Add variants
+                  {t('Add variants')}
                 </button>
               </div>
             )}
@@ -521,7 +522,7 @@ export default function ProductEditorPage() {
         )}
 
         {/* 4 · Tags — last; only tags created in this project */}
-        <Section title="Tags">
+        <Section title={t('Tags')}>
           <TagPicker value={tags} onChange={setTags} projectTags={availableTags} />
         </Section>
 
@@ -532,20 +533,20 @@ export default function ProductEditorPage() {
         {showSuspensionConfirm && (
           <div className="mb-1 p-3 rounded-xl bg-orange-500/10 border border-orange-500/30">
             <p className="text-xs font-semibold text-orange-500 mb-2 text-center">
-              This product is currently suspended
+              {t('This product is currently suspended')}
             </p>
             <div className="flex gap-2">
               <button onClick={() => performSave('active')}
                 className="flex-1 h-9 rounded-lg text-xs font-bold bg-orange-500 text-[color:var(--nb-on)] hover:bg-orange-600 transition-colors">
-                Activate
+                {t('Activate')}
               </button>
               <button onClick={() => performSave('suspended')}
                 className="flex-1 h-9 rounded-lg text-xs font-bold border border-orange-500/50 text-orange-500 hover:bg-orange-500/10 transition-colors">
-                Keep Suspended
+                {t('Keep Suspended')}
               </button>
               <button onClick={() => navigate('/')}
                 className="flex-1 h-9 rounded-lg text-xs font-bold border border-border text-muted-foreground hover:text-foreground transition-colors">
-                Cancel Edit
+                {t('Cancel Edit')}
               </button>
             </div>
           </div>
@@ -554,10 +555,10 @@ export default function ProductEditorPage() {
           <button onClick={() => navigate('/')}
             className="h-12 rounded-xl text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
             style={{ border: '1px solid var(--border)' }}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button onClick={handleSave} className="col-span-2 h-12 rounded-xl text-base font-bold text-[color:var(--nb-on)] mp-btn-primary">
-            Save Product
+            {t('Save Product')}
           </button>
         </div>
       </div>

@@ -10,12 +10,13 @@ import { Download, FileText, Clock, CalendarRange, FileSpreadsheet, X, ExternalL
 import { toast } from 'sonner';
 import { AuditEntry } from '../lib/db';
 import { cn, tint } from '../lib/utils';
+import { t } from '../lib/lang';
 
 // ── CSV helpers ────────────────────────────────────────────────────────────
 
 function buildSaleRows(entries: AuditEntry[]) {
   const rows: string[][] = [
-    ['Timestamp', 'Batch ID', 'Rep', 'Variant', 'Qty', 'Unit Price', 'Line Total'],
+    [t('Timestamp'), t('Batch ID'), t('Rep'), t('Variant'), t('Qty'), t('Unit Price'), t('Line Total')],
   ];
   for (const e of entries) {
     if (e.action !== 'tally_confirmed') continue;
@@ -39,7 +40,7 @@ function buildSaleRows(entries: AuditEntry[]) {
 }
 
 function downloadCSV(rows: string[][], filename: string) {
-  if (rows.length <= 1) { toast.warning('No sales data to export'); return; }
+  if (rows.length <= 1) { toast.warning(t('No sales data to export')); return; }
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -48,7 +49,7 @@ function downloadCSV(rows: string[][], filename: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-  toast.success(`Exported: ${filename}`);
+  toast.success(t('Exported: {name}', { name: filename }));
 }
 
 // ── Date range picker ──────────────────────────────────────────────────────
@@ -68,17 +69,17 @@ function DateRangePicker({ onExport, onBack }: DateRangePickerProps) {
       <div className="flex items-center gap-2 mb-1">
         <button onClick={onBack} className="transition-colors text-xs"
           style={{ color: 'var(--muted-foreground)' }}>
-          ← Back
+          {t('← Back')}
         </button>
         <span className="text-sm font-bold" style={{ color: 'var(--card-foreground)' }}>
-          Select Date Range
+          {t('Select Date Range')}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
-            style={{ color: 'var(--muted-foreground)' }}>From</label>
+            style={{ color: 'var(--muted-foreground)' }}>{t('From')}</label>
           <input
             type="date"
             value={from}
@@ -90,7 +91,7 @@ function DateRangePicker({ onExport, onBack }: DateRangePickerProps) {
         </div>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
-            style={{ color: 'var(--muted-foreground)' }}>To</label>
+            style={{ color: 'var(--muted-foreground)' }}>{t('To')}</label>
           <input
             type="date"
             value={to}
@@ -107,7 +108,7 @@ function DateRangePicker({ onExport, onBack }: DateRangePickerProps) {
         onClick={() => onExport(from, to)}
         className="w-full py-3 rounded-xl text-sm font-bold text-[color:var(--nb-on)] flex items-center justify-center gap-2"
         style={{ background: 'var(--mp-primary-fill)' }}>
-        <Download size={14} /> Export CSV
+        <Download size={14} /> {t('Export CSV')}
       </button>
     </div>
   );
@@ -138,7 +139,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
 
   function exportLastSale() {
     const last = auditEntries.find(e => e.action === 'tally_confirmed');
-    if (!last) { toast.warning('No sales found'); return; }
+    if (!last) { toast.warning(t('No sales found')); return; }
     const rows = buildSaleRows([last]);
     const date = new Date(last.timestamp).toISOString().split('T')[0];
     downloadCSV(rows, `merchpad-last-sale-${date}.csv`);
@@ -170,24 +171,24 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
     {
       id: 'last',
       icon: Clock,
-      label: 'Export Last Sale',
-      sub: 'Most recent confirmed batch',
+      label: t('Export Last Sale'),
+      sub: t('Most recent confirmed batch'),
       color: 'var(--mp-accent)',
       action: () => exportLastSale(),
     },
     {
       id: 'all',
       icon: FileSpreadsheet,
-      label: 'Export All Sales',
-      sub: 'Every confirmed batch as CSV',
+      label: t('Export All Sales'),
+      sub: t('Every confirmed batch as CSV'),
       color: 'var(--mp-ok)',
       action: () => exportAllSales(),
     },
     {
       id: 'range',
       icon: CalendarRange,
-      label: 'Export Date Range',
-      sub: 'Pick a custom date range',
+      label: t('Export Date Range'),
+      sub: t('Pick a custom date range'),
       color: 'var(--mp-cyan)',
       action: () => setView('daterange'),
       chevron: true,
@@ -195,12 +196,12 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
     {
       id: 'pdf',
       icon: FileText,
-      label: 'Export PDF',
-      sub: 'Requires Moshly Hub — coming soon',
+      label: t('Export PDF'),
+      sub: t('Requires Moshly Hub — coming soon'),
       color: 'var(--mp-warn)',
       disabled: true,
       badge: 'Hub',
-      action: () => toast.info('PDF export is available with a Moshly Hub plan'),
+      action: () => toast.info(t('PDF export is available with a Moshly Hub plan')),
     },
   ];
 
@@ -211,7 +212,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
         onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors"
         style={{ color: 'var(--muted-foreground)', border: '1px solid var(--border)' }}>
-        <Download size={13} /> Export
+        <Download size={13} /> {t('Export')}
       </button>
 
       {/* Backdrop + centered dialog — rendered via portal to escape overflow contexts */}
@@ -235,7 +236,7 @@ export function ExportButton({ auditEntries }: ExportSheetProps) {
                 style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2">
                   <Download size={15} className="text-[color:var(--mp-accent)]" />
-                  <span className="text-sm font-bold" style={{ color: 'var(--card-foreground)' }}>Export</span>
+                  <span className="text-sm font-bold" style={{ color: 'var(--card-foreground)' }}>{t('Export')}</span>
                 </div>
                 <button onClick={close} className="p-1" style={{ color: 'var(--muted-foreground)' }}>
                   <X size={15} />
