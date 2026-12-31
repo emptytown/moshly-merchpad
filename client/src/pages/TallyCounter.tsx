@@ -33,6 +33,7 @@ import { getDB, getSetting, setSetting, ProductVariant, SaleSession, TeamMember,
 import { cn, tint } from '../lib/utils';
 import { SpeedRabbit } from '../components/SpeedRabbit';
 import { RadialDial } from '@emptytown/radial-dial';
+import { t, timeText } from '../lib/lang';
 
 // ── Undo stack entries (menu Undo) ─────────────────────────────────────────
 interface UndoEntry {
@@ -175,7 +176,7 @@ function TallyCard({
         <div className="flex-shrink-0 relative" ref={infoRef}>
           <button
             onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
-            aria-label="Variant info"
+            aria-label={t('Variant info')}
             className="w-11 h-11 -mt-2.5 -mr-2.5 flex items-center justify-center">
             <span className="w-6 h-6 rounded-full flex items-center justify-center transition-colors"
               style={{ background: showInfo ? 'color-mix(in srgb, var(--mp-accent) 25%, transparent)' : 'color-mix(in srgb, var(--mp-accent) 10%, transparent)', color: 'var(--mp-accent)' }}>
@@ -185,7 +186,7 @@ function TallyCard({
           {showInfo && (
             <div className="mp-variant-info-popup absolute top-9 right-0 z-50 w-44 rounded-xl p-3 shadow-2xl animate-fade-in"
               style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}>
-              <p className="text-[10px] font-bold text-[color:var(--mp-accent)] uppercase tracking-wider mb-2">Variant Info</p>
+              <p className="text-[10px] font-bold text-[color:var(--mp-accent)] uppercase tracking-wider mb-2">{t('Variant Info')}</p>
               <div className="space-y-1.5">
                 {Object.entries(variant.attributes).map(([key, val]) => (
                   <div key={key} className="flex items-center justify-between">
@@ -195,17 +196,17 @@ function TallyCard({
                 ))}
                 <div className="border-t border-[color:var(--nb-line)] pt-1.5 mt-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-[color:var(--nb-muted)]">Road stock</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)]">{t('Road stock')}</span>
                     <span className="text-[10px] font-bold" style={{ color: stockColor }}>{variant.roadStock ?? liveStock}</span>
                   </div>
                   {(variant.warehouseStock ?? 0) > 0 && (
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-[color:var(--nb-muted)]">Warehouse</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)]">{t('Warehouse')}</span>
                     <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{variant.warehouseStock ?? 0}</span>
                   </div>
                   )}
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-[color:var(--nb-muted)]">Price</span>
+                    <span className="text-[10px] text-[color:var(--nb-muted)]">{t('Price')}</span>
                     <span className="text-[10px] font-semibold text-[color:var(--nb-muted)]">{symbol}{variant.price.toFixed(2)}</span>
                   </div>
                   {variant.sku && (
@@ -242,14 +243,14 @@ function TallyCard({
         <button
           onClick={e => { e.stopPropagation(); tallyMode ? onUndo() : onDecrement(); }}
           disabled={tallyMode ? sessionSoldQty === 0 : basketQty === 0}
-          aria-label={tallyMode ? `Undo last ${identityLabel} sale` : `Remove one ${identityLabel} from basket`}
+          aria-label={tallyMode ? t('Undo last {name} sale', { name: identityLabel }) : t('Remove one {name} from basket', { name: identityLabel })}
           className="mp-card-undo flex-1 flex items-center justify-center h-11 rounded-lg transition-all active:scale-95 disabled:opacity-30"
           style={{ background: 'var(--nb-paper)', border: '1px solid var(--nb-line-strong)' }}>
           <RotateCcw size={16} className="text-[color:var(--nb-muted)]" />
         </button>
         <button
           onClick={handleIncrementTap}
-          aria-label={tallyMode ? `Sell one ${identityLabel}` : `Add one ${identityLabel} to basket`}
+          aria-label={tallyMode ? t('Sell one {name}', { name: identityLabel }) : t('Add one {name} to basket', { name: identityLabel })}
           className="flex-[2] flex items-center justify-center h-11 rounded-lg font-bold text-[color:var(--nb-on)] transition-all active:scale-95"
           style={{
             background: tallyMode
@@ -269,7 +270,7 @@ function TallyCard({
               onClick={() => setShowRestockPicker(true)}
               className="w-full flex items-center justify-center gap-1 h-11 rounded-lg text-xs font-semibold transition-all active:scale-95"
               style={{ background: 'color-mix(in srgb, var(--mp-warn) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)', color: 'var(--mp-warn)' }}>
-              <Package size={10} /> Restock (WH: {warehouseStock})
+              <Package size={10} /> {t('Restock (WH: {n})', { n: warehouseStock })}
             </button>
           ) : (
             <div className="flex items-center gap-1 justify-between">
@@ -302,9 +303,9 @@ function TallyCard({
         ) : tallyMode ? (
           (() => {
             const remainingStock = variant.roadStock ?? liveStock;
-            if (remainingStock <= 0) return <span className="text-xs font-bold mp-mono text-[color:var(--mp-danger)]">Out</span>;
-            if (remainingStock <= 3)  return <span className="text-xs font-bold mp-mono text-[color:var(--mp-warn)]">{remainingStock} Left</span>;
-            return <span className="text-xs font-bold mp-mono text-[color:var(--mp-ok)]">{remainingStock} Left</span>;
+            if (remainingStock <= 0) return <span className="text-xs font-bold mp-mono text-[color:var(--mp-danger)]">{t('Out')}</span>;
+            if (remainingStock <= 3)  return <span className="text-xs font-bold mp-mono text-[color:var(--mp-warn)]">{t('{remainingStock} Left', { remainingStock })}</span>;
+            return <span className="text-xs font-bold mp-mono text-[color:var(--mp-ok)]">{t('{remainingStock} Left', { remainingStock })}</span>;
           })()
         ) : (
           <span className="text-xs font-bold mp-mono text-[color:var(--nb-line-strong)]">—</span>
@@ -329,12 +330,12 @@ function SessionStatus({ session, showName, onEndSale }: {
   });
   const oneoff = session.sessionType === 'oneoff';
   const accent = oneoff ? 'var(--mp-warn)' : 'var(--mp-accent)';
-  const started = new Date(session.startedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const started = timeText(session.startedAt);
   const rows: Array<[string, string]> = [
-    ['Type', oneoff ? 'One-off sale' : 'Show session'],
-    ['Seller', session.repName || '—'],
-    ...(oneoff ? [] : [['Show', showName ?? '—'] as [string, string]]),
-    ['Started', started],
+    [t('Type'), oneoff ? t('One-off sale') : t('Show session')],
+    [t('Seller'), session.repName || '—'],
+    ...(oneoff ? [] : [[t('Show'), showName ?? '—'] as [string, string]]),
+    [t('Started'), started],
   ];
   return (
     <div className="mp-tally-session-bar mx-4 mt-5 rounded-2xl overflow-hidden"
@@ -346,14 +347,14 @@ function SessionStatus({ session, showName, onEndSale }: {
         className="w-full h-12 px-4 flex items-center gap-2 text-left">
         <ChevronRight size={16} className="flex-shrink-0 text-[color:var(--nb-muted)] transition-transform"
           style={{ transform: open ? 'rotate(90deg)' : 'none' }} />
-        <span className="text-sm font-semibold text-foreground">Session status</span>
+        <span className="text-sm font-semibold text-foreground">{t('Session status')}</span>
         <span className="text-xs font-semibold truncate flex items-center gap-1.5" style={{ color: accent }}>
-          · {oneoff && <SpeedRabbit size={13} />}{oneoff ? 'ONEOFF' : 'SESSION'}
+          · {oneoff && <SpeedRabbit size={13} />}{oneoff ? t('ONEOFF') : t('SESSION')}
         </span>
         <span className="ml-auto flex items-center gap-1.5 flex-shrink-0 px-2.5 py-1 rounded-lg"
           style={{ border: '1px solid color-mix(in srgb, var(--mp-ok) 25%, transparent)' }}>
           <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--mp-ok)] animate-pulse" />
-          <span className="text-[10px] font-bold text-[color:var(--mp-ok)]">LIVE</span>
+          <span className="text-[10px] font-bold text-[color:var(--mp-ok)]">{t('LIVE')}</span>
         </span>
       </button>
       {open && (
@@ -369,7 +370,7 @@ function SessionStatus({ session, showName, onEndSale }: {
           <button onClick={onEndSale}
             className="w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
             style={{ background: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', color: 'var(--mp-danger)' }}>
-            <StopCircle size={15} /> End sale
+            <StopCircle size={15} /> {t('End sale')}
           </button>
         </div>
       )}
@@ -389,19 +390,19 @@ function TallyListRow({ label, roadLeft, qty, tallyMode, low, onPlus, onMinus }:
       <span className="flex-1 min-w-0 text-base font-bold text-[color:var(--nb-ink)] truncate">{label}</span>
       {qty > 0 && (
         <span className={cn('mp-mono text-sm font-black px-2 h-7 rounded-md flex items-center', tallyMode ? 'mp-tally-list-sold' : 'mp-tally-list-basket')}
-          aria-label={tallyMode ? `${qty} sold` : `${qty} in basket`}>×{qty}</span>
+          aria-label={tallyMode ? t('{qty} sold', { qty }) : t('{qty} in basket', { qty })}>×{qty}</span>
       )}
       <span className={cn('mp-mono text-2xl font-black w-12 text-right', low || empty ? 'text-[color:var(--destructive)]' : 'text-[color:var(--nb-ink)]')}
-        aria-label={`${roadLeft} left`}>{roadLeft}</span>
+        aria-label={t('{roadLeft} left', { roadLeft })}>{roadLeft}</span>
       {qty > 0 && (
         <button type="button" onClick={onMinus} className="mp-step w-11 h-11 rounded-lg flex items-center justify-center"
-          aria-label={tallyMode ? `Undo last ${label} sale` : `Remove one ${label} from basket`}>
+          aria-label={tallyMode ? t('Undo last {name} sale', { name: label }) : t('Remove one {name} from basket', { name: label })}>
           {tallyMode ? <RotateCcw size={16} /> : <Minus size={18} />}
         </button>
       )}
       <button type="button" onClick={onPlus} disabled={empty || full}
         className="mp-btn-primary w-12 h-12 rounded-lg flex items-center justify-center disabled:opacity-40"
-        aria-label={tallyMode ? `Sell one ${label}` : `Add one ${label} to basket`}>
+        aria-label={tallyMode ? t('Sell one {name}', { name: label }) : t('Add one {name} to basket', { name: label })}>
         <Plus size={22} />
       </button>
     </div>
@@ -448,16 +449,16 @@ function BasketPreview({ items, totalRevenue, symbol, onClose, onAdjust }: Baske
         style={{ background: 'var(--nb-paper-2)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <h3 className="text-sm font-bold text-[color:var(--nb-ink)]">Current Basket</h3>
+          <h3 className="text-sm font-bold text-[color:var(--nb-ink)]">{t('Current Basket')}</h3>
           <button onClick={onClose}
-            aria-label="Close basket"
+            aria-label={t('Close basket')}
             className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[color:var(--nb-muted)]"
             style={{ background: 'rgba(45,48,72,0.5)' }}>
             <ChevronDown size={14} />
           </button>
         </div>
         {items.length === 0 ? (
-          <p className="text-sm text-[color:var(--nb-muted)] text-center py-6">Basket is empty</p>
+          <p className="text-sm text-[color:var(--nb-muted)] text-center py-6">{t('Basket is empty')}</p>
         ) : (
           <div className="px-5 space-y-1 max-h-64 overflow-y-auto pb-4">
             {items.map(item => (
@@ -485,7 +486,7 @@ function BasketPreview({ items, totalRevenue, symbol, onClose, onAdjust }: Baske
               </div>
             ))}
             <div className="flex items-center justify-between pt-2 border-t border-[color:var(--nb-line)]">
-              <span className="text-sm font-semibold text-[color:var(--nb-muted)]">Total</span>
+              <span className="text-sm font-semibold text-[color:var(--nb-muted)]">{t('Total')}</span>
               <span className="text-base font-black mp-gradient-text mp-mono">{symbol}{totalRevenue.toFixed(2)}</span>
             </div>
           </div>
@@ -554,7 +555,7 @@ function ShortfallModal({
     else onGoBack();
   }
 
-  const paidStr = shortfall < totalRevenue ? `${symbol}${(totalRevenue - shortfall).toFixed(2)} paid` : '';
+  const paidStr = shortfall < totalRevenue ? t('{total} paid', { total: `${symbol}${(totalRevenue - shortfall).toFixed(2)}` }) : '';
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center"
@@ -565,11 +566,11 @@ function ShortfallModal({
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <div>
-            <h2 className="text-base font-black text-[color:var(--mp-danger)]">Cash is not enough!</h2>
+            <h2 className="text-base font-black text-[color:var(--mp-danger)]">{t('Cash is not enough!')}</h2>
             <p className="text-xs text-[color:var(--nb-muted)] mt-0.5">
-              <span className="font-bold text-[color:var(--mp-danger)]">{symbol}{shortfall.toFixed(2)} short</span>
+              <span className="font-bold text-[color:var(--mp-danger)]">{t('{total} short', { total: `${symbol}${shortfall.toFixed(2)}` })}</span>
               {paidStr && <span> · {paidStr}</span>}
-              {' · '}Total {symbol}{totalRevenue.toFixed(2)}
+              {' · '}{t('Total')} {symbol}{totalRevenue.toFixed(2)}
             </p>
           </div>
         </div>
@@ -581,7 +582,7 @@ function ShortfallModal({
               <button onClick={handleDiscountClick}
                 className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-between px-4 transition-all active:scale-[0.98]"
                 style={{ background: 'color-mix(in srgb, var(--mp-warn) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 30%, transparent)', color: 'var(--mp-warn)' }}>
-                <span>Confirm as Discount</span>
+                <span>{t('Confirm as Discount')}</span>
                 <span className="text-xs opacity-60">−{symbol}{shortfall.toFixed(2)}</span>
               </button>
 
@@ -589,7 +590,7 @@ function ShortfallModal({
                 <button onClick={handleDebtClick}
                   className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-between px-4 transition-all active:scale-[0.98]"
                   style={{ background: 'color-mix(in srgb, var(--mp-danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', color: 'var(--mp-danger)' }}>
-                  <span>Confirm as Seller Debt</span>
+                  <span>{t('Confirm as Seller Debt')}</span>
                   <span className="text-xs opacity-60">−{symbol}{shortfall.toFixed(2)}</span>
                 </button>
               )}
@@ -597,12 +598,12 @@ function ShortfallModal({
               <button onClick={onGoBack}
                 className="w-full py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)] transition-all active:scale-[0.98]"
                 style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
-                Go Back to Cart
+                {t('Go Back to Cart')}
               </button>
 
               <button onClick={onCancel}
                 className="w-full h-11 text-sm font-semibold text-[color:var(--mp-danger)] opacity-70 hover:opacity-100 transition-opacity">
-                Cancel Sale
+                {t('Cancel Sale')}
               </button>
             </>
           )}
@@ -610,11 +611,11 @@ function ShortfallModal({
           {/* ── DISCOUNT REASON STEP ── */}
           {step === 'discount-reason' && (
             <>
-              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">State the reason for this discount</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">{t('State the reason for this discount')}</p>
               <textarea
                 value={reason}
                 onChange={e => setReason(e.target.value)}
-                placeholder="e.g. Friend of band, promotion..."
+                placeholder={t('e.g. Friend of band, promotion...')}
                 className="w-full rounded-xl px-3 py-2.5 text-sm text-[color:var(--nb-ink)] resize-none outline-none"
                 rows={3}
                 style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}
@@ -623,18 +624,18 @@ function ShortfallModal({
               <button onClick={handleConfirmDiscount}
                 className="w-full py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] transition-all active:scale-[0.98]"
                 style={{ background: 'var(--mp-warn-fill)' }}>
-                Confirm Discount
+                {t('Confirm Discount')}
               </button>
               <div className="flex gap-2">
                 <button onClick={goBack}
                   className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--nb-muted)] transition-all"
                   style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
-                  Go Back
+                  {t('Go Back')}
                 </button>
                 <button onClick={onCancel}
                   className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--mp-danger)] transition-all"
                   style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-                  Cancel Sale
+                  {t('Cancel Sale')}
                 </button>
               </div>
             </>
@@ -643,7 +644,7 @@ function ShortfallModal({
           {/* ── DEBT MEMBER PICKER ── */}
           {step === 'debt-pick-member' && (
             <>
-              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">Which seller is responsible?</p>
+              <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">{t('Which seller is responsible?')}</p>
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {activeMembers.map(m => (
                   <button key={m.id} onClick={() => handleMemberPick(m)}
@@ -651,7 +652,7 @@ function ShortfallModal({
                     style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)', color: 'var(--nb-ink)' }}>
                     {m.name}
                     {m.totalDebt && m.totalDebt > 0 ? (
-                      <span className="ml-2 text-xs text-[color:var(--mp-danger)]">−{symbol}{m.totalDebt.toFixed(0)} existing debt</span>
+                      <span className="ml-2 text-xs text-[color:var(--mp-danger)]">{t('−{total} existing debt', { total: `${symbol}${m.totalDebt.toFixed(0)}` })}</span>
                     ) : null}
                   </button>
                 ))}
@@ -660,12 +661,12 @@ function ShortfallModal({
                 <button onClick={goBack}
                   className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--nb-muted)] transition-all"
                   style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
-                  Go Back
+                  {t('Go Back')}
                 </button>
                 <button onClick={onCancel}
                   className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--mp-danger)] transition-all"
                   style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-                  Cancel Sale
+                  {t('Cancel Sale')}
                 </button>
               </div>
             </>
@@ -675,12 +676,12 @@ function ShortfallModal({
           {step === 'debt-reason' && pickedMember && (
             <>
               <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-0.5">
-                Reason — debt assigned to <span className="text-[color:var(--mp-danger)]">{pickedMember.name}</span>
+                {t('Reason — debt assigned to')} <span className="text-[color:var(--mp-danger)]">{pickedMember.name}</span>
               </p>
               <textarea
                 value={reason}
                 onChange={e => setReason(e.target.value)}
-                placeholder="e.g. Customer had no cash, promised to return..."
+                placeholder={t('e.g. Customer had no cash, promised to return...')}
                 className="w-full rounded-xl px-3 py-2.5 text-sm text-[color:var(--nb-ink)] resize-none outline-none"
                 rows={3}
                 style={{ background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}
@@ -689,18 +690,18 @@ function ShortfallModal({
               <button onClick={handleConfirmDebt}
                 className="w-full py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] transition-all active:scale-[0.98]"
                 style={{ background: 'var(--mp-danger-fill)' }}>
-                Confirm Seller Debt
+                {t('Confirm Seller Debt')}
               </button>
               <div className="flex gap-2">
                 <button onClick={goBack}
                   className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--nb-muted)] transition-all"
                   style={{ background: 'color-mix(in srgb, var(--nb-ink) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 8%, transparent)' }}>
-                  Go Back
+                  {t('Go Back')}
                 </button>
                 <button onClick={onCancel}
                   className="flex-1 h-11 rounded-xl text-xs font-semibold text-[color:var(--mp-danger)] transition-all"
                   style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-                  Cancel Sale
+                  {t('Cancel Sale')}
                 </button>
               </div>
             </>
@@ -774,12 +775,12 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
           <div className="flex items-center gap-3">
             <CheckCircle2 size={20} className="text-[color:var(--nb-ink)]" />
             <div>
-              <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Confirm Sale</h2>
-              <p className="text-xs text-[color:var(--nb-muted)]">{totalUnits} items · {symbol}{totalRevenue.toFixed(2)}</p>
+              <h2 className="text-base font-bold text-[color:var(--nb-ink)]">{t('Confirm Sale')}</h2>
+              <p className="text-xs text-[color:var(--nb-muted)]">{t(totalUnits === 1 ? '1 item' : '{n} items', { n: totalUnits })} · {symbol}{totalRevenue.toFixed(2)}</p>
             </div>
           </div>
           <button onClick={onCancel} className="mp-step flex items-center gap-1.5 px-4 h-11 rounded-lg text-sm font-bold">
-            <X size={13} /> Back
+            <X size={13} /> {t('Back')}
           </button>
         </div>
 
@@ -813,18 +814,18 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
 
         {/* Total row */}
         <div className="flex items-center justify-between px-4 py-2 border-t border-b border-[color:var(--nb-line)]">
-          <span className="text-sm font-semibold text-[color:var(--nb-muted)]">Total</span>
+          <span className="text-sm font-semibold text-[color:var(--nb-muted)]">{t('Total')}</span>
           <span className="text-xl font-black mp-gradient-text mp-mono">{symbol}{totalRevenue.toFixed(2)}</span>
         </div>
 
         {/* Money received */}
         <div className="px-4 pt-2 pb-1">
           <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Money Received</p>
+            <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{t('Money Received')}</p>
             {moneyIn > 0 && (
               <button onClick={handleClearMoney}
                 className="h-11 -my-3 px-3 text-xs font-semibold text-[color:var(--mp-danger)] hover:text-[color:var(--mp-danger)] transition-colors">
-                Clear
+                {t('Clear')}
               </button>
             )}
           </div>
@@ -864,7 +865,7 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
           }}>
           <span className="text-xs font-semibold"
             style={{ color: change === null ? 'var(--nb-muted)' : sufficient ? 'var(--mp-ok)' : 'var(--mp-danger)' }}>
-            {change === null ? 'Change' : sufficient ? 'Change' : 'Short'}
+            {change === null ? t('Change') : sufficient ? t('Change') : t('Short')}
           </span>
           <span className="text-lg font-black mp-mono"
             style={{ color: change === null ? 'var(--nb-line-strong)' : sufficient ? 'var(--mp-ok)' : 'var(--mp-danger)' }}>
@@ -881,7 +882,7 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
             style={canComplete
               ? { background: 'var(--mp-ok-fill)', boxShadow: '0 0 20px color-mix(in srgb, var(--mp-ok) 30%, transparent)' }
               : { background: 'var(--nb-card)', opacity: 0.35 }}>
-            <CheckCircle2 size={15} /> Complete Sale
+            <CheckCircle2 size={15} /> {t('Complete Sale')}
           </button>
         </div>
 
@@ -890,7 +891,7 @@ function RegisterModal({ items, totalRevenue, symbol, requireMoneyInput, onConfi
           onClick={() => setNumpadOpen(v => !v)}
           className="w-full flex items-center justify-center gap-1.5 h-11 text-xs font-semibold text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] transition-colors border-t border-[color:var(--nb-line)]">
           {numpadOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-          {numpadOpen ? 'Hide Numpad' : 'Show Numpad'}
+          {numpadOpen ? t('Hide Numpad') : t('Show Numpad')}
         </button>
 
         {/* iOS-style numpad */}
@@ -1071,7 +1072,7 @@ export default function TallyCounter() {
     const v = state.products.flatMap(p => p.variants).find(vv => vv.id === variantId);
     const road = v ? (v.roadStock ?? v.currentStock) : 0;
     if ((tally.items[variantId]?.qty ?? 0) < road) return true;
-    toast.error(road > 0 ? `${variantName} — only ${road} left` : `${variantName} — no stock left!`, { duration: 2000 });
+    toast.error(road > 0 ? t('{name} — only {n} left', { name: variantName, n: road }) : t('{name} — no stock left!', { name: variantName }), { duration: 2000 });
     return false;
   }, [state.products, tally.items]);
 
@@ -1112,12 +1113,12 @@ export default function TallyCounter() {
       setJustConfirmed(true);
       toast.success(
         opts?.shortfallType === 'discount'
-          ? `Discount applied · ${symbol}${batch.totalPrice.toFixed(2)}`
+          ? t('Discount applied · {total}', { total: `${symbol}${batch.totalPrice.toFixed(2)}` })
           : opts?.shortfallType === 'seller_debt'
-          ? `Seller debt recorded · ${symbol}${(opts.shortfallAmount ?? 0).toFixed(2)} owed`
+          ? t('Seller debt recorded · {total} owed', { total: `${symbol}${(opts.shortfallAmount ?? 0).toFixed(2)}` })
           : moneyIn > 0
-          ? `Sale complete! ${symbol}${batch.totalPrice.toFixed(2)} · Change: ${symbol}${change.toFixed(2)}`
-          : `Sale confirmed! ${batch.totalItems} items · ${symbol}${batch.totalPrice.toFixed(2)}`,
+          ? t('Sale complete! {total} · Change: {change}', { total: `${symbol}${batch.totalPrice.toFixed(2)}`, change: `${symbol}${change.toFixed(2)}` })
+          : t(batch.totalItems === 1 ? 'Sale confirmed! 1 item · {total}' : 'Sale confirmed! {n} items · {total}', { n: batch.totalItems, total: `${symbol}${batch.totalPrice.toFixed(2)}` }),
         { duration: 4000 }
       );
       setTimeout(() => setJustConfirmed(false), 2000);
@@ -1152,7 +1153,7 @@ export default function TallyCounter() {
     const sale = await finishSale(pendingMoneyIn, { shortfallType: 'seller_debt', shortfallAmount: shortfall, shortfallReason: reason, shortfallMemberId: memberId });
     if (!sale) return;
     await recordSellerDebt(memberId, shortfall);
-    toast(`${memberName} owes ${symbol}${shortfall.toFixed(2)}`, { duration: 3000 });
+    toast(t('{name} owes {total}', { name: memberName, total: `${symbol}${shortfall.toFixed(2)}` }), { duration: 3000 });
   }, [finishSale, recordSellerDebt, totalRevenue, pendingMoneyIn, symbol]);
 
   // Instant sell (Tally mode — single variant, qty=1, immediate confirm)
@@ -1163,7 +1164,7 @@ export default function TallyCounter() {
     const effectiveStock = snapshotStock - (inFlightDebits.current[variantId] ?? 0);
 
     if (!liveVariantCheck || effectiveStock <= 0) {
-      toast.error(`${variantName} — no stock left!`, { duration: 2000 });
+      toast.error(t('{name} — no stock left!', { name: variantName }), { duration: 2000 });
       return;
     }
 
@@ -1197,7 +1198,7 @@ export default function TallyCounter() {
         return next;
       });
       setSessionTotalRevenue(total => total - unitPrice);
-      toast.error(`Failed to record sale: no active session found.`, { duration: 3000 });
+      toast.error(t('Failed to record sale: no active session found.'), { duration: 3000 });
     }
   }, [dispatch, confirmSale, state.products, symbol, pushUndo]);
 
@@ -1222,16 +1223,16 @@ export default function TallyCounter() {
 
   const announceVoided = useCallback((voided: TallyBatch) => {
     const label = saleLabel(voided);
-    toast.success(`Undone: ${label} · ${symbol}${voided.totalPrice.toFixed(2)}`, {
+    toast.success(t('Undone: {items} · {total}', { items: label, total: `${symbol}${voided.totalPrice.toFixed(2)}` }), {
       duration: 6000,
       action: {
-        label: 'Redo',
+        label: t('Redo'),
         onClick: async () => {
           const back = await restoreVoidedSale(voided.id);
           if (!back) return;
           pushUndo('sale', back.id);
           applySoldDelta(back, 1);
-          toast.success(`Redone: ${label}`, { duration: 2000 });
+          toast.success(t('Redone: {items}', { items: label }), { duration: 2000 });
         },
       },
     });
@@ -1248,11 +1249,11 @@ export default function TallyCounter() {
       .filter(b => b.status !== 'voided' && b.items.some(i => i.variantId === variantId))
       .sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))[0];
     if (!latest) {
-      toast('Nothing to undo', { duration: 1500 });
+      toast(t('Nothing to undo'), { duration: 1500 });
       return;
     }
     if (latest.items.length > 1 || latest.shortfallType) {
-      toast.error(`${variantName}: last sale has other items or a discount/debt — use Undo in the menu to void it whole`, { duration: 4000 });
+      toast.error(t('{name}: last sale has other items or a discount/debt — use Undo in the menu to void it whole', { name: variantName }), { duration: 4000 });
       return;
     }
     const voided = await voidSale(latest.id);
@@ -1291,16 +1292,16 @@ export default function TallyCounter() {
         if (!back) continue;
         applySoldDelta(back, 1);
         const label = saleLabel(back);
-        toast.success(`Undo reversed: ${label} sold again · ${symbol}${back.totalPrice.toFixed(2)}`, {
+        toast.success(t('Undo reversed: {items} sold again · {total}', { items: label, total: `${symbol}${back.totalPrice.toFixed(2)}` }), {
           duration: 6000,
           action: {
-            label: 'Redo',
+            label: t('Redo'),
             onClick: async () => {
               const again = await voidSale(back.id);
               if (!again) return;
               pushUndo('void', again.id);
               applySoldDelta(again, -1);
-              toast.success(`Redone: ${label} undone`, { duration: 2000 });
+              toast.success(t('Redone: {items} undone', { items: label }), { duration: 2000 });
             },
           },
         });
@@ -1309,7 +1310,7 @@ export default function TallyCounter() {
     }
     const voided = await voidLastSale();
     if (!voided) {
-      toast('Nothing to undo', { duration: 1500 });
+      toast(t('Nothing to undo'), { duration: 1500 });
       return;
     }
     applySoldDelta(voided, -1);
@@ -1320,7 +1321,7 @@ export default function TallyCounter() {
   // Mid-sale restock: pull units from warehouse into road stock
   const handleRestock = useCallback(async (variantId: string, productId: string, variantName: string, qty: number) => {
     await transferStock(variantId, productId, variantName, 'to_road', qty, 'Restock during sale');
-    toast.success(`Restocked ${qty} × ${variantName} from warehouse`, { duration: 2500 });
+    toast.success(t('Restocked {qty} × {name} from warehouse', { qty, name: variantName }), { duration: 2500 });
   }, [transferStock]);
 
   function handleConfirmButton() {
@@ -1336,14 +1337,14 @@ export default function TallyCounter() {
           <Zap size={28} className="text-[color:var(--mp-accent)]" />
         </div>
         <div className="text-center">
-          <h2 className="text-lg font-black text-[color:var(--nb-ink)] mb-1">No Active Session</h2>
-          <p className="text-sm text-[color:var(--nb-muted)]">Start a sale session from Merch Office to begin tallying.</p>
+          <h2 className="text-lg font-black text-[color:var(--nb-ink)] mb-1">{t('No Active Session')}</h2>
+          <p className="text-sm text-[color:var(--nb-muted)]">{t('Start a sale session from Merch Office to begin tallying.')}</p>
         </div>
         <button
           onClick={() => navigate('/')}
           className="px-6 py-3 rounded-xl text-sm font-bold text-[color:var(--nb-on)]"
           style={{ background: 'var(--mp-primary-fill)' }}>
-          Go to Merch Office
+          {t('Go to Merch Office')}
         </button>
       </div>
     );
@@ -1365,22 +1366,22 @@ export default function TallyCounter() {
                 <ShoppingCart size={20} className="text-[color:var(--mp-accent)]" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Basket not confirmed</h2>
+                <h2 className="text-base font-bold text-[color:var(--nb-ink)]">{t('Basket not confirmed')}</h2>
                 <p className="text-xs text-[color:var(--nb-muted)]">{totalUnits} {totalUnits === 1 ? 'item' : 'items'} · {symbol}{totalRevenue.toFixed(2)}</p>
               </div>
             </div>
             <p className="text-sm text-[color:var(--nb-muted)] mb-4">
-              Tally mode sells each tap instantly, so the basket can't come along. Confirm it in Register first, or clear it and switch.
+              {t(`Tally mode sells each tap instantly, so the basket can't come along. Confirm it in Register first, or clear it and switch.`)}
             </p>
             <div className="flex gap-2">
               <button onClick={() => setShowSwitchConfirm(false)}
                 className="flex-[2] h-12 rounded-xl text-sm font-black text-[color:var(--nb-on)] mp-btn-primary">
-                Stay in Register
+                {t('Stay in Register')}
               </button>
               <button onClick={() => { dispatch({ type: 'TALLY_CLEAR' }); setShowSwitchConfirm(false); switchMode('tally'); }}
                 className="flex-1 h-12 rounded-xl text-sm font-semibold"
                 style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 30%, transparent)', color: 'var(--mp-danger)' }}>
-                Clear & switch
+                {t('Clear & switch')}
               </button>
             </div>
           </div>
@@ -1400,22 +1401,22 @@ export default function TallyCounter() {
                   <StopCircle size={20} className="text-[color:var(--mp-danger)]" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[color:var(--nb-ink)]">Stop Sale?</h2>
-                  <p className="text-xs text-[color:var(--nb-muted)]">You'll review the session before archiving</p>
+                  <h2 className="text-base font-bold text-[color:var(--nb-ink)]">{t('Stop Sale?')}</h2>
+                  <p className="text-xs text-[color:var(--nb-muted)]">{t(`You'll review the session before archiving`)}</p>
                 </div>
               </div>
               <p className="text-sm text-[color:var(--nb-muted)] mb-4">
-                This will take you to the Archive screen where you can review all sales and confirm the session end.
+                {t('This will take you to the Archive screen where you can review all sales and confirm the session end.')}
               </p>
             </div>
             <div className="flex gap-2 px-5 pb-5">
               <button onClick={() => setShowStopConfirm(false)}
                 className="flex-1 py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)]"
-                style={{ border: '1px solid var(--nb-line-strong)' }}>Keep Selling</button>
+                style={{ border: '1px solid var(--nb-line-strong)' }}>{t('Keep Selling')}</button>
               <button onClick={() => { setShowStopConfirm(false); navigate('/end-sale'); }}
                 className="flex-[2] py-3 rounded-xl text-sm font-black text-[color:var(--nb-on)] flex items-center justify-center gap-2"
                 style={{ background: 'var(--mp-danger-fill)' }}>
-                <Archive size={15} /> Review & Archive
+                <Archive size={15} /> {t('Review & Archive')}
               </button>
             </div>
           </div>
@@ -1427,19 +1428,19 @@ export default function TallyCounter() {
         <div className="mp-tally-mode-banner mx-4 mt-2 px-3 py-2 rounded-xl flex items-center gap-2 animate-fade-in"
           style={{ background: 'color-mix(in srgb, var(--mp-accent) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 15%, transparent)' }}>
           <Zap size={12} className="text-[color:var(--mp-accent)] flex-shrink-0" />
-          <span className="text-xs text-[color:var(--mp-accent)] font-semibold">Tally Mode</span>
-          <span className="text-xs text-[color:var(--nb-muted)]">— tap + to instantly record each sale</span>
+          <span className="text-xs text-[color:var(--mp-accent)] font-semibold">{t('Tally Mode')}</span>
+          <span className="text-xs text-[color:var(--nb-muted)]">{t('— tap + to instantly record each sale')}</span>
         </div>
       ) : !hideRegisterModeTip ? (
         <div className="mp-tally-mode-banner mx-4 mt-2 px-3 py-2 rounded-xl flex items-center gap-2 animate-fade-in"
           style={{ background: 'color-mix(in srgb, var(--mp-ok) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-ok) 20%, transparent)' }}>
           <ShoppingBag size={12} className="text-[color:var(--mp-ok)] flex-shrink-0" />
-          <span className="text-xs text-[color:var(--mp-ok)] font-semibold">Register Mode</span>
-          <span className="text-xs text-[color:var(--nb-muted)] flex-1">— build basket, then confirm with cash drawer</span>
+          <span className="text-xs text-[color:var(--mp-ok)] font-semibold">{t('Register Mode')}</span>
+          <span className="text-xs text-[color:var(--nb-muted)] flex-1">{t('— build basket, then confirm with cash drawer')}</span>
           <button
             onClick={() => { localStorage.setItem(registerModeTipKey, '1'); setHideRegisterModeTip(true); }}
-            aria-label="Don't show again"
-            title="Don't show again"
+            aria-label={t(`Don't show again`)}
+            title={t(`Don't show again`)}
             className="flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-lg text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] flex-shrink-0 transition-colors"
           >
             <X size={16} />
@@ -1460,16 +1461,16 @@ export default function TallyCounter() {
               style={activeTag === cat
                 ? { background: 'var(--mp-primary-fill)' }
                 : { background: 'var(--nb-card)', border: '1px solid var(--nb-line-strong)' }}>
-              {cat === 'all' ? 'All' : cat}
+              {cat === 'all' ? t('All') : cat}
             </button>
           ))}
         </div>
       )}
       </div>
-      <div className="flex flex-shrink-0 gap-1 py-3" role="group" aria-label="View">
-        <button type="button" onClick={() => chooseTallyView('cards')} aria-pressed={tallyView === 'cards'} aria-label="Cards"
+      <div className="flex flex-shrink-0 gap-1 py-3" role="group" aria-label={t('View')}>
+        <button type="button" onClick={() => chooseTallyView('cards')} aria-pressed={tallyView === 'cards'} aria-label={t('Cards')}
           className={cn('mp-chip w-11 h-11 rounded-lg flex items-center justify-center', tallyView === 'cards' && 'is-on')}><LayoutGrid size={18} /></button>
-        <button type="button" onClick={() => chooseTallyView('list')} aria-pressed={tallyView === 'list'} aria-label="List"
+        <button type="button" onClick={() => chooseTallyView('list')} aria-pressed={tallyView === 'list'} aria-label={t('List')}
           className={cn('mp-chip w-11 h-11 rounded-lg flex items-center justify-center', tallyView === 'list' && 'is-on')}><List size={18} /></button>
       </div>
       </div>
@@ -1513,9 +1514,7 @@ export default function TallyCounter() {
                 {(product.tags?.length ?? 0) > 0 && (
                   <span className="text-[10px] text-muted-foreground truncate max-w-[40%]">· {product.tags!.join(', ')}</span>
                 )}
-                <span className="text-[10px] text-muted-foreground flex-shrink-0 ml-1">
-                  {totalRoadStock} left
-                </span>
+                <span className="text-[10px] text-muted-foreground flex-shrink-0 ml-1">{t('{totalRoadStock} left', { totalRoadStock })}</span>
               </div>
               {/* Variant cards — 1-col for single variants, 2-col otherwise */}
               <div className={cn(
@@ -1554,7 +1553,7 @@ export default function TallyCounter() {
         })}
         {filteredProductGroups.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-sm text-[color:var(--nb-muted)]">No items with this tag</p>
+            <p className="text-sm text-[color:var(--nb-muted)]">{t('No items with this tag')}</p>
           </div>
         )}
       </div>
@@ -1579,18 +1578,18 @@ export default function TallyCounter() {
             {tallyMode ? (
             <div className="flex items-center gap-3">
               <div>
-                <p className="text-xs text-muted-foreground">Sold</p>
+                <p className="text-xs text-muted-foreground">{t('Sold')}</p>
                 <p className="text-lg font-black text-foreground mp-mono leading-none">{sessionTotalUnits}</p>
               </div>
               <div className="w-px h-8 bg-border" />
               <div>
-                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="text-xs text-muted-foreground">{t('Total')}</p>
                 <p className="text-lg font-black mp-gradient-text mp-mono leading-none">{symbol}{sessionTotalRevenue.toFixed(2)}</p>
               </div>
             </div>
             ) : (
             <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
-              <button onClick={() => setShowBasketPreview(true)} aria-label="Open basket"
+              <button onClick={() => setShowBasketPreview(true)} aria-label={t('Open basket')}
                 className="relative w-12 h-14 flex-shrink-0 rounded-xl flex items-center justify-center active:scale-95 transition-all"
                 style={{ border: '1px solid var(--border)', color: hasItems ? 'var(--mp-accent)' : 'var(--muted-foreground)' }}>
                 <ShoppingCart size={20} />
@@ -1601,11 +1600,11 @@ export default function TallyCounter() {
               </button>
               {/* Confirm carries the total: one button, one line — keeps the Register bar as low as Tally's */}
               <button onClick={handleConfirmButton} disabled={!hasItems}
-                aria-label={`Confirm Sale, ${totalUnits} ${totalUnits === 1 ? 'item' : 'items'}, ${symbol}${totalRevenue.toFixed(2)}`}
+                aria-label={`${t('Confirm Sale')}, ${t(totalUnits === 1 ? '1 item' : '{n} items', { n: totalUnits })}, ${symbol}${totalRevenue.toFixed(2)}`}
                 className={cn('flex-1 min-w-0 h-14 rounded-xl px-3 flex items-center justify-between gap-2 text-[color:var(--nb-on)] transition-all',
                   hasItems ? 'mp-btn-primary' : 'cursor-not-allowed')}
                 style={hasItems ? { boxShadow: '0 0 18px color-mix(in srgb, var(--mp-accent) 30%, transparent)' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                <span className="flex items-center gap-1.5 text-sm font-black"><CheckCircle2 size={17} /> {justConfirmed ? 'Confirmed!' : 'Confirm'}</span>
+                <span className="flex items-center gap-1.5 text-sm font-black"><CheckCircle2 size={17} /> {justConfirmed ? t('Confirmed!') : t('Confirm')}</span>
                 <span className="text-base font-black mp-mono">{symbol}{totalRevenue.toFixed(2)}</span>
               </button>
             </div>
@@ -1618,19 +1617,19 @@ export default function TallyCounter() {
       })()}
       {/* Mode switch and quick actions, by the thumb: Moshly's shared Radial Dial */}
       <RadialDial
-        label={`Mode: ${tallyMode ? 'Tally' : 'Register'} — open menu`}
+        label={t('Mode: {mode} — open menu', { mode: tallyMode ? t('Tally') : t('Register') })}
         icon={tallyMode ? <Zap /> : <ShoppingBag />}
-        quick={settings.undoEnabled ? { label: 'Undo', icon: <RotateCcw strokeWidth={2.75} />, onClick: handleUndo } : undefined}
+        quick={settings.undoEnabled ? { label: t('Undo'), icon: <RotateCcw strokeWidth={2.75} />, onClick: handleUndo } : undefined}
         items={[
           // One switch: offers the other mode (the button already shows the current one)
           tallyMode
-            ? { id: 'register', label: 'Register', icon: <ShoppingBag />, color: 'white', onClick: () => switchMode('register') }
-            : { id: 'tally', label: 'Tally', icon: <Zap />, color: 'white',
+            ? { id: 'register', label: t('Register'), icon: <ShoppingBag />, color: 'white', onClick: () => switchMode('register') }
+            : { id: 'tally', label: t('Tally'), icon: <Zap />, color: 'white',
                 // A Register basket would sit hidden in Tally mode: ask first
                 onClick: () => { if (hasItems) setShowSwitchConfirm(true); else switchMode('tally'); } },
-          ...(hasItems ? [{ id: 'clear', label: 'Clear', icon: <Trash2 />, color: 'red', onClick: () => dispatch({ type: 'TALLY_CLEAR' }) }] : []),
+          ...(hasItems ? [{ id: 'clear', label: t('Clear'), icon: <Trash2 />, color: 'red', onClick: () => dispatch({ type: 'TALLY_CLEAR' }) }] : []),
           // Last, so it is the furthest from the mode switch. Opens the Stop Sale confirmation (no instant end).
-          { id: 'end', label: 'End', icon: <StopCircle />, color: 'red', onClick: () => setShowStopConfirm(true) },
+          { id: 'end', label: t('End'), icon: <StopCircle />, color: 'red', onClick: () => setShowStopConfirm(true) },
         ]}
       />
       {/* Spacer — room for the sticky action bar (single row) above the bottom nav */}

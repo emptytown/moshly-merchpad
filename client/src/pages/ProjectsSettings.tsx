@@ -12,6 +12,7 @@ import { MerchPadProject, PROJECT_COLORS, MAX_LOCAL_PROJECTS } from '../lib/proj
 import { cn, tint } from '../lib/utils';
 import { fetchLibrary } from '../lib/library';
 import { openMoshlyLoad } from '../lib/moshlyLoad';
+import { lang, t } from '../lib/lang';
 
 // ── Project Editor ─────────────────────────────────────────────────────────
 
@@ -36,7 +37,7 @@ function ProjectEditor({ project, start, onSave, onClose }: ProjectEditorProps) 
         <div className="flex items-center justify-between p-4 border-b"
           style={{ borderColor: 'var(--border)' }}>
           <h2 className="text-base font-bold" style={{ color: 'var(--card-foreground)' }}>
-            {project ? 'Edit Project' : 'New Project'}
+            {project ? t('Edit Project') : t('New Project')}
           </h2>
           <button onClick={onClose} className="p-1" style={{ color: 'var(--muted-foreground)' }}>
             <X size={16} />
@@ -45,21 +46,21 @@ function ProjectEditor({ project, start, onSave, onClose }: ProjectEditorProps) 
         <div className="p-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
-              style={{ color: 'var(--muted-foreground)' }}>Project Name</label>
+              style={{ color: 'var(--muted-foreground)' }}>{t('Project Name')}</label>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Summer Tour 2026"
               className="w-full px-3 py-2 rounded-lg text-sm border focus:outline-none"
               style={{ background: 'var(--input)', color: 'var(--foreground)', borderColor: 'var(--border)' }} />
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
-              style={{ color: 'var(--muted-foreground)' }}>Description (optional)</label>
-            <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Main tour merch stand"
+              style={{ color: 'var(--muted-foreground)' }}>{t('Description (optional)')}</label>
+            <input value={description} onChange={e => setDescription(e.target.value)} placeholder={t('Main tour merch stand')}
               className="w-full px-3 py-2 rounded-lg text-sm border focus:outline-none"
               style={{ background: 'var(--input)', color: 'var(--foreground)', borderColor: 'var(--border)' }} />
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-2"
-              style={{ color: 'var(--muted-foreground)' }}>Accent Colour</label>
+              style={{ color: 'var(--muted-foreground)' }}>{t('Accent Colour')}</label>
             <div className="flex gap-2">
               {PROJECT_COLORS.map(c => (
                 <button key={c} onClick={() => setColor(c)}
@@ -74,11 +75,11 @@ function ProjectEditor({ project, start, onSave, onClose }: ProjectEditorProps) 
         <div className="flex gap-2 p-4 border-t" style={{ borderColor: 'var(--border)' }}>
           <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
             style={{ border: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>
-            Cancel
+            {t('Cancel')}
           </button>
-          <button onClick={() => { if (!name.trim()) { toast.error('Name required'); return; } onSave(name.trim(), description.trim(), color); }}
+          <button onClick={() => { if (!name.trim()) { toast.error(t('Name required')); return; } onSave(name.trim(), description.trim(), color); }}
             className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
-            Save
+            {t('Save')}
           </button>
         </div>
       </div>
@@ -109,9 +110,9 @@ function SlotCard({ project, isActive, onActivate, onEdit, onDelete, onCreate }:
         </div>
         <div className="text-left">
           <p className="text-sm font-semibold" style={{ color: 'var(--muted-foreground)' }}>
-            Add a project
+            {t('Add a project')}
           </p>
-          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>With its own products, shows and stock</p>
+          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{t('With its own products, shows and stock')}</p>
         </div>
       </button>
     );
@@ -147,13 +148,13 @@ function SlotCard({ project, isActive, onActivate, onEdit, onDelete, onCreate }:
             {isActive && (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
                 style={{ background: `${tint(project.color, 13)}`, color: project.color }}>
-                ACTIVE
+                {t('ACTIVE')}
               </span>
             )}
           </div>
           {project.description && (
             <p className="text-xs truncate" style={{ color: 'var(--muted-foreground)' }}>
-              {project.description}
+              {project.description === 'Default project' ? t('Default project') : project.description}
             </p>
           )}
         </div>
@@ -163,7 +164,7 @@ function SlotCard({ project, isActive, onActivate, onEdit, onDelete, onCreate }:
             <button onClick={onActivate}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
               style={{ background: `${tint(project.color, 8)}`, color: project.color, border: `1px solid ${tint(project.color, 19)}` }}>
-              Switch
+              {t('Switch')}
             </button>
           )}
           <button onClick={onEdit}
@@ -190,10 +191,10 @@ function HubProjectCard({ onLoad, full }: { onLoad: () => void; full: boolean })
       style={{ background: 'var(--input)', border: '1px solid var(--border)' }}>
       <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
         {full
-          ? `You have ${MAX_LOCAL_PROJECTS} projects here. Delete one to load another.`
-          : 'Start a MerchPad project with the name of one you have in Moshly. Its products and stock stay here.'}
+          ? t('You have {MAX_LOCAL_PROJECTS} projects here. Delete one to load another.', { MAX_LOCAL_PROJECTS })
+          : t('Start a MerchPad project with the name of one you have in Moshly. Its products and stock stay here.')}
       </p>
-      <button type="button" onClick={onLoad} disabled={full} className="m-btn w-full">Load from Moshly</button>
+      <button type="button" onClick={onLoad} disabled={full} className="m-btn w-full">{t('Load from Moshly')}</button>
     </div>
   );
 }
@@ -209,10 +210,10 @@ export default function ProjectsSettings() {
   const [loaded, setLoaded] = useState<{ name: string; description: string } | undefined>();
 
   async function loadFromMoshly() {
-    const pick = await openMoshlyLoad({ load: fetchLibrary, projectOnly: true });
+    const pick = await openMoshlyLoad({ lang, load: fetchLibrary, projectOnly: true });
     if (!pick) return;
     const same = localProjects.find((p) => p.name.trim().toLowerCase() === pick.project.name.trim().toLowerCase());
-    if (same) { toast.info(`"${same.name}" is already in MerchPad`); return; }
+    if (same) { toast.info(t('"{name}" is already in MerchPad', { name: same.name })); return; }
     setLoaded(pick.project);
     setCreatingAtSlot(localProjects.length);
   }
@@ -222,44 +223,44 @@ export default function ProjectsSettings() {
 
   function handleCreate(name: string, description: string, color: string) {
     const project = createLocalProject(name, description, color);
-    if (!project) { toast.error(`You already have ${MAX_LOCAL_PROJECTS} projects here`); return; }
+    if (!project) { toast.error(t('You already have {MAX_LOCAL_PROJECTS} projects here', { MAX_LOCAL_PROJECTS })); return; }
     setActiveProject(project);
     setCreatingAtSlot(null);
-    toast.success(`Project "${name}" created and activated`);
+    toast.success(t('Project "{name}" created and activated', { name }));
   }
 
   function handleUpdate(name: string, description: string, color: string) {
     if (!editingProject) return;
     updateLocalProject({ ...editingProject, name, description, color });
     setEditingProject(null);
-    toast.success('Project updated');
+    toast.success(t('Project updated'));
   }
 
   function handleDelete(project: MerchPadProject) {
     if (localProjects.filter(p => p.source === 'local').length <= 1) {
-      toast.error('Cannot delete the last project');
+      toast.error(t('Cannot delete the last project'));
       return;
     }
-    if (!confirm(`Delete "${project.name}"? All data in this project will be lost.`)) return;
+    if (!confirm(t('Delete "{name}"? All data in this project will be lost.', { name: project.name }))) return;
     deleteLocalProject(project.id);
-    toast.success('Project deleted');
+    toast.success(t('Project deleted'));
   }
 
   function handleSwitch(project: MerchPadProject) {
     setActiveProject(project);
-    toast.success(`Switched to "${project.name}"`);
+    toast.success(t('Switched to "{name}"', { name: project.name }));
   }
 
   return (
     <div className="animate-fade-in">
       {/* Header */}
       <div className="px-4 pt-4 pb-4">
-        <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">Projects</p>
+        <p className="text-xs font-semibold text-[color:var(--mp-accent)] uppercase tracking-widest mb-1">{t('Projects')}</p>
         <h1 className="m-title">
-          Project Picker
+          {t('Project Picker')}
         </h1>
         <p className="text-sm text-[color:var(--nb-muted)] mt-1">
-          Each project is a fully isolated workspace — its own products, shows, sessions, and stock.
+          {t('Each project is a fully isolated workspace — its own products, shows, sessions, and stock.')}
         </p>
       </div>
 
@@ -268,7 +269,7 @@ export default function ProjectsSettings() {
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">
-              {localProjects.length} of {MAX_LOCAL_PROJECTS} projects
+              {t('{n} of {most} projects', { n: localProjects.length, most: MAX_LOCAL_PROJECTS })}
             </p>
           </div>
           <div className="space-y-2">
@@ -300,8 +301,7 @@ export default function ProjectsSettings() {
         <div className="rounded-xl px-3 py-2.5"
           style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line)' }}>
           <p className="text-xs text-[color:var(--nb-muted)] leading-relaxed">
-            <span className="text-[color:var(--nb-muted)] font-semibold">Note:</span> Switching takes effect at once.
-            The Office page shows the project you are working in.
+            <span className="text-[color:var(--nb-muted)] font-semibold">{t('Note:')}</span> {t('Switching takes effect at once. The Office page shows the project you are working in.')}
           </p>
         </div>
       </div>

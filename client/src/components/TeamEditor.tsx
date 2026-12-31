@@ -10,6 +10,7 @@ import { useMerchPad } from '../contexts/MerchPadContext';
 import { TeamMember } from '../lib/db';
 import { RightDrawer } from './RightDrawer';
 import { Switch } from './ui/switch';
+import { t } from '../lib/lang';
 
 const EMPTY: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt'> = {
   name: '',
@@ -39,19 +40,19 @@ export default function TeamEditor() {
   }
 
   async function handleSave() {
-    if (!form.name.trim()) { toast.error('Name is required'); return; }
+    if (!form.name.trim()) { toast.error(t('Name is required')); return; }
     const now = new Date().toISOString();
     const member: TeamMember = editing
       ? { ...editing, ...form, phone: form.phone || undefined, email: form.email || undefined, updatedAt: now }
       : { id: uuidv4(), ...form, phone: form.phone || undefined, email: form.email || undefined, createdAt: now, updatedAt: now };
     await saveTeamMember(member);
-    toast.success(editing ? `${member.name} updated` : `${member.name} added to team`);
+    toast.success(editing ? t('{name} updated', { name: member.name }) : t('{name} added to team', { name: member.name }));
     setDrawerOpen(false);
   }
 
   async function handleDelete(id: string) {
     await deleteTeamMember(id);
-    toast.success('Team member removed');
+    toast.success(t('Team member removed'));
     setConfirmDelete(null);
   }
 
@@ -64,14 +65,14 @@ export default function TeamEditor() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users size={15} className="text-[color:var(--mp-accent)]" />
-          <p className="text-sm font-bold text-[color:var(--nb-ink)]">Team</p>
-          <span className="text-xs text-[color:var(--nb-muted)]">{active.length} active</span>
+          <p className="text-sm font-bold text-[color:var(--nb-ink)]">{t('Team')}</p>
+          <span className="text-xs text-[color:var(--nb-muted)]">{t('{n} active', { n: active.length })}</span>
         </div>
         <button
           onClick={openNew}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[color:var(--nb-on)] mp-btn-primary"
         >
-          <Plus size={12} /> Add Member
+          <Plus size={12} /> {t('Add Member')}
         </button>
       </div>
 
@@ -87,7 +88,7 @@ export default function TeamEditor() {
       {/* Inactive members */}
       {inactive.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mt-2">Inactive</p>
+          <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mt-2">{t('Inactive')}</p>
           {inactive.map(m => (
             <MemberRow key={m.id} member={m} onEdit={openEdit} onDelete={setConfirmDelete} />
           ))}
@@ -97,8 +98,8 @@ export default function TeamEditor() {
       {teamMembers.length === 0 && (
         <div className="mp-card p-4 text-center">
           <Users size={20} className="text-[color:var(--nb-muted)] mx-auto mb-2" />
-          <p className="text-sm text-[color:var(--nb-muted)]">No team members yet</p>
-          <p className="text-xs text-[color:var(--nb-muted)] mt-1">Add members to track personal sales stats</p>
+          <p className="text-sm text-[color:var(--nb-muted)]">{t('No team members yet')}</p>
+          <p className="text-xs text-[color:var(--nb-muted)] mt-1">{t('Add members to track personal sales stats')}</p>
         </div>
       )}
 
@@ -106,17 +107,17 @@ export default function TeamEditor() {
       <RightDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editing ? 'Edit Member' : 'New Team Member'}
-        subtitle={editing ? editing.name : 'Fill in the details below'}
+        title={editing ? t('Edit Member') : t('New Team Member')}
+        subtitle={editing ? editing.name : t('Fill in the details below')}
       >
         <div className="min-h-0 p-3 space-y-4 overflow-y-auto">
           {/* Name */}
           <div>
-            <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">Name *</label>
+            <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">{t('Name *')}</label>
             <input
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              placeholder="Full name"
+              placeholder={t('Full name')}
               className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder-[color:var(--nb-muted)] outline-none focus:ring-1 focus:ring-[color:var(--mp-accent)]"
               style={{ background: 'color-mix(in srgb, var(--nb-paper) 60%, transparent)', border: '1px solid var(--nb-line-strong)' }}
             />
@@ -125,7 +126,7 @@ export default function TeamEditor() {
           {/* Phone */}
           <div>
             <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">
-              <Phone size={10} className="inline mr-1" />Phone
+              <Phone size={10} className="inline mr-1" />{t('Phone')}
             </label>
             <input
               value={form.phone}
@@ -140,7 +141,7 @@ export default function TeamEditor() {
           {/* Email */}
           <div>
             <label className="block text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1.5">
-              <Mail size={10} className="inline mr-1" />Email
+              <Mail size={10} className="inline mr-1" />{t('Email')}
             </label>
             <input
               value={form.email}
@@ -156,8 +157,8 @@ export default function TeamEditor() {
           <div className="flex items-center justify-between py-2 px-3 rounded-xl" style={{ background: 'color-mix(in srgb, var(--nb-paper) 40%, transparent)', border: '1px solid var(--nb-line-strong)' }}>
             <div className="flex items-center gap-2">
               {form.active ? <UserCheck size={14} className="text-[color:var(--mp-ok)]" /> : <UserX size={14} className="text-[color:var(--nb-muted)]" />}
-              <span className="text-sm text-[color:var(--nb-ink)]">Active</span>
-              <span className="text-xs text-[color:var(--nb-muted)]">{form.active ? 'Appears in Office team section' : 'Hidden from active roster'}</span>
+              <span className="text-sm text-[color:var(--nb-ink)]">{t('Active')}</span>
+              <span className="text-xs text-[color:var(--nb-muted)]">{form.active ? t('Appears in Office team section') : t('Hidden from active roster')}</span>
             </div>
             <Switch
               checked={form.active}
@@ -173,10 +174,10 @@ export default function TeamEditor() {
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)] hover:text-[color:var(--nb-ink)] transition-colors"
             style={{ border: '1px solid var(--nb-line-strong)' }}
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
-            {editing ? 'Save Changes' : 'Add Member'}
+            {editing ? t('Save Changes') : t('Add Member')}
           </button>
         </div>
       </RightDrawer>
@@ -187,11 +188,11 @@ export default function TeamEditor() {
         return (
           <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)' }}>
             <div className="mp-card p-5 max-w-xs w-full space-y-3">
-              <p className="text-sm font-bold text-[color:var(--nb-ink)]">Remove {m?.name}?</p>
-              <p className="text-xs text-[color:var(--nb-muted)]">This only removes the team member record. Historical sales data is preserved.</p>
+              <p className="text-sm font-bold text-[color:var(--nb-ink)]">{t('Remove {name}?', { name: m?.name })}</p>
+              <p className="text-xs text-[color:var(--nb-muted)]">{t('This only removes the team member record. Historical sales data is preserved.')}</p>
               <div className="flex gap-2 pt-1">
-                <button onClick={() => setConfirmDelete(null)} className="flex-1 py-2 rounded-lg text-sm text-[color:var(--nb-muted)]" style={{ border: '1px solid var(--nb-line-strong)' }}>Cancel</button>
-                <button onClick={() => handleDelete(confirmDelete)} className="flex-1 py-2 rounded-lg text-sm font-bold text-[color:var(--nb-on)] bg-[color:var(--mp-danger)]/20 hover:bg-[color:var(--mp-danger)]/30 border border-[color:var(--mp-danger)]/40 transition-colors">Remove</button>
+                <button onClick={() => setConfirmDelete(null)} className="flex-1 py-2 rounded-lg text-sm text-[color:var(--nb-muted)]" style={{ border: '1px solid var(--nb-line-strong)' }}>{t('Cancel')}</button>
+                <button onClick={() => handleDelete(confirmDelete)} className="flex-1 py-2 rounded-lg text-sm font-bold text-[color:var(--nb-on)] bg-[color:var(--mp-danger)]/20 hover:bg-[color:var(--mp-danger)]/30 border border-[color:var(--mp-danger)]/40 transition-colors">{t('Remove')}</button>
               </div>
             </div>
           </div>
@@ -217,12 +218,12 @@ function MemberRow({ member, onEdit, onDelete }: {
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-[color:var(--nb-ink)] truncate">{member.name}</p>
         <p className="text-xs text-[color:var(--nb-muted)] truncate">
-          {[member.phone, member.email].filter(Boolean).join(' · ') || 'No contact info'}
+          {[member.phone, member.email].filter(Boolean).join(' · ') || t('No contact info')}
         </p>
       </div>
       {/* Status badge */}
       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${member.active ? 'text-[color:var(--mp-ok)] bg-[color:var(--mp-ok)]/10' : 'text-[color:var(--nb-muted)] bg-white/5'}`}>
-        {member.active ? 'Active' : 'Off'}
+        {member.active ? t('Active') : t('Off')}
       </span>
       {/* Actions */}
       <div className="flex items-center gap-1">

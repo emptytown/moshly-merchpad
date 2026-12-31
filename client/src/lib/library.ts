@@ -1,4 +1,5 @@
 import type { MoshlyLibrary, MoshlyProject, MoshlyShow } from './moshlyLoad';
+import { t } from './lang';
 
 export type LibraryProject = MoshlyProject & { description: string };
 
@@ -18,5 +19,5 @@ export async function putShow(show: MoshlyShow, create: boolean): Promise<void> 
   });
   if (res.ok) return;
   const { message } = (await res.json().catch(() => ({}))) as { message?: string };
-  throw new Error(message);
+  throw new Error(message && t(message));
 }

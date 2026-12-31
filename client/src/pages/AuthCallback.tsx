@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { rememberOpen } from "../lib/moshlyShow";
+import { t } from '../lib/lang';
 
 export default function AuthCallback() {
   useEffect(() => {
@@ -44,7 +45,7 @@ export default function AuthCallback() {
         letterSpacing: "0.05em",
       }}
     >
-      Signing in to MerchPad…
+      {t('Signing in to MerchPad…')}
     </div>
   );
 }

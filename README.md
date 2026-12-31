@@ -110,6 +110,17 @@ MerchPad is designed to be fully functional without an internet connection:
 
 ---
 
+## 🌍 Language
+
+English, or Portuguese for whoever chose it in Moshly (`moshly_lang` cookie, package `@emptytown/moshly-lang` in `vendor/`, from moshly-modules). MerchPad has no picker of its own.
+
+- Write every text in English where it is used, inside `t('Move {name}', { name })` (`client/src/lib/lang.ts`), and its Portuguese in `client/src/lib/pt.ts` under the same English. `pnpm check:lang` fails when one is missing.
+- Both languages are in the main bundle, so the offline copy always has them.
+- The activity log is saved in English and translated when shown (`savedText`, `savedReason`), so phones in different languages can share a project. A new kind of entry needs its template in `SAVED`.
+- What the user wrote is never translated.
+
+---
+
 ## 🎨 Design Philosophy: "Neon Ledger"
 
 The UI follows the **Neon Ledger** approach:

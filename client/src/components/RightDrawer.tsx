@@ -11,6 +11,7 @@ import { useEffect, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { t } from '../lib/lang';
 
 interface RightDrawerProps {
   open: boolean;
@@ -75,7 +76,7 @@ export function RightDrawer({ open, onClose, title, subtitle, children, classNam
           <button
             onClick={onClose}
             className="flex-shrink-0 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X size={18} />
           </button>

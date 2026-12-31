@@ -18,6 +18,7 @@ import Settings from "./pages/Settings";
 import EndSaleScreen from "./pages/EndSaleScreen";
 import AuthCallback from "./pages/AuthCallback";
 import { hubLinkTarget, signInAgain } from "./lib/shell";
+import { t } from './lib/lang';
 
 const HUB_URL = import.meta.env.VITE_MOSHLY_HUB_URL ?? "https://moshly.io";
 
@@ -47,9 +48,9 @@ function GateScreen({ unreachable }: { unreachable: boolean }) {
 
         {/* Message */}
         <div className="flex flex-col gap-1.5">
-          <p className="text-base font-bold text-[#E6E7EB]">{unreachable ? "No connection." : "No active session found."}</p>
+          <p className="text-base font-bold text-[#E6E7EB]">{unreachable ? t('No connection.') : t('No active session found.')}</p>
           <p className="text-sm text-[#7B7F93]">
-            {unreachable ? "MerchPad needs a connection the first time you open it on this device." : "Please log in or sign up to continue."}
+            {unreachable ? t('MerchPad needs a connection the first time you open it on this device.') : t('Please log in or sign up to continue.')}
           </p>
         </div>
 
@@ -59,22 +60,22 @@ function GateScreen({ unreachable }: { unreachable: boolean }) {
             onClick={unreachable ? () => window.location.reload() : signInAgain}
             className="w-full py-3 rounded-xl text-sm font-bold text-white text-center"
             style={{ background: "linear-gradient(135deg,#6B5CFF 0%,#C026D3 100%)" }}>
-            {unreachable ? "Try again" : "Log In"}
+            {unreachable ? t('Try again') : t('Log In')}
           </button>
           {!unreachable && <a
             href="https://moshly.io/join" target={hubLinkTarget}
             className="w-full py-3 rounded-xl text-sm font-bold text-center"
             style={{ border: "1px solid #6B5CFF", color: "#9B8FFF" }}>
-            Sign Up
+            {t('Sign Up')}
           </a>}
           <a
             href={HUB_URL} target={hubLinkTarget}
             className="text-xs text-[#7B7F93] hover:text-[#A4A7B5] transition-colors pt-1">
-            Visit Moshly.io
+            {t('Visit Moshly.io')}
           </a>
         </div>
 
-        <p className="text-[10px] text-[#3D4060] mt-2">MerchPad is part of the Moshly ecosystem</p>
+        <p className="text-[10px] text-[#3D4060] mt-2">{t('MerchPad is part of the Moshly ecosystem')}</p>
       </div>
     </div>
   );

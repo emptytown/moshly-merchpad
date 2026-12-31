@@ -11,6 +11,7 @@ import { Archive, TrendingUp, Clock, Package, ChevronRight, AlertTriangle } from
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
 import { getDB, TallyBatch } from '../lib/db';
+import { t, timeText } from '../lib/lang';
 
 function formatDuration(startIso: string): string {
   const ms = Date.now() - new Date(startIso).getTime();
@@ -18,10 +19,6 @@ function formatDuration(startIso: string): string {
   const m = Math.floor((ms % 3600000) / 60000);
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
-}
-
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
 interface SessionSummary {
@@ -85,7 +82,7 @@ export default function EndSaleScreen() {
     await endSession();
     setConfirmed(true);
     setConfirming(false);
-    toast.success('Session archived successfully');
+    toast.success(t('Session archived successfully'));
     setTimeout(() => navigate('/'), 1500);
   }
 
@@ -97,7 +94,7 @@ export default function EndSaleScreen() {
       <div className="px-4 pt-4 pb-2">
         <button onClick={() => navigate('/tally')}
           className="flex items-center gap-1 text-xs text-[color:var(--nb-muted)] hover:text-[color:var(--nb-muted)] mb-3 transition-colors">
-          ← Back to Tally
+          {t('← Back to Tally')}
         </button>
         <div className="flex items-center gap-3 mb-1">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center"
@@ -105,14 +102,14 @@ export default function EndSaleScreen() {
             <Archive size={20} className="text-[color:var(--mp-danger)]" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-[color:var(--mp-danger)] uppercase tracking-widest">Stop Sale</p>
+            <p className="text-xs font-semibold text-[color:var(--mp-danger)] uppercase tracking-widest">{t('Stop Sale')}</p>
             <h1 className="text-xl font-black text-[color:var(--nb-ink)] leading-tight" style={{ letterSpacing: '-0.03em' }}>
-              Archive Session
+              {t('Archive Session')}
             </h1>
           </div>
         </div>
         <p className="text-sm text-[color:var(--nb-muted)]">
-          Review the session summary before archiving. This action cannot be undone.
+          {t('Review the session summary before archiving. This action cannot be undone.')}
         </p>
       </div>
 
@@ -124,7 +121,7 @@ export default function EndSaleScreen() {
           <p className="text-sm font-semibold text-[color:var(--nb-ink)]">{activeSession.repName}</p>
           <p className="text-xs text-[color:var(--nb-muted)]">
             {activeSession.standName ? `${activeSession.standName} · ` : ''}
-            Started {formatTime(activeSession.startedAt)} · {formatDuration(activeSession.startedAt)} ago
+            {t('Started {time} · {ago} ago', { time: timeText(activeSession.startedAt), ago: formatDuration(activeSession.startedAt) })}
           </p>
         </div>
       </div>
@@ -138,9 +135,9 @@ export default function EndSaleScreen() {
           {/* Summary stats */}
           <div className="grid grid-cols-3 gap-2">
             {[
-              { label: 'Batches', value: summary.totalBatches, icon: Package },
-              { label: 'Units', value: summary.totalUnits, icon: TrendingUp },
-              { label: 'Revenue', value: `${symbol}${summary.totalRevenue.toFixed(2)}`, icon: TrendingUp },
+              { label: t('Batches'), value: summary.totalBatches, icon: Package },
+              { label: t('Units'), value: summary.totalUnits, icon: TrendingUp },
+              { label: t('Revenue'), value: `${symbol}${summary.totalRevenue.toFixed(2)}`, icon: TrendingUp },
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="mp-card p-3 text-center">
                 <p className="text-xs text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">{label}</p>
@@ -153,7 +150,7 @@ export default function EndSaleScreen() {
           {summary.topItems.length > 0 && (
             <div className="mp-card overflow-hidden">
               <div className="px-3 py-2 border-b border-[color:var(--nb-line)]">
-                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Top Items</p>
+                <p className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{t('Top Items')}</p>
               </div>
               <div className="divide-y divide-[color:var(--nb-card)]">
                 {summary.topItems.map((item, i) => (
@@ -176,7 +173,7 @@ export default function EndSaleScreen() {
             <div className="rounded-xl p-4 flex items-center gap-3"
               style={{ background: 'color-mix(in srgb, var(--mp-warn) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)' }}>
               <AlertTriangle size={16} className="text-[color:var(--mp-warn)] flex-shrink-0" />
-              <p className="text-sm text-[color:var(--nb-muted)]">No sales were recorded in this session.</p>
+              <p className="text-sm text-[color:var(--nb-muted)]">{t('No sales were recorded in this session.')}</p>
             </div>
           )}
 
@@ -186,7 +183,7 @@ export default function EndSaleScreen() {
             <div className="flex items-start gap-2">
               <AlertTriangle size={14} className="text-[color:var(--mp-danger)] flex-shrink-0 mt-0.5" />
               <p className="text-xs text-[color:var(--nb-muted)] leading-relaxed">
-                Archiving will close this session permanently. The session data, audit trail, and all sale records will be preserved in history.
+                {t('Archiving will close this session permanently. The session data, audit trail, and all sale records will be preserved in history.')}
               </p>
             </div>
 
@@ -195,7 +192,7 @@ export default function EndSaleScreen() {
                 <div className="w-5 h-5 rounded-full flex items-center justify-center bg-[color:var(--mp-ok)]">
                   <span className="text-black text-xs font-bold">✓</span>
                 </div>
-                <span className="text-sm font-bold text-[color:var(--mp-ok)]">Session Archived</span>
+                <span className="text-sm font-bold text-[color:var(--mp-ok)]">{t('Session Archived')}</span>
               </div>
             ) : (
               <button
@@ -206,7 +203,7 @@ export default function EndSaleScreen() {
                 {confirming ? (
                   <div className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
                 ) : (
-                  <><Archive size={18} /> Archive Session</>
+                  <><Archive size={18} /> {t('Archive Session')}</>
                 )}
               </button>
             )}

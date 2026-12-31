@@ -9,6 +9,7 @@ import { Warehouse, Truck, ArrowRight, Plus, Minus, ChevronsRight, RotateCcw, Fi
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useMerchPad } from '../contexts/MerchPadContext';
+import { t } from '../lib/lang';
 
 type Direction = 'to_road' | 'to_warehouse';
 
@@ -77,16 +78,16 @@ export default function StockTransferPage() {
   async function handleTransfer() {
     if (!product) return;
     const transfers = product.variants.filter(v => (qtys[v.id] ?? 0) > 0);
-    if (transfers.length === 0) { toast.error('Set at least one quantity'); return; }
-    if (noteRequired && !note.trim()) { toast.error('Please enter a note'); return; }
+    if (transfers.length === 0) { toast.error(t('Set at least one quantity')); return; }
+    if (noteRequired && !note.trim()) { toast.error(t('Please enter a note')); return; }
 
     setLoading(true);
     try {
       for (const v of transfers) {
         await transferStock(v.id, product.id, v.name, direction, qtys[v.id], note.trim());
       }
-      const label = direction === 'to_road' ? 'WH → Road' : 'Road → WH';
-      toast.success(`Transferred ${totalUnits} unit${totalUnits !== 1 ? 's' : ''} (${label})`);
+      const label = direction === 'to_road' ? t('WH → Road') : t('Road → WH');
+      toast.success(t(totalUnits === 1 ? 'Transferred 1 unit ({way})' : 'Transferred {n} units ({way})', { n: totalUnits, way: label }));
       navigate('/');
     } finally {
       setLoading(false);
@@ -107,12 +108,12 @@ export default function StockTransferPage() {
       >
         <div className="min-w-0">
           <h1 className="text-base font-bold text-foreground truncate">{product.name}</h1>
-          <p className="text-xs text-muted-foreground">Stock Transfer</p>
+          <p className="text-xs text-muted-foreground">{t('Stock Transfer')}</p>
         </div>
         <button
           onClick={() => navigate('/')}
           className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 ml-3"
-          aria-label="Close"
+          aria-label={t('Close')}
         >
           <X size={18} />
         </button>
@@ -165,10 +166,10 @@ export default function StockTransferPage() {
                   className="text-xs font-bold tracking-wide"
                   style={{ color: active ? (isToRoad ? 'var(--mp-accent)' : 'var(--mp-warn)') : 'var(--muted-foreground)' }}
                 >
-                  {isToRoad ? 'Warehouse → Road' : 'Road → Warehouse'}
+                  {isToRoad ? t('Warehouse → Road') : t('Road → Warehouse')}
                 </span>
                 <span className="text-[10px] text-muted-foreground text-center leading-tight">
-                  {isToRoad ? 'Load van for the show' : 'Return unsold stock'}
+                  {isToRoad ? t('Load van for the show') : t('Return unsold stock')}
                 </span>
               </button>
             );
@@ -177,20 +178,20 @@ export default function StockTransferPage() {
 
         {/* Quick actions */}
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Variants</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('Variants')}</span>
           <div className="flex gap-2">
             <button
               onClick={fillAll}
               className="flex items-center gap-1 text-xs font-semibold text-primary hover:opacity-80 transition-opacity"
             >
-              <ChevronsRight size={12} /> Move all
+              <ChevronsRight size={12} /> {t('Move all')}
             </button>
             <span className="text-muted-foreground/40 text-xs">·</span>
             <button
               onClick={clearAll}
               className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
-              <RotateCcw size={11} /> Clear
+              <RotateCcw size={11} /> {t('Clear')}
             </button>
           </div>
         </div>
@@ -217,13 +218,9 @@ export default function StockTransferPage() {
                   <span className="text-sm font-semibold text-foreground truncate">{v.name}</span>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-primary"
-                      style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>
-                      WH {wh}
-                    </span>
+                      style={{ background: 'color-mix(in srgb, var(--mp-accent) 12%, transparent)' }}>{t('WH {wh}', { wh })}</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-green-500"
-                      style={{ background: 'color-mix(in srgb, var(--mp-ok) 12%, transparent)' }}>
-                      Road {road}
-                    </span>
+                      style={{ background: 'color-mix(in srgb, var(--mp-ok) 12%, transparent)' }}>{t('Road {road}', { road })}</span>
                   </div>
                 </div>
 
@@ -265,7 +262,7 @@ export default function StockTransferPage() {
                     className="px-3 h-11 rounded-xl text-xs font-bold transition-colors disabled:opacity-30 flex-shrink-0"
                     style={{ border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--muted-foreground)' }}
                   >
-                    Max
+                    {t('Max')}
                   </button>
                 </div>
 
@@ -273,16 +270,16 @@ export default function StockTransferPage() {
                 {qty > 0 && (
                   <div className="flex items-center gap-2 text-[11px] font-medium pt-1 border-t"
                     style={{ borderColor: 'var(--border)' }}>
-                    <span className="text-muted-foreground">After:</span>
-                    <span className="text-primary">WH {newWH}</span>
+                    <span className="text-muted-foreground">{t('After:')}</span>
+                    <span className="text-primary">{t('WH {newWH}', { newWH })}</span>
                     <ArrowRight size={10} className="text-muted-foreground/40" />
-                    <span className="text-green-500">Road {newRoad}</span>
+                    <span className="text-green-500">{t('Road {newRoad}', { newRoad })}</span>
                   </div>
                 )}
 
                 {exhausted && (
                   <p className="text-[11px] text-muted-foreground">
-                    No {direction === 'to_road' ? 'warehouse' : 'road'} stock available
+                    {direction === 'to_road' ? t('No warehouse stock available') : t('No road stock available')}
                   </p>
                 )}
               </div>
@@ -295,13 +292,13 @@ export default function StockTransferPage() {
           <div className="flex items-center gap-1.5 mb-2.5">
             <FileText size={15} className="text-muted-foreground" />
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              Transfer Note {noteRequired && <span className="text-red-500">*</span>}
+              {t('Transfer Note')} {noteRequired && <span className="text-red-500">*</span>}
             </span>
           </div>
           <textarea
             value={note}
             onChange={e => setNote(e.target.value)}
-            placeholder={noteRequired ? 'Required reason for transfer...' : 'Optional transfer note...'}
+            placeholder={noteRequired ? t('Required reason for transfer...') : t('Optional transfer note...')}
             className="w-full bg-muted border border-border rounded-xl p-3.5 text-sm focus:ring-1 ring-primary outline-none resize-none transition-all"
             rows={2}
           />
@@ -313,8 +310,8 @@ export default function StockTransferPage() {
       <div className="flex-shrink-0 flex flex-col gap-2 p-4 border-t border-border">
         {hasAny && (
           <div className="flex items-center justify-between text-sm px-1">
-            <span className="text-muted-foreground">Total moving</span>
-            <span className="font-bold text-foreground mp-mono">{totalUnits} unit{totalUnits !== 1 ? 's' : ''}</span>
+            <span className="text-muted-foreground">{t('Total moving')}</span>
+            <span className="font-bold text-foreground mp-mono">{t(totalUnits === 1 ? '1 unit' : '{n} units', { n: totalUnits })}</span>
           </div>
         )}
         <div className="flex gap-2">
@@ -323,7 +320,7 @@ export default function StockTransferPage() {
             className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
             style={{ border: '1px solid var(--border)' }}
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <Button
             onClick={handleTransfer}
@@ -338,12 +335,12 @@ export default function StockTransferPage() {
             }}
           >
             {loading
-              ? 'Transferring…'
+              ? t('Transferring…')
               : !hasAny
-                ? 'Set quantities above'
+                ? t('Set quantities above')
                 : noteRequired && !note.trim()
-                  ? 'Note required'
-                  : `${direction === 'to_road' ? 'Load Van' : 'Return to WH'} · ${totalUnits} unit${totalUnits !== 1 ? 's' : ''}`}
+                  ? t('Note required')
+                  : `${direction === 'to_road' ? t('Load Van') : t('Return to WH')} · ${t(totalUnits === 1 ? '1 unit' : '{n} units', { n: totalUnits })}`}
           </Button>
         </div>
       </div>

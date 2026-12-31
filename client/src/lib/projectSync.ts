@@ -8,6 +8,7 @@ import { enqueueSync } from './db';
 import {
   hasLocalProjects, loadLocalProjects, saveLocalProjects, setActiveProjectId, PROJECT_COLORS, type MerchPadProject,
 } from './projects';
+import { t } from './lang';
 
 const DELETED_KEY = 'mp_deleted_projects';
 const TIMEOUT_MS = 6_000;
@@ -55,7 +56,7 @@ function merge(local: MerchPadProject[], server: ServerProject[]): MerchPadProje
   for (const { id, info } of server) {
     if (info?.deleted || gone.includes(id) || merged.some((p) => p.id === id)) continue;
     const placeholder = {
-      name: id === 'default' ? 'My Merch' : `Project ${merged.length + 1}`,
+      name: id === 'default' ? 'My Merch' : t('Project {n}', { n: merged.length + 1 }),
       color: PROJECT_COLORS[merged.length % PROJECT_COLORS.length],
       createdAt: new Date().toISOString(),
       unnamed: true,

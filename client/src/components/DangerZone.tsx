@@ -17,6 +17,7 @@ import {
 } from '../lib/db';
 import { useProjects } from '../contexts/ProjectContext';
 import { cn, tint } from '../lib/utils';
+import { t } from '../lib/lang';
 
 // ── Confirm Dialog ─────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ function ConfirmDialog({ action, onConfirm, onClose }: ConfirmDialogProps) {
         setTimeout(() => window.location.reload(), 800);
       }
     } catch (e) {
-      toast.error('Operation failed — check console');
+      toast.error(t('Operation failed — check console'));
       console.error(e);
     } finally {
       setRunning(false);
@@ -88,7 +89,7 @@ function ConfirmDialog({ action, onConfirm, onClose }: ConfirmDialogProps) {
         {needsTyping && (
           <div className="px-5 mb-4">
             <p className="text-xs text-[color:var(--nb-muted)] mb-2">
-              Type <span className="font-bold text-[color:var(--nb-ink)]">{action.confirmWord}</span> to confirm
+              {t('Type this word to confirm:')} <span className="font-bold text-[color:var(--nb-ink)]">{action.confirmWord}</span>
             </p>
             <input
               value={typing}
@@ -106,7 +107,7 @@ function ConfirmDialog({ action, onConfirm, onClose }: ConfirmDialogProps) {
           <button onClick={onClose}
             className="flex-1 py-3 rounded-xl text-sm font-semibold text-[color:var(--nb-muted)]"
             style={{ border: '1px solid var(--nb-line-strong)' }}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             onClick={handleConfirm}
@@ -152,23 +153,23 @@ export default function DangerZone() {
   const DANGER_ACTIONS: DangerAction[] = [
     {
       id: 'reset-sales',
-      label: 'Reset Sales Statistics',
-      description: 'Clears all sessions, tally batches, and audit entries for this project. Stock and products are kept.',
-      warning: 'All sales history and audit log entries for this project will be permanently deleted. This cannot be undone.',
-      ctaLabel: 'Reset Sales Data',
-      successMsg: 'Sales data reset',
+      label: t('Reset Sales Statistics'),
+      description: t('Clears all sessions, tally batches, and audit entries for this project. Stock and products are kept.'),
+      warning: t('All sales history and audit log entries for this project will be permanently deleted. This cannot be undone.'),
+      ctaLabel: t('Reset Sales Data'),
+      successMsg: t('Sales data reset'),
       icon: BarChart2,
       color: 'var(--mp-warn)',
-      confirmWord: 'RESET',
+      confirmWord: t('RESET'),
       fn: () => resetProjectSalesData(projectId),
     },
     {
       id: 'remove-mock',
-      label: 'Remove Mock Data',
-      description: 'Deletes the pre-loaded demo products and shows (T-Shirt, Poster, Vinyl, etc.).',
-      warning: 'Only demo data is removed. Your real products and shows are kept.',
-      ctaLabel: 'Remove Mock Data',
-      successMsg: 'Mock data removed — reloading…',
+      label: t('Remove Mock Data'),
+      description: t('Deletes the pre-loaded demo products and shows (T-Shirt, Poster, Vinyl, etc.).'),
+      warning: t('Only demo data is removed. Your real products and shows are kept.'),
+      ctaLabel: t('Remove Mock Data'),
+      successMsg: t('Mock data removed — reloading…'),
       icon: Eraser,
       color: 'var(--mp-warn)',
       reload: true,
@@ -176,40 +177,40 @@ export default function DangerZone() {
     },
     {
       id: 'reset-stock',
-      label: 'Reset All Stock',
-      description: 'Resets every variant\'s current stock back to its initial stock value.',
-      warning: 'All stock counts will be restored to their starting values. Sale history is kept.',
-      ctaLabel: 'Reset Stock',
-      successMsg: 'All stock reset to initial values — reloading…',
+      label: t('Reset All Stock'),
+      description: t(`Resets every variant's current stock back to its initial stock value.`),
+      warning: t('All stock counts will be restored to their starting values. Sale history is kept.'),
+      ctaLabel: t('Reset Stock'),
+      successMsg: t('All stock reset to initial values — reloading…'),
       icon: RefreshCw,
       color: 'var(--mp-warn)',
-      confirmWord: 'RESET',
+      confirmWord: t('RESET'),
       reload: true,
       fn: () => resetAllStock(projectId),
     },
     {
       id: 'delete-products',
-      label: 'Delete All Products',
-      description: 'Permanently removes every product and all their variants from your account.',
-      warning: 'This cannot be undone. All products and variants will be permanently deleted.',
-      ctaLabel: 'Delete All Products',
-      successMsg: 'All products deleted — reloading…',
+      label: t('Delete All Products'),
+      description: t('Permanently removes every product and all their variants from your account.'),
+      warning: t('This cannot be undone. All products and variants will be permanently deleted.'),
+      ctaLabel: t('Delete All Products'),
+      successMsg: t('All products deleted — reloading…'),
       icon: Trash2,
       color: 'var(--mp-danger)',
-      confirmWord: 'DELETE',
+      confirmWord: t('DELETE'),
       reload: true,
       fn: () => deleteAllProducts(projectId),
     },
     {
       id: 'delete-project',
-      label: 'Delete Project & Data',
-      description: 'Wipes all products, shows, sessions, sales, audit log, and sync queue for this project.',
-      warning: 'All project data will be permanently erased from this device. This cannot be undone.',
-      ctaLabel: 'Delete Project',
-      successMsg: 'Project data deleted — reloading…',
+      label: t('Delete Project & Data'),
+      description: t('Wipes all products, shows, sessions, sales, audit log, and sync queue for this project.'),
+      warning: t('All project data will be permanently erased from this device. This cannot be undone.'),
+      ctaLabel: t('Delete Project'),
+      successMsg: t('Project data deleted — reloading…'),
       icon: FolderX,
       color: 'var(--mp-danger)',
-      confirmWord: 'DELETE',
+      confirmWord: t('DELETE'),
       reload: true,
       fn: async () => {
         await deleteProjectData(projectId);
@@ -218,14 +219,14 @@ export default function DangerZone() {
     },
     {
       id: 'full-reset',
-      label: 'Reset & Delete All',
-      description: 'Full factory reset. Wipes every store, all settings, device ID, and all projects. The app will reload.',
-      warning: 'IRREVERSIBLE. Every byte of MerchPad data on this device will be permanently destroyed.',
-      ctaLabel: 'Factory Reset',
-      successMsg: 'Factory reset complete — reloading…',
+      label: t('Reset & Delete All'),
+      description: t('Full factory reset. Wipes every store, all settings, device ID, and all projects. The app will reload.'),
+      warning: t('IRREVERSIBLE. Every byte of MerchPad data on this device will be permanently destroyed.'),
+      ctaLabel: t('Factory Reset'),
+      successMsg: t('Factory reset complete — reloading…'),
       icon: Bomb,
       color: 'var(--mp-magenta)',
-      confirmWord: 'DESTROY',
+      confirmWord: t('DESTROY'),
       reload: true,
       fn: resetAndDeleteAll,
     },
@@ -240,7 +241,7 @@ export default function DangerZone() {
         <div className="flex items-center gap-2.5 px-4 py-3 border-b"
           style={{ borderColor: 'color-mix(in srgb, var(--mp-danger) 20%, transparent)', background: 'color-mix(in srgb, var(--mp-danger) 6%, transparent)' }}>
           <AlertTriangle size={15} className="text-[color:var(--mp-danger)]" />
-          <span className="text-sm font-black text-[color:var(--mp-danger)] uppercase tracking-wider">Danger Zone</span>
+          <span className="text-sm font-black text-[color:var(--mp-danger)] uppercase tracking-wider">{t('Danger Zone')}</span>
         </div>
 
         {/* Action list */}

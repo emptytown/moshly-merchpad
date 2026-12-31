@@ -21,6 +21,7 @@ import { SpeedRabbit } from '../components/SpeedRabbit';
 import { RightDrawer } from '../components/RightDrawer';
 import TeamSection from '../components/TeamSection';
 import { Switch } from '../components/ui/switch';
+import { dateText, lang, locale, t } from '../lib/lang';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -31,7 +32,7 @@ function formatCurrency(n: number, currency = 'EUR') {
 
 function formatDate(d: string) {
   // A date without a time is read as UTC, so it must be written as UTC too
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return dateText(d, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 
@@ -73,12 +74,12 @@ function ShowSelector({ shows, selectedShowId, onSelect, onNewShow, onEdit, onDe
               </div>
               {liveShowId === selected.id && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30 uppercase tracking-tighter mr-2">
-                  Active Sale
+                  {t('Active Sale')}
                 </span>
               )}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Select a show</p>
+            <p className="text-sm text-muted-foreground">{t('Select a show')}</p>
           )}
         </div>
         {open ? <ChevronUp size={16} className="text-muted-foreground" /> : <ChevronDown size={16} className="text-muted-foreground" />}
@@ -90,7 +91,7 @@ function ShowSelector({ shows, selectedShowId, onSelect, onNewShow, onEdit, onDe
           <div className="max-h-60 overflow-y-auto">
             {ordered.map(s => (
               <div key={s.id} onClick={() => {
-                  if (liveShowId && s.id !== liveShowId) { toast.error('End the current sale to switch show'); return; }
+                  if (liveShowId && s.id !== liveShowId) { toast.error(t('End the current sale to switch show')); return; }
                   onSelect(s.id); setOpen(false);
                 }}
                 className={cn('w-full flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-accent/10 transition-colors',
@@ -104,11 +105,11 @@ function ShowSelector({ shows, selectedShowId, onSelect, onNewShow, onEdit, onDe
                 </div>
                 <div className="flex items-center gap-1">
                   <button onClick={(e) => { e.stopPropagation(); onEdit(s); }} 
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Edit">
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title={t('Edit')}>
                     <Pencil size={14} />
                   </button>
                   <button onClick={(e) => { e.stopPropagation(); onDelete(s.id); }} 
-                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Delete">
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title={t('Delete')}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -117,7 +118,7 @@ function ShowSelector({ shows, selectedShowId, onSelect, onNewShow, onEdit, onDe
           </div>
           <button onClick={() => { onNewShow(); setOpen(false); }}
             className="w-full flex items-center gap-2 px-4 py-3 text-sm text-primary hover:bg-accent/10 transition-colors border-t border-border">
-            <Plus size={14} /> New Show
+            <Plus size={14} /> {t('New Show')}
           </button>
         </div>
       )}
@@ -139,7 +140,7 @@ function NewShowModal({ projectId, initialShow, onSave, onExisting, onClose }: {
 
   /** Fills the form with a copy; nothing is kept until it is saved. It keeps the show's id in Moshly. */
   async function loadFromMoshly() {
-    const pick = await openMoshlyLoad({ load: fetchLibrary });
+    const pick = await openMoshlyLoad({ lang, load: fetchLibrary });
     if (!pick) return;
     if (!pick.show) { setName(pick.project.name); return; }
     const here = await (await getDB()).get('shows', pick.show.id);
@@ -154,7 +155,7 @@ function NewShowModal({ projectId, initialShow, onSave, onExisting, onClose }: {
   }
 
   function readForm(): Show | null {
-    if (!name.trim() || !venue.trim() || !date) { toast.error('Name, venue and date required'); return null; }
+    if (!name.trim() || !venue.trim() || !date) { toast.error(t('Name, venue and date required')); return null; }
     return {
       id,
       projectId,
@@ -175,22 +176,22 @@ function NewShowModal({ projectId, initialShow, onSave, onExisting, onClose }: {
   /** So that the other tools can load it. What was typed here is saved too. */
   async function handleSaveToMoshly() {
     const show = readForm();
-    if (show && await saveToMoshly(show, activeProject?.name)) onSave(show, 'Show saved to Moshly');
+    if (show && await saveToMoshly(show, activeProject?.name)) onSave(show, t('Show saved to Moshly'));
   }
 
   return (
-    <RightDrawer open={true} onClose={onClose} title={initialShow ? "Edit Show" : "New Show"}>
+    <RightDrawer open={true} onClose={onClose} title={initialShow ? t('Edit Show') : t('New Show')}>
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
         {!initialShow && (
-          <button type="button" onClick={() => void loadFromMoshly()} className="m-btn w-full">Load from Moshly</button>
+          <button type="button" onClick={() => void loadFromMoshly()} className="m-btn w-full">{t('Load from Moshly')}</button>
         )}
         {initialShow && (
-          <button type="button" onClick={() => void handleSaveToMoshly()} className="m-btn w-full">Save to Moshly</button>
+          <button type="button" onClick={() => void handleSaveToMoshly()} className="m-btn w-full">{t('Save to Moshly')}</button>
         )}
         {[
-          { label: 'Show Name', val: name, set: setName, ph: 'Summer Tour 2026' },
-          { label: 'Venue', val: venue, set: setVenue, ph: 'Altice Arena' },
-          { label: 'City', val: city, set: setCity, ph: 'Lisbon' },
+          { label: t('Show Name'), val: name, set: setName, ph: 'Summer Tour 2026' },
+          { label: t('Venue'), val: venue, set: setVenue, ph: 'Altice Arena' },
+          { label: t('City'), val: city, set: setCity, ph: 'Lisbon' },
         ].map(({ label, val, set, ph }) => (
           <div key={label}>
             <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{label}</label>
@@ -199,15 +200,15 @@ function NewShowModal({ projectId, initialShow, onSave, onExisting, onClose }: {
           </div>
         ))}
         <div>
-          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Date</label>
+          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{t('Date')}</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)}
             className="w-full px-3 py-2 rounded-lg text-sm text-foreground bg-background border border-border focus:border-primary focus:outline-none" />
         </div>
       </div>
       <div className="flex gap-2 p-3 border-t border-border flex-shrink-0">
-        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground" style={{ border: '1px solid var(--border)' }}>Cancel</button>
+        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground" style={{ border: '1px solid var(--border)' }}>{t('Cancel')}</button>
         <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
-          {initialShow ? "Update Show" : "Save Show"}
+          {initialShow ? t('Update Show') : t('Save Show')}
         </button>
       </div>
     </RightDrawer>
@@ -252,28 +253,28 @@ function StartSaleModal({ showId, onStart, onClose }: { showId: string; onStart:
   const [stand, setStand] = useState('');
 
   return (
-    <RightDrawer open={true} onClose={onClose} title="Start Sale Session">
+    <RightDrawer open={true} onClose={onClose} title={t('Start Sale Session')}>
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
-        <p className="text-sm text-muted-foreground">This will snapshot the current stock for your stand. Stock stroke colors will reflect this allocation.</p>
+        <p className="text-sm text-muted-foreground">{t('This will snapshot the current stock for your stand. Stock stroke colors will reflect this allocation.')}</p>
         <div>
-          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Your Name</label>
+          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{t('Your Name')}</label>
           <input value={repName} onChange={e => setRepName(e.target.value)} placeholder="João"
             className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder:text-[color:var(--nb-muted)] outline-none"
             style={{ background: 'color-mix(in srgb, var(--nb-ink) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent)' }}
             autoFocus />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Stand / Location (optional)</label>
-          <input value={stand} onChange={e => setStand(e.target.value)} placeholder="Stand A"
+          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{t('Stand / Location (optional)')}</label>
+          <input value={stand} onChange={e => setStand(e.target.value)} placeholder={t('Stand A')}
             className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder:text-[color:var(--nb-muted)] outline-none"
             style={{ background: 'color-mix(in srgb, var(--nb-ink) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent)' }} />
         </div>
       </div>
       <div className="flex gap-2 p-3 border-t border-border flex-shrink-0">
-        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground" style={{ border: '1px solid var(--border)' }}>Cancel</button>
-        <button onClick={() => { if (!repName.trim()) { toast.error('Name required'); return; } onStart(repName.trim(), stand.trim() || undefined); }}
+        <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground" style={{ border: '1px solid var(--border)' }}>{t('Cancel')}</button>
+        <button onClick={() => { if (!repName.trim()) { toast.error(t('Name required')); return; } onStart(repName.trim(), stand.trim() || undefined); }}
           className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary flex items-center justify-center gap-2">
-          <Store size={14} /> Start Sale
+          <Store size={14} /> {t('Start Sale')}
         </button>
       </div>
     </RightDrawer>
@@ -301,11 +302,11 @@ async function downloadShowReport(show: Show) {
   const db = await getDB();
   const batches = await db.getAllFromIndex('tallyBatches', 'by-project', show.projectId);
   const showBatches = batches.filter(b => b.showId === show.id && b.status !== 'voided');
-  const rows: string[][] = [['Date', 'Rep', 'Item', 'Qty', 'Unit Price', 'Subtotal', 'Sale Total', 'Shortfall Type']];
+  const rows: string[][] = [[t('Date'), t('Rep'), t('Item'), t('Qty'), t('Unit Price'), t('Subtotal'), t('Sale Total'), t('Shortfall Type')]];
   for (const batch of showBatches) {
     for (const item of batch.items) {
       rows.push([
-        new Date(batch.confirmedAt).toLocaleString(),
+        new Date(batch.confirmedAt).toLocaleString(lang === 'pt' ? locale : undefined),
         batch.repName,
         item.variantName,
         String(item.qty),
@@ -351,18 +352,18 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
     <div>
       <div className="flex items-center justify-between mb-1">
         <button onClick={() => setSecPastShows(v => !v)} className="flex items-center gap-1.5 group">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Past Shows</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('Past Shows')}</p>
           <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors">{secPastShows ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
         </button>
-        {shows.length > 0 && <span className="text-[10px] text-[color:var(--nb-muted)]">{shows.length} show{shows.length !== 1 ? 's' : ''}</span>}
+        {shows.length > 0 && <span className="text-[10px] text-[color:var(--nb-muted)]">{t(shows.length === 1 ? '1 show' : '{n} shows', { n: shows.length })}</span>}
       </div>
       {secPastShows && (
         <div className="space-y-2">
           {shows.length === 0 ? (
             <div className="mp-card p-6 text-center">
               <Calendar size={24} className="text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm font-semibold text-muted-foreground">No past shows yet</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">Archived shows will appear here with sales reports</p>
+              <p className="text-sm font-semibold text-muted-foreground">{t('No past shows yet')}</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">{t('Archived shows will appear here with sales reports')}</p>
             </div>
           ) : shows.map(show => {
             const isExpanded = expandedPastShow === show.id;
@@ -386,7 +387,7 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                     {!isExpanded && stats && (
                       <div className="flex items-center gap-2 ml-2 flex-shrink-0">
                         <span className="text-xs font-bold mp-mono text-green-400">{symbol}{stats.revenue.toFixed(0)}</span>
-                        <span className="text-xs text-[color:var(--nb-muted)]">{stats.items} items</span>
+                        <span className="text-xs text-[color:var(--nb-muted)]">{t(stats.items === 1 ? '1 item' : '{n} items', { n: stats.items })}</span>
                       </div>
                     )}
                   </div>
@@ -395,14 +396,14 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                       onClick={() => downloadShowReport(show)}
                       className="w-7 h-7 flex items-center justify-center rounded-lg text-primary hover:bg-primary/10 transition-colors"
                       style={{ border: '1px solid color-mix(in srgb, var(--mp-accent) 25%, transparent)' }}
-                      title="Download CSV report">
+                      title={t('Download CSV report')}>
                       <Download size={13} />
                     </button>
                     <button
                       onClick={() => onDelete(show.id)}
                       className="w-7 h-7 flex items-center justify-center rounded-lg text-[color:var(--mp-danger)] hover:bg-[color:color-mix(in_srgb,_var(--mp-danger)_12%,_transparent)] transition-colors"
                       style={{ border: '1px solid color-mix(in srgb, var(--mp-danger) 25%, transparent)' }}
-                      title="Permanently delete show">
+                      title={t('Permanently delete show')}>
                       <Trash2 size={13} />
                     </button>
                   </div>
@@ -412,15 +413,15 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                   <div className="border-t border-[color:var(--nb-line)] p-3">
                     <div className="grid grid-cols-3 gap-2">
                       <div className="rounded-lg p-2 text-center" style={{ background: 'var(--muted)' }}>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">Sessions</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">{t('Sessions')}</p>
                         <p className="text-base font-black mp-mono text-foreground">{stats?.sessions ?? '—'}</p>
                       </div>
                       <div className="rounded-lg p-2 text-center" style={{ background: 'var(--muted)' }}>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">Items</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">{t('Items')}</p>
                         <p className="text-base font-black mp-mono text-foreground">{stats?.items ?? '—'}</p>
                       </div>
                       <div className="rounded-lg p-2 text-center" style={{ background: 'var(--muted)' }}>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">Revenue</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">{t('Revenue')}</p>
                         <p className="text-base font-black mp-mono text-green-500">{symbol}{stats?.revenue.toFixed(0) ?? '—'}</p>
                       </div>
                     </div>
@@ -428,9 +429,9 @@ function PastShowsSection({ shows, symbol, projectId, secPastShows, setSecPastSh
                       onClick={() => downloadShowReport(show)}
                       className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
                       style={{ border: '1px solid color-mix(in srgb, var(--mp-accent) 20%, transparent)' }}>
-                      <Download size={12} /> Download Report CSV
+                      <Download size={12} /> {t('Download Report CSV')}
                     </button>
-                    <p className="text-[10px] text-[color:var(--nb-muted)] mt-2 text-center">Trash icon permanently removes this show and all its data</p>
+                    <p className="text-[10px] text-[color:var(--nb-muted)] mt-2 text-center">{t('Trash icon permanently removes this show and all its data')}</p>
                   </div>
                 )}
               </div>
@@ -477,7 +478,7 @@ export default function MerchOffice() {
       .then(async (updated) => {
         if (!updated) return;
         await saveShowRef.current(updated);
-        toast.success('Show updated');
+        toast.success(t('Show updated'));
       })
       .catch((err) => console.warn('[MerchPad] Could not check the show in Moshly:', err));
     return () => { open = false; };
@@ -509,7 +510,7 @@ export default function MerchOffice() {
   const [fixing, setFixing] = useState<{ productId: string; variantId: string; variantName: string; place: StockPlace; current: number } | null>(null);
   const [addingPlace, setAddingPlace] = useState(false);
   const hasWarehouse = settings.warehouseEnabled;
-  const warehouseName = settings.warehouseName || 'Warehouse';
+  const warehouseName = settings.warehouseName || t('Warehouse');
   // Collapsible section state (all open by default)
   const [secShow, setSecShow] = useState(true);
   const [secProducts, setSecProducts] = useState(true);
@@ -548,7 +549,7 @@ export default function MerchOffice() {
   async function confirmTransfer(product: typeof products[0]) {
     if (movingStock.current) return;
     const variantsWithDeltas = product.variants.filter(v => (transferDeltas[v.id] ?? 0) !== 0);
-    if (variantsWithDeltas.length === 0) { toast('No units to transfer'); return; }
+    if (variantsWithDeltas.length === 0) { toast(t('No units to transfer')); return; }
     movingStock.current = true;
     try {
       for (const variant of variantsWithDeltas) {
@@ -556,7 +557,7 @@ export default function MerchOffice() {
         const direction = delta > 0 ? 'to_road' : 'to_warehouse';
         await transferStock(variant.id, product.id, variant.name, direction, Math.abs(delta));
       }
-      toast.success('Stock transferred');
+      toast.success(t('Stock transferred'));
       closeTransferPanel();
     } finally {
       setTimeout(() => { movingStock.current = false; }, 300); // once the panel is off the screen
@@ -570,7 +571,7 @@ export default function MerchOffice() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
-          <p className="text-sm text-muted-foreground">Loading MerchPad…</p>
+          <p className="text-sm text-muted-foreground">{t('Loading MerchPad…')}</p>
         </div>
       </div>
     );
@@ -598,9 +599,9 @@ export default function MerchOffice() {
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background pointer-events-none" />
         <div className="relative z-10">
-          <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1 opacity-80 truncate">Merch Office{activeProject ? ` · ${activeProject.name}` : ''}</p>
+          <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1 opacity-80 truncate">{t('Merch Office')}{activeProject ? ` · ${activeProject.name}` : ''}</p>
           <h1 className="m-title">
-            Pre-Show Prep
+            {t('Pre-Show Prep')}
           </h1>
         </div>
       </div>
@@ -609,7 +610,7 @@ export default function MerchOffice() {
         {/* Show selector */}
         <div>
           <button onClick={() => setSecShow(v => !v)} className="flex items-center justify-between w-full mb-1 group">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Show</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('Show')}</p>
             <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors">{secShow ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
           </button>
           {secShow && <ShowSelector
@@ -631,22 +632,22 @@ export default function MerchOffice() {
               className="flex-1 py-4 rounded-2xl text-base font-black text-[color:var(--nb-on)] mp-btn-primary flex items-center justify-center gap-2"
               style={{ boxShadow: '0 0 24px color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
               <Store size={18} />
-              Start Sale Session
+              {t('Start Sale Session')}
             </button>
             <button
               onClick={() => setShowOneOff(true)}
               className="py-3.5 px-3.5 rounded-2xl text-[12.5px] font-bold flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
               style={{ background: 'var(--mp-warn-fill)' }}
-              title="OneOff Sale">
+              title={t('OneOff Sale')}>
               <SpeedRabbit size={16} />
-              <span>OneOff Sale</span>
+              <span>{t('OneOff Sale')}</span>
             </button>
           </div>
         ) : (
           <div className="rounded-2xl p-4 flex items-center justify-between"
             style={{ background: 'color-mix(in srgb, var(--mp-accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent)' }}>
             <div>
-              <p className="text-sm font-bold text-[color:var(--mp-accent)]">Session Active</p>
+              <p className="text-sm font-bold text-[color:var(--mp-accent)]">{t('Session Active')}</p>
               <p className="text-xs text-[color:var(--nb-muted)]">{activeSession.repName}{activeSession.standName ? ` · ${activeSession.standName}` : ''}</p>
               {(() => {
                 const activeShow = shows.find(s => s.id === activeSession.showId);
@@ -659,7 +660,7 @@ export default function MerchOffice() {
             </div>
             <button onClick={() => navigate('/tally')}
               className="px-4 py-2 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary flex items-center gap-1.5">
-              <Zap size={14} /> Go to Tally
+              <Zap size={14} /> {t('Go to Tally')}
             </button>
           </div>
         )}
@@ -669,13 +670,13 @@ export default function MerchOffice() {
           <div className="flex items-center justify-between mb-1">
             <button onClick={() => setSecProducts(v => !v)} className="flex items-center gap-1.5 group">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Products {products.length > 0 && <span className="font-normal normal-case">({products.length} item{products.length !== 1 ? 's' : ''})</span>}
+                {t('Products')} {products.length > 0 && <span className="font-normal normal-case">({t(products.length === 1 ? '1 item' : '{n} items', { n: products.length })})</span>}
               </p>
               <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors">{secProducts ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
             </button>
             <button onClick={() => navigate('/new-product')}
               className="flex items-center gap-1 text-xs font-semibold text-[color:var(--mp-accent)] hover:text-[color:var(--mp-accent)] transition-colors">
-              <Plus size={13} /> Add Product
+              <Plus size={13} /> {t('Add Product')}
             </button>
           </div>
 
@@ -700,11 +701,11 @@ export default function MerchOffice() {
                         <p className="text-sm font-semibold text-foreground">{product.name}</p>
                         {product.status === 'suspended' && (
                           <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-500/10 text-orange-500 border border-orange-500/20 uppercase tracking-tight">
-                            <UserX size={8} /> Suspended
+                            <UserX size={8} /> {t('Suspended')}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[color:var(--nb-muted)]">{product.variants.length} variant{product.variants.length !== 1 ? 's' : ''}{product.tags?.length ? ` · ${product.tags.join(', ')}` : ''}</p>
+                      <p className="text-xs text-[color:var(--nb-muted)]">{t(product.variants.length === 1 ? '1 variant' : '{n} variants', { n: product.variants.length })}{product.tags?.length ? ` · ${product.tags.join(', ')}` : ''}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -720,10 +721,10 @@ export default function MerchOffice() {
                     {/* One number per variant and place: tap it to type the real count */}
                     <div className={cn(product.status === 'suspended' && "opacity-50 grayscale-[0.5]")}>
                       <div className="mp-stock-grid pb-1" style={{ gridTemplateColumns: `minmax(0,1fr) auto ${places.map(() => '76px').join(' ')}` }}>
-                        <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">Variant</span>
-                        <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider text-right">Price</span>
+                        <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider">{t('Variant')}</span>
+                        <span className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider text-right">{t('Price')}</span>
                         {places.map(pl => (
-                          <span key={pl} className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wide text-center leading-tight break-words">{pl === 'road' ? 'Road' : warehouseName}</span>
+                          <span key={pl} className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wide text-center leading-tight break-words">{pl === 'road' ? t('Road') : warehouseName}</span>
                         ))}
                       </div>
                       {product.variants.map(variant => (
@@ -736,7 +737,7 @@ export default function MerchOffice() {
                             return (
                               <button key={pl} type="button"
                                 onClick={() => setFixing({ productId: product.id, variantId: variant.id, variantName: variant.name, place: pl, current: n })}
-                                aria-label={`${variant.name} in ${pl === 'road' ? 'Road' : warehouseName}: ${n}. Tap to correct`}
+                                aria-label={t('{name} in {place}: {n}. Tap to correct', { name: variant.name, place: pl === 'road' ? t('Road') : warehouseName, n })}
                                 className={cn('mp-count h-11 rounded-lg text-lg font-black mp-mono', pl !== 'road' && 'is-other', low && 'is-low')}>
                                 {n}
                               </button>
@@ -744,7 +745,7 @@ export default function MerchOffice() {
                           })}
                         </div>
                       ))}
-                      <p className="text-xs text-[color:var(--nb-muted)] pt-2">Tap a number to correct it.</p>
+                      <p className="text-xs text-[color:var(--nb-muted)] pt-2">{t('Tap a number to correct it.')}</p>
                     </div>
 
                     <div className="flex flex-wrap gap-2 items-center">
@@ -754,13 +755,13 @@ export default function MerchOffice() {
                             onClick={() => transferProductId === product.id ? closeTransferPanel() : openTransferPanel(product.id, product.variants)}
                             aria-expanded={transferProductId === product.id}
                             className="mp-btn-primary h-11 px-4 rounded-lg text-sm font-black flex items-center gap-1.5">
-                            <ArrowRightLeft size={15} /> Move stock
+                            <ArrowRightLeft size={15} /> {t('Move stock')}
                           </button>
-                          <button onClick={() => navigate('/stock')} className="mp-step h-11 px-4 rounded-lg text-sm font-bold">Stock page →</button>
+                          <button onClick={() => navigate('/stock')} className="mp-step h-11 px-4 rounded-lg text-sm font-bold">{t('Stock page →')}</button>
                         </>
                       ) : (
                         <button onClick={() => setAddingPlace(true)} className="mp-add-place h-11 px-4 rounded-lg text-sm font-bold">
-                          + Add warehouse or other place
+                          {t('+ Add warehouse or other place')}
                         </button>
                       )}
                       <span className="flex-1" />
@@ -770,7 +771,7 @@ export default function MerchOffice() {
                         onToggleSuspend={async () => {
                           if (product.status === 'suspended') {
                             await saveProduct({ ...product, status: 'active' as const, updatedAt: new Date().toISOString() });
-                            toast.success(`${product.name} activated`);
+                            toast.success(t('{name} activated', { name: product.name }));
                           } else setConfirmSuspendProductId(product.id);
                         }}
                         onDelete={() => setConfirmDeleteProductId(product.id)}
@@ -781,7 +782,7 @@ export default function MerchOffice() {
                     {transferProductId === product.id && (
                       <div className="border-t-2 border-[color:var(--nb-line)] pt-3 space-y-2 animate-fade-in">
                         <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1">
-                          + moves {warehouseName} → Road · − moves Road → {warehouseName}
+                          {t('+ moves {place} → Road · − moves Road → {place}', { place: warehouseName })}
                         </p>
                         {product.variants.map(variant => {
                           const warehouseStock = variant.warehouseStock ?? 0;
@@ -795,18 +796,18 @@ export default function MerchOffice() {
                               <div className="flex items-center gap-1 flex-shrink-0">
                                 <button
                                   onClick={() => adjustTransferDelta(variant.id, warehouseStock, roadStock, -1)}
-                                  disabled={delta <= -roadStock} aria-label={`Move one ${variant.name} off the road`}
+                                  disabled={delta <= -roadStock} aria-label={t('Move one {name} off the road', { name: variant.name })}
                                   className="w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-30 transition-colors active:scale-95"
                                   style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                   <Minus size={16} className="text-muted-foreground" />
                                 </button>
                                 <NumberField value={delta} signed min={-roadStock} max={warehouseStock}
-                                  label={`Units to move for ${variant.name} (+ to road, − to ${warehouseName})`}
+                                  label={t('Units to move for {name} (+ to road, − to {place})', { name: variant.name, place: warehouseName })}
                                   onChange={n => setTransferDeltas(prev => ({ ...prev, [variant.id]: n }))}
                                   className={cn('w-14', delta > 0 ? 'text-green-500' : delta < 0 ? 'text-amber-500' : 'text-muted-foreground')} />
                                 <button
                                   onClick={() => adjustTransferDelta(variant.id, warehouseStock, roadStock, 1)}
-                                  disabled={delta >= warehouseStock} aria-label={`Move one ${variant.name} to the road`}
+                                  disabled={delta >= warehouseStock} aria-label={t('Move one {name} to the road', { name: variant.name })}
                                   className="w-10 h-10 rounded-lg flex items-center justify-center disabled:opacity-30 transition-colors active:scale-95"
                                   style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                                   <Plus size={16} className="text-muted-foreground" />
@@ -819,13 +820,13 @@ export default function MerchOffice() {
                         <button
                           onClick={() => confirmTransfer(product)}
                           className="w-full h-11 rounded-lg text-sm font-black flex items-center justify-center gap-1.5 mp-btn-primary">
-                          <ArrowRightLeft size={14} /> Confirm move
+                          <ArrowRightLeft size={14} /> {t('Confirm move')}
                         </button>
                       </div>
                     )}
 
                     <div className="border-t-2 border-[color:var(--nb-line)] pt-3">
-                      <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">Recent changes</p>
+                      <p className="text-[10px] font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider mb-1">{t('Recent changes')}</p>
                       <StockHistory variantIds={product.variants.map(v => v.id)} limit={5} />
                     </div>
                   </div>
@@ -835,15 +836,15 @@ export default function MerchOffice() {
 
             {!hasWarehouse && products.length > 0 && expandedProduct === null && (
               <button onClick={() => setAddingPlace(true)} className="mp-add-place w-full h-11 rounded-lg text-sm font-bold">
-                + Add warehouse or other place
+                {t('+ Add warehouse or other place')}
               </button>
             )}
 
             {products.length === 0 && (
               <div className="mp-card p-8 text-center">
                 <Package size={32} className="text-[color:var(--nb-muted)] mx-auto mb-3" />
-                <p className="text-sm font-semibold text-[color:var(--nb-muted)]">No products yet</p>
-                <p className="text-xs text-[color:var(--nb-muted)] mt-1">Add your first product to get started</p>
+                <p className="text-sm font-semibold text-[color:var(--nb-muted)]">{t('No products yet')}</p>
+                <p className="text-xs text-[color:var(--nb-muted)] mt-1">{t('Add your first product to get started')}</p>
               </div>
             )}
           </div>}
@@ -853,14 +854,14 @@ export default function MerchOffice() {
         <div>
           <div className="flex items-center justify-between mb-1">
             <button onClick={() => setSecTeam(v => !v)} className="flex items-center gap-1.5 group">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Team</p>
-              <span className="text-xs text-[color:var(--nb-muted)] ml-1">· {state.teamMembers.filter(m => m.active).length} active</span>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('Team')}</p>
+              <span className="text-xs text-[color:var(--nb-muted)] ml-1">{t('· {n} active', { n: state.teamMembers.filter(m => m.active).length })}</span>
               <span className="text-[color:var(--nb-muted)] group-hover:text-[color:var(--nb-muted)] transition-colors ml-1">{secTeam ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</span>
             </button>
             <button
               onClick={() => { setEditingMember('new'); setMemberForm({ name: '', phone: '', email: '', active: true }); setMemberStats(null); }}
               className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors">
-              <Plus size={13} /> Add Member
+              <Plus size={13} /> {t('Add Member')}
             </button>
           </div>
           {secTeam && (
@@ -869,8 +870,8 @@ export default function MerchOffice() {
                 ? <TeamSection />
                 : <div className="mp-card p-6 text-center">
                     <ShoppingBag size={24} className="text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-muted-foreground">No active members</p>
-                    <p className="text-xs text-muted-foreground/60 mt-1">Add members to track personal sales stats</p>
+                    <p className="text-sm font-semibold text-muted-foreground">{t('No active members')}</p>
+                    <p className="text-xs text-muted-foreground/60 mt-1">{t('Add members to track personal sales stats')}</p>
                   </div>
               }
             </div>
@@ -901,8 +902,8 @@ export default function MerchOffice() {
         <RightDrawer
           open={true}
           onClose={() => setEditingMember(null)}
-          title={editingMember === 'new' ? 'New Team Member' : 'Edit Member'}
-          subtitle={editingMember !== 'new' ? editingMember.name : 'Fill in the details below'}
+          title={editingMember === 'new' ? t('New Team Member') : t('Edit Member')}
+          subtitle={editingMember !== 'new' ? editingMember.name : t('Fill in the details below')}
         >
           <div className="min-h-0 overflow-y-auto">
             {/* Stats summary — only when editing existing member */}
@@ -911,10 +912,10 @@ export default function MerchOffice() {
                 {memberStats ? (
                   <div className="grid grid-cols-4 gap-2 mb-1">
                     {[
-                      { label: 'Shifts', value: String(memberStats.shifts), icon: <ShoppingBag size={11}/>, color: 'var(--mp-accent)' },
-                      { label: 'Hours', value: memberStats.hoursWorked > 0 ? memberStats.hoursWorked.toFixed(1) : '—', icon: <Clock size={11}/>, color: 'var(--mp-cyan)' },
-                      { label: 'Items', value: memberStats.totalItems > 0 ? String(memberStats.totalItems) : '—', icon: <TrendingUp size={11}/>, color: 'var(--mp-ok)' },
-                      { label: 'Revenue', value: memberStats.totalRevenue > 0 ? `${symbol}${Math.round(memberStats.totalRevenue)}` : '—', icon: <DollarSign size={11}/>, color: 'var(--mp-warn)' },
+                      { label: t('Shifts'), value: String(memberStats.shifts), icon: <ShoppingBag size={11}/>, color: 'var(--mp-accent)' },
+                      { label: t('Hours'), value: memberStats.hoursWorked > 0 ? memberStats.hoursWorked.toFixed(1) : '—', icon: <Clock size={11}/>, color: 'var(--mp-cyan)' },
+                      { label: t('Items'), value: memberStats.totalItems > 0 ? String(memberStats.totalItems) : '—', icon: <TrendingUp size={11}/>, color: 'var(--mp-ok)' },
+                      { label: t('Revenue'), value: memberStats.totalRevenue > 0 ? `${symbol}${Math.round(memberStats.totalRevenue)}` : '—', icon: <DollarSign size={11}/>, color: 'var(--mp-warn)' },
                     ].map(s => (
                       <div key={s.label} className="flex flex-col items-center justify-center py-2 rounded-lg gap-0.5"
                         style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
@@ -933,7 +934,7 @@ export default function MerchOffice() {
                 {(editingMember as TeamMember).totalDebt && (editingMember as TeamMember).totalDebt! > 0 ? (
                   <div className="flex items-center justify-between px-3 py-2 rounded-lg mt-1"
                     style={{ background: 'color-mix(in srgb, var(--mp-danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-danger) 20%, transparent)' }}>
-                    <span className="text-xs font-semibold text-[color:var(--mp-danger)]">Outstanding Debt</span>
+                    <span className="text-xs font-semibold text-[color:var(--mp-danger)]">{t('Outstanding Debt')}</span>
                     <span className="text-sm font-black mp-mono text-[color:var(--mp-danger)]">
                       −{symbol}{(editingMember as TeamMember).totalDebt!.toFixed(2)}
                     </span>
@@ -944,15 +945,15 @@ export default function MerchOffice() {
 
             <div className="p-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Name *</label>
+                <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">{t('Name *')}</label>
                 <input value={memberForm.name} onChange={e => setMemberForm(f => ({ ...f, name: e.target.value }))}
-                  placeholder="Full name" autoFocus
+                  placeholder={t('Full name')} autoFocus
                   className="w-full px-3 py-2.5 rounded-xl text-sm text-foreground placeholder:text-muted-foreground border focus:outline-none focus:ring-1 focus:ring-primary"
                   style={{ background: 'var(--input)', borderColor: 'var(--border)' }} />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-                  <Phone size={10} className="inline mr-1" />Phone
+                  <Phone size={10} className="inline mr-1" />{t('Phone')}
                 </label>
                 <input value={memberForm.phone} onChange={e => setMemberForm(f => ({ ...f, phone: e.target.value }))}
                   placeholder="+1 555 000 0000" type="tel"
@@ -961,7 +962,7 @@ export default function MerchOffice() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-                  <Mail size={10} className="inline mr-1" />Email
+                  <Mail size={10} className="inline mr-1" />{t('Email')}
                 </label>
                 <input value={memberForm.email} onChange={e => setMemberForm(f => ({ ...f, email: e.target.value }))}
                   placeholder="name@example.com" type="email"
@@ -972,8 +973,8 @@ export default function MerchOffice() {
                 style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-2">
                   {memberForm.active ? <UserCheck size={14} className="text-green-500" /> : <UserX size={14} className="text-muted-foreground" />}
-                  <span className="text-sm text-foreground">Active</span>
-                  <span className="text-xs text-muted-foreground">{memberForm.active ? 'On roster' : 'Hidden'}</span>
+                  <span className="text-sm text-foreground">{t('Active')}</span>
+                  <span className="text-xs text-muted-foreground">{memberForm.active ? t('On roster') : t('Hidden')}</span>
                 </div>
                 <Switch
                   checked={memberForm.active}
@@ -994,21 +995,21 @@ export default function MerchOffice() {
             <button onClick={() => setEditingMember(null)}
               className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground"
               style={{ border: '1px solid var(--border)' }}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               onClick={async () => {
-                if (!memberForm.name.trim()) { toast.error('Name is required'); return; }
+                if (!memberForm.name.trim()) { toast.error(t('Name is required')); return; }
                 const now = new Date().toISOString();
                 const member: TeamMember = editingMember === 'new'
                   ? { id: uuidv4(), name: memberForm.name.trim(), phone: memberForm.phone || undefined, email: memberForm.email || undefined, active: memberForm.active, createdAt: now, updatedAt: now }
                   : { ...editingMember, name: memberForm.name.trim(), phone: memberForm.phone || undefined, email: memberForm.email || undefined, active: memberForm.active, updatedAt: now };
                 await saveTeamMember(member);
-                toast.success(editingMember === 'new' ? `${member.name} added` : `${member.name} updated`);
+                toast.success(editingMember === 'new' ? t('{name} added', { name: member.name }) : t('{name} updated', { name: member.name }));
                 setEditingMember(null);
               }}
               className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] mp-btn-primary">
-              {editingMember === 'new' ? 'Add Member' : 'Save Changes'}
+              {editingMember === 'new' ? t('Add Member') : t('Save Changes')}
             </button>
           </div>
         </RightDrawer>
@@ -1023,21 +1024,21 @@ export default function MerchOffice() {
               <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4 mx-auto">
                 <Trash2 size={24} className="text-destructive" />
               </div>
-              <p className="text-sm font-bold text-foreground mb-1">Remove {m?.name}?</p>
-              <p className="text-xs text-muted-foreground mb-6">This only removes the team member record. Historical sales data is preserved.</p>
+              <p className="text-sm font-bold text-foreground mb-1">{t('Remove {name}?', { name: m?.name })}</p>
+              <p className="text-xs text-muted-foreground mb-6">{t('This only removes the team member record. Historical sales data is preserved.')}</p>
               <div className="flex gap-3">
                 <button onClick={() => setConfirmDeleteMember(null)}
                   className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground border border-border hover:bg-muted transition-colors">
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button onClick={async () => {
                   await deleteTeamMember(confirmDeleteMember);
-                  toast.success('Team member removed');
+                  toast.success(t('Team member removed'));
                   setConfirmDeleteMember(null);
                   setEditingMember(null);
                 }}
                   className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-destructive hover:bg-destructive/90 transition-colors">
-                  Remove
+                  {t('Remove')}
                 </button>
               </div>
             </div>
@@ -1053,20 +1054,20 @@ export default function MerchOffice() {
           onExisting={(id) => {
             pickNewShow(id);
             setEditingShow(null);
-            toast.info('This show is already in MerchPad');
+            toast.info(t('This show is already in MerchPad'));
           }}
           onSave={async (s, message) => {
             await saveShow(s);
             if (editingShow === 'new') pickNewShow(s.id);
             setEditingShow(null);
-            toast.success(message ?? (editingShow === 'new' ? 'Show added' : 'Show updated'));
+            toast.success(message ?? (editingShow === 'new' ? t('Show added') : t('Show updated')));
           }}
           onClose={() => { startAfterShow.current = false; setEditingShow(null); }}
         />
       )}
 
       {fixing && (
-        <StockFixSheet {...fixing} placeName={fixing.place === 'road' ? 'Road' : warehouseName} onClose={() => setFixing(null)} />
+        <StockFixSheet {...fixing} placeName={fixing.place === 'road' ? t('Road') : warehouseName} onClose={() => setFixing(null)} />
       )}
       {addingPlace && <AddPlaceSheet onClose={() => setAddingPlace(false)} />}
 
@@ -1078,20 +1079,20 @@ export default function MerchOffice() {
               <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4 mx-auto">
                 <Trash2 size={24} className="text-destructive" />
               </div>
-              <p className="text-sm font-bold text-foreground mb-1">Delete {p?.name}?</p>
-              <p className="text-xs text-muted-foreground mb-6">This will permanently remove the product and all its variants. This cannot be undone.</p>
+              <p className="text-sm font-bold text-foreground mb-1">{t('Delete {name}?', { name: p?.name })}</p>
+              <p className="text-xs text-muted-foreground mb-6">{t('This will permanently remove the product and all its variants. This cannot be undone.')}</p>
               <div className="flex gap-3">
                 <button onClick={() => setConfirmDeleteProductId(null)}
                   className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground border border-border hover:bg-muted transition-colors">
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button onClick={async () => {
                   if (p) await deleteProduct(p.id);
                   setConfirmDeleteProductId(null);
-                  toast.success('Product deleted');
+                  toast.success(t('Product deleted'));
                 }}
                   className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-destructive hover:bg-destructive/90 transition-colors">
-                  Delete
+                  {t('Delete')}
                 </button>
               </div>
             </div>
@@ -1107,23 +1108,23 @@ export default function MerchOffice() {
               <div className="w-12 h-12 rounded-full bg-orange-500/10 flex items-center justify-center mb-4 mx-auto">
                 <UserX size={24} className="text-orange-500" />
               </div>
-              <p className="text-sm font-bold text-foreground mb-1">Suspend {p?.name}?</p>
-              <p className="text-xs text-muted-foreground mb-6">Suspended products are hidden from the sales screen but their stock is preserved.</p>
+              <p className="text-sm font-bold text-foreground mb-1">{t('Suspend {name}?', { name: p?.name })}</p>
+              <p className="text-xs text-muted-foreground mb-6">{t('Suspended products are hidden from the sales screen but their stock is preserved.')}</p>
               <div className="flex gap-3">
                 <button onClick={() => setConfirmSuspendProductId(null)}
                   className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground border border-border hover:bg-muted transition-colors">
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button onClick={async () => {
                   if (p) {
                     const updated = { ...p, status: 'suspended' as const, updatedAt: new Date().toISOString() };
                     await saveProduct(updated);
-                    toast.success(`${p.name} suspended`);
+                    toast.success(t('{name} suspended', { name: p.name }));
                   }
                   setConfirmSuspendProductId(null);
                 }}
                   className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-orange-500 hover:bg-orange-600 transition-colors">
-                  Suspend
+                  {t('Suspend')}
                 </button>
               </div>
             </div>
@@ -1137,12 +1138,12 @@ export default function MerchOffice() {
             <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4 mx-auto">
               <Trash2 size={24} className="text-destructive" />
             </div>
-            <p className="text-center text-sm font-bold text-foreground mb-1">Delete this show?</p>
-            <p className="text-center text-xs text-muted-foreground mb-6">Historical data will be preserved, but the show will be removed from lists.</p>
+            <p className="text-center text-sm font-bold text-foreground mb-1">{t('Delete this show?')}</p>
+            <p className="text-center text-xs text-muted-foreground mb-6">{t('Historical data will be preserved, but the show will be removed from lists.')}</p>
             <div className="flex gap-3">
               <button onClick={() => setConfirmDeleteShowId(null)}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-muted-foreground border border-border hover:bg-muted transition-colors">
-                Cancel
+                {t('Cancel')}
               </button>
               <button onClick={async () => {
                 await deleteShow(confirmDeleteShowId);
@@ -1151,10 +1152,10 @@ export default function MerchOffice() {
                   setSelectedShowId(remaining.find(s => s.status === 'upcoming')?.id ?? remaining[0]?.id ?? '');
                 }
                 setConfirmDeleteShowId(null);
-                toast.success('Show deleted');
+                toast.success(t('Show deleted'));
               }}
                 className="flex-1 py-2.5 rounded-xl text-sm font-bold text-[color:var(--nb-on)] bg-destructive hover:bg-destructive/90 transition-colors">
-                Delete
+                {t('Delete')}
               </button>
             </div>
           </div>
@@ -1167,7 +1168,7 @@ export default function MerchOffice() {
           onStart={async (repName, stand) => {
             await startSession(selectedShowId, repName, stand);
             setShowStartSale(false);
-            toast.success('Sale session started!');
+            toast.success(t('Sale session started!'));
             navigate('/tally');
           }}
           onClose={() => setShowStartSale(false)}
@@ -1178,7 +1179,7 @@ export default function MerchOffice() {
           onStart={async (repName) => {
             await startOneOffSession(repName);
             setShowOneOff(false);
-            toast.success('OneOff Sale started!');
+            toast.success(t('OneOff Sale started!'));
             navigate('/tally');
           }}
           onClose={() => setShowOneOff(false)}
@@ -1196,26 +1197,26 @@ function OneOffModal({ onStart, onClose }: { onStart: (repName: string) => Promi
   const [loading, setLoading] = useState(false);
 
   async function handleStart() {
-    if (!repName.trim()) { toast.error('Enter your name'); return; }
+    if (!repName.trim()) { toast.error(t('Enter your name')); return; }
     setLoading(true);
     try { await onStart(repName.trim()); } finally { setLoading(false); }
   }
 
   return (
-    <RightDrawer open={true} onClose={onClose} title="OneOff Sale" subtitle="No show required">
+    <RightDrawer open={true} onClose={onClose} title={t('OneOff Sale')} subtitle={t('No show required')}>
       <div className="min-h-0 overflow-y-auto p-3 space-y-4">
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'color-mix(in srgb, var(--mp-warn) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--mp-warn) 20%, transparent)' }}>
           <SpeedRabbit size={14} className="text-amber-400 flex-shrink-0" />
-          <p className="text-xs text-amber-300">Shows up in Stats → Sessions as a OneOff</p>
+          <p className="text-xs text-amber-300">{t('Shows up in Stats → Sessions as a OneOff')}</p>
         </div>
         <div>
-          <label className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider block mb-1.5">Rep Name *</label>
+          <label className="text-xs font-semibold text-[color:var(--nb-muted)] uppercase tracking-wider block mb-1.5">{t('Rep Name *')}</label>
           <input
             type="text"
             value={repName}
             onChange={e => setRepName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleStart()}
-            placeholder="Your name"
+            placeholder={t('Your name')}
             className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--nb-ink)] placeholder:text-[color:var(--nb-muted)] outline-none"
             style={{ background: 'color-mix(in srgb, var(--nb-ink) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent)' }}
             autoFocus
@@ -1227,7 +1228,7 @@ function OneOffModal({ onStart, onClose }: { onStart: (repName: string) => Promi
           className="w-full py-3.5 rounded-2xl text-base font-black text-[color:var(--nb-on)] flex items-center justify-center gap-2"
           style={{ background: 'var(--mp-warn-fill)', boxShadow: '0 0 20px color-mix(in srgb, var(--mp-warn) 30%, transparent)' }}>
           {loading ? <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" /> : <SpeedRabbit size={18} />}
-          Start OneOff Sale
+          {t('Start OneOff Sale')}
         </button>
       </div>
     </RightDrawer>
